@@ -81,20 +81,12 @@ if (theme.value === null) console.log("warning: fluent2 theme failed: " + theme.
 else dg.dg_app_set_theme(app, theme.value);
 const ICON = {};
 for (const n of ["previous", "next", "play", "pause", "volume", "mute", "folder-open", "dark-theme", "light-theme", "music-note", "arrow-up", "home"]) {
-  // row icons get a mid-grey tint that reads on both light and dark surfaces; button icons follow the button text color
   const id = dg.dg_app_load_image_file(app, `${RES}/icons/fluent/${n}.svg`, 0);
   ICON[n] = id > 0 ? id : 0;
   if (id <= 0) console.log("warning: icon " + n + " not loaded");
 }
-// row icons: recolor the SVG to a mid-grey that reads on light and dark (button icons follow the button text color)
-const greyIcon = (n) => {
-  const svg = (sys.readFile(`${RES}/icons/fluent/${n}.svg`) ?? "").replace(/#212121/gi, "#8A8A8A");
-  const bytes = Uint8Array.from(svg, (c) => c.charCodeAt(0) & 255);
-  const id = svg ? dg.dg_app_load_image(app, bytes.buffer, bytes.length, 0) : 0;
-  return id > 0 ? id : 0;
-};
-ICON["music-note"] = greyIcon("music-note");
-ICON.folderRow = greyIcon("folder-open");
+// row icons (list/tree/table) are drawn by drawgui in the current theme's muted colour, button icons in the button text colour
+ICON.folderRow = ICON["folder-open"];
 const setIcon = (node, name) => dg.dg_node_set_icon(node, ICON[name] ?? 0);
 const window = ui.createWindow(app, { title: "mmplayer", width: W, height: H, minWidth: 720, minHeight: 480, background: 0xfff3f3f3 });
 SC = dg.dg_window_get_scale(window).scale || 1;
@@ -220,8 +212,9 @@ const stem = (n) => (n.includes(".") ? n.slice(0, n.lastIndexOf(".")) : n);
 
 function setPlayIcon() {
   setVolIcon();
-  setIcon(N.play, st.paused ? "play" : "pause");
-  dg.dg_node_set_tooltip(N.play, st.paused ? "Play" : "Pause");
+  const playing = st.current >= 0 && !st.paused;
+  setIcon(N.play, playing ? "pause" : "play");
+  dg.dg_node_set_tooltip(N.play, playing ? "Pause" : "Play");
 }
 function renderTransport() {
   ui.setText(N.tcur, fmt(st.pos));
@@ -520,6 +513,14 @@ async function shots(dir) {
   closeBrowser();
   st.dark = true; paint();
   await snap("dark");
+  openBrowser();
+  await snap("dark-browser");
+  closeBrowser();
+  st.dark = false; paint();
+  await snap("dark-to-light");
+  openBrowser();
+  await snap("dark-to-light-browser");
+  closeBrowser();
   console.log("SHOTS DONE");
   ui.quit(0);
 }
