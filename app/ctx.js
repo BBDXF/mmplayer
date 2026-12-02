@@ -29,13 +29,8 @@ else dg.dg_app_set_theme(app, theme.value);
 
 export const ICON = {};
 for (const n of ["previous", "next", "play", "pause", "volume", "mute", "folder-open", "dark-theme", "light-theme", "music-note", "arrow-up", "arrow-left", "home",
-  "shuffle", "repeat", "list", "menu", "search", "settings", "person", "add", "delete", "chevron-up", "chevron-down", "close", "save", "refresh", "edit", "more", "heart", "star"]) {
+  "shuffle", "repeat", "list", "menu", "search", "settings", "person", "add", "delete", "chevron-up", "chevron-down", "close", "save", "refresh", "edit", "more", "heart", "star", "album", "repeat-one", "lyrics"]) {
   const id = dg.dg_app_load_image_file(app, `${RES}/icons/fluent/${n}.svg`, 0);
-  ICON[n] = id > 0 ? id : 0;
-  if (id <= 0) console.log("warning: icon " + n + " not loaded");
-}
-for (const n of ["album", "repeat-one"]) {
-  const id = dg.dg_app_load_image_file(app, `${APP_DIR}/icons/${n}.svg`, 0);
   ICON[n] = id > 0 ? id : 0;
   if (id <= 0) console.log("warning: icon " + n + " not loaded");
 }

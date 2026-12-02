@@ -44,6 +44,10 @@ async function shots(A, o) {
     await sleep(300);
     pl.pos = 83; A.LV.onPos();
     V.go("now"); await snap(`${tag}-now`);
+    {
+      const lt = L.lib.tracks.find((t) => t.path.includes("七里香"));
+      if (lt) { P.playList([lt], 0); await sleep(600); if (!pl.paused) P.togglePause(); pl.pos = 2.5; A.LV.onPos(); V.go("now"); await sleep(700); A.LV.onPos(); await snap(`${tag}-now-lyrics`); }
+    }
     P.enqueue(L.lib.tracks.slice(5, 9));
     V.go("group", { from: "albums", key: L.albums()[1].key, label: L.albums()[1].label }); await snap(`${tag}-album`);
     V.go("settings"); await snap(`${tag}-settings`);
@@ -80,6 +84,8 @@ async function verify(A, o) {
   V.V.query = "c_tone"; V.refreshTable();
   if (V.V.rows.length !== 1) fail("search filter gave " + V.V.rows.length);
   V.V.query = ""; ui.setText(N.search, ""); V.refreshTable();
+  dg.dg_table_set_selected(N.table, 1); V.refreshTable();
+  if (dg.dg_table_get_selected(N.table) !== 1) fail("table selection lost on refresh");
   for (const k of ["artists", "albums", "folders"]) { V.go(k); if (!V.V.groupRows.length) fail("no groups in " + k); }
   if (V.V.groupRows.length !== 2) fail("folders view expected 2 groups, got " + V.V.groupRows.length);
   V.go("all");

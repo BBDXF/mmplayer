@@ -14,8 +14,6 @@ const lbl = (key, props, text = "") => ({ type: "label", key, props: { text_alig
 const btn = (key, props, text = "") => ({ type: "button", key, props: { width: 36, height: 36, ...props }, text, ref: ref(key) });
 const space = (key, props = {}) => box(key, { grow: 1, height: 1, ...props });
 
-export const LY_ROWS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-export const LY_H = 62;
 const nowPage = row("pNow", { width: pct, grow: 1, padding_l: 48, padding_r: 48, padding_t: 8, padding_b: 16, gap: 56, visible: false, align: "center", justify: "center" }, [
   col("nCoverCol", { width: 340, height: 340, shrink: 0, align: "center", gap: 16 }, [
     box("nCover", { direction: "column", width: 340, height: 340, shrink: 0, ...rad(14), overflow: "clip", align: "center", justify: "center" }, [
@@ -27,14 +25,9 @@ const nowPage = row("pNow", { width: pct, grow: 1, padding_l: 48, padding_r: 48,
     lbl("nSub", { width: pct, height: 28, font_size: 15 }),
     lbl("nMeta", { width: pct, height: 24, font_size: 13 }),
     box("nGap", { width: pct, height: 14 }),
-    // lyrics: `nLyWin` = fixed window of rows with the current line in the middle (synced), `nLyrics` = plain scrolling list (unsynced)
+    // lyrics: `nLyrics` = scrolling list; synced lines are centred by an animated dg_node_scroll_to
     lbl("nLyrHint", { width: pct, height: 30, font_size: 15 }, "暂无歌词"),
-    { type: "list", key: "nLyrics", ref: ref("nLyrics"), props: { width: pct, grow: 1, visible: false } },
-    col("nLyWin", { width: pct, grow: 1, justify: "center", visible: false }, LY_ROWS.map((_, i) =>
-      ({ type: "button", key: `lyRow${i}`, ref: ref(`lyRow${i}`), props: { width: pct, height: LY_H, padding_l: 8, padding_r: 8, padding_t: 0, padding_b: 0, direction: "column", justify: "center", ...rad(8) }, children: [
-        lbl(`lyMain${i}`, { width: pct, height: 36, font_size: 18 }),
-        lbl(`lyTr${i}`, { width: pct, height: 22, font_size: 14 }),
-      ] }))),
+    { type: "list", key: "nLyrics", ref: ref("nLyrics"), props: { width: pct, grow: 1, visible: false, font_size: 17 } },
   ]),
 ]);
 

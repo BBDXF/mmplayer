@@ -11,9 +11,10 @@ import { lib } from "./library.js";
 import * as P from "./player.js";
 import { pl, MODE_NAME } from "./player.js";
 import * as LV from "./lyricview.js";
+import * as CV from "./covers.js";
 
 const FORCE_FALLBACK = ui.env("MMPLAYER_FORCE_FALLBACK") === "1";
-const ACT_PLAY = 32768, ACT_RENAME = 32769;
+const ACT_PLAY = 32768;
 
 // --- state -------------------------------------------------------------------------------------------------
 export const V = {
@@ -36,7 +37,7 @@ const mono = (n) => n.map(() => 0);
 
 // --- theme ------------------------------------------------------------------------------------------------------
 const SUBTLE = ["prev", "next", "vol", "mode", "lyr", "queueBtn", "bup", "bhome", "back", "plAdd", "plMore", "setBtn", "qUp", "qDown", "qRemove", "qClear", "sAdd", "sDel", "sScan", "sDark", "bcancel", "bgo", "theme"];
-const CLEAR = ["top", "body", "main", "head", "titleCol", "pages", "pTracks", "pGroups", "pQueue", "qbar", "qsp", "pNow", "nLyWin", "nCoverCol", "nText", "nGap", "pSettings", "sActs", "sasp", "sTheme",
+const CLEAR = ["top", "body", "main", "head", "titleCol", "pages", "pTracks", "pGroups", "pQueue", "qbar", "qsp", "pNow", "nCoverCol", "nText", "nGap", "pSettings", "sActs", "sasp", "sTheme",
   "pBrowser", "bnav", "bact", "pEmpty", "plHead", "bLeft", "bText", "bCenter", "bRight", "r1", "r2"];
 export function paint(titlebar) {
   const p = pal();
@@ -174,24 +175,28 @@ export function renderBar(only) {
 // --- tables --------------------------------------------------------------------------------------------------------------
 const colUnits = [K.DG_LENGTH_UNIT_PX, K.DG_LENGTH_UNIT_PERCENT, K.DG_LENGTH_UNIT_PERCENT, K.DG_LENGTH_UNIT_PERCENT, K.DG_LENGTH_UNIT_PX];
 export function initTables() {
+  ui.setProp(N.table, "row_height", CV.ROW_H);
+  CV.init(coverBytes, redrawTable);
   dg.dg_table_set_columns(N.table, COLS, [64, 36, 22, 26, 76], colUnits, [0, 1, 1, 1, 1]);
   dg.dg_table_set_columns(N.qTable, ["#", "标题", "歌手", "时长"], [64, 50, 30, 76], [K.DG_LENGTH_UNIT_PX, K.DG_LENGTH_UNIT_PERCENT, K.DG_LENGTH_UNIT_PERCENT, K.DG_LENGTH_UNIT_PX], null);
 }
-function setCells(node, tracks, cols, curTrack, numbering) {
+function setCells(node, tracks, cols, curTrack, numbering, covers = false) {
   const n = tracks.length, nc = cols;
-  const cells = new Array(n * nc), icons = new Array(n * nc).fill(0);
+  const cells = new Array(n * nc), icons = new Array(n * nc).fill(0), flags = new Array(n * nc).fill(0);
   for (let i = 0; i < n; i++) {
     const t = tracks[i], o = i * nc;
     const playing = t === curTrack;
     cells[o] = numbering ? String(numbering(t, i)) : String(i + 1);
-    if (playing) { cells[o] = ""; icons[o] = ICON.play; }
+    if (playing) { icons[o] = ICON.play; cells[o] = ""; flags[o] = K.DG_ROW_ACCENT; }
+    if (covers) icons[o + 1] = CV.idOf(t) || ICON.album;
     cells[o + 1] = t.title;
     cells[o + 2] = t.artist;
     if (nc === 5) { cells[o + 3] = t.album; cells[o + 4] = t.dur ? fmt(t.dur) : ""; } else cells[o + 3] = t.dur ? fmt(t.dur) : "";
   }
-  const rc = dg.dg_table_set_cells_ex(node, cells, icons, null, n);
+  const rc = dg.dg_table_set_cells_ex(node, cells, icons, flags, n);
   if (rc < 0) console.log('set_cells_ex rc=' + rc + ' ' + dg.dg_last_error());
 }
+let trackSeq = 0;
 const viewKey = () => V.view.kind + (V.view.arg?.key ?? V.view.arg?.id ?? "");
 function currentTracks() {
   const v = V.view;
@@ -215,16 +220,20 @@ function sortRows(rows) {
   else out.sort((a, b) => cmp(TRACK_KEYS[s.c](a), TRACK_KEYS[s.c](b)) * dir);
   return out;
 }
+function redrawTable() {
+  const numbering = V.view.kind === "group" && V.view.arg.from === "albums" ? (t, i) => t.trackNo || i + 1 : null;
+  setCells(N.table, V.rows, 5, P.current(), numbering, true);
+  dg.dg_table_set_row_keys(N.table, V.rows.map((t) => t.id ?? (t.id = ++trackSeq)));
+}
 export function refreshTable(keepSel = true) {
   const all = currentTracks();
   const rows = sortRows(L.filterTracks(all, V.query));
-  const sel = keepSel ? V.rows[dg.dg_table_get_selected(N.table)] : null;
   V.rows = rows;
-  const numbering = V.view.kind === "group" && V.view.arg.from === "albums" ? (t, i) => t.trackNo || i + 1 : null;
-  setCells(N.table, rows, 5, P.current(), numbering);
+  redrawTable();
+  if (!keepSel) dg.dg_table_set_selected(N.table, -1);
+  CV.setRows(rows);
   const s = cfg.sort?.[viewKey()];
   dg.dg_table_set_sort_indicator(N.table, s && s.c ? s.c : -1, s && s.asc ? 1 : 0);
-  if (sel) { const i = rows.indexOf(sel); if (i >= 0) dg.dg_table_set_selected(N.table, i); }
   renderHeader(all, rows);
   renderPages();
 }
@@ -413,8 +422,9 @@ export function wireViews({ addFolder, titlebar }) {
     if (p) openMenu(0, 0, N.plMore, [["重命名", () => startRename(p)], ["删除歌单", () => deletePlaylist(p)]]);
   });
   ui.on(N.back, "click", back);
-  ui.on(N.rename, "action", (e) => e.action_id === ACT_RENAME && endRename(true));
-  dg.dg_window_add_shortcut(N.rename, "Enter", ACT_RENAME);
+  ui.on(N.rename, "submit", () => V.renaming && endRename(true));
+  ui.on(N.rename, "blur", () => V.renaming && endRename(true));
+  ui.on(N.bpath, "submit", () => browse(ui.getText(N.bpath)));
   // header
   ui.on(N.playAll, "click", () => P.playList(V.rows, 0));
   ui.on(N.shufAll, "click", () => P.playShuffled(V.rows));
