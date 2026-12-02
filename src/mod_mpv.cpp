@@ -1,0 +1,436 @@
+// Native module "mpv": a single libmpv client for the JS app.
+//
+// libmpv is loaded at runtime (dlopen / LoadLibrary) from MMPLAYER_LIBMPV, the
+// exe directory, or the system search path. Only include/mpv/client.h is needed
+// at build time; no import library, so MSVC can use the mingw-built
+// libmpv-2.dll without any .lib generation.
+//
+//   mpv.create({opt: value, ...})   set options, mpv_initialize
+//   mpv.command([ "loadfile", path ])
+//   mpv.setProperty(name, value)    string | number | boolean
+//   mpv.getProperty(name)           JS value (via MPV_FORMAT_NODE), null when unavailable
+//   mpv.observe(name)               property-change events for it
+//   mpv.onEvent(fn)                 fn({event, ...}) on the main thread
+//   mpv.destroy()
+// Events: {event:"property-change", name, value} | {event:"end-file", reason, error?}
+//         | {event:"file-loaded"|"start-file"|"idle"|"shutdown"|"seek"|"playback-restart"}
+// mpv's wakeup callback only calls dg_wake(); the loop then drains
+// mpv_wait_event(0) on the main thread (pump_mpv). "time-pos" is throttled to 4 Hz.
+#include <mpv/client.h>
+
+#include <atomic>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "modules.h"
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
+
+namespace mm {
+namespace {
+
+struct Api {
+  decltype(&mpv_create) create;
+  decltype(&mpv_initialize) initialize;
+  decltype(&mpv_terminate_destroy) terminate_destroy;
+  decltype(&mpv_command) command;
+  decltype(&mpv_set_option_string) set_option_string;
+  decltype(&mpv_set_property_string) set_property_string;
+  decltype(&mpv_get_property) get_property;
+  decltype(&mpv_free_node_contents) free_node_contents;
+  decltype(&mpv_observe_property) observe_property;
+  decltype(&mpv_wait_event) wait_event;
+  decltype(&mpv_set_wakeup_callback) set_wakeup_callback;
+  decltype(&mpv_error_string) error_string;
+  decltype(&mpv_event_name) event_name;
+};
+
+Api g_api{};
+bool g_loaded = false;
+std::string g_load_error;
+
+#ifdef _WIN32
+using Lib = HMODULE;
+Lib open_lib(const std::string& p) { return LoadLibraryExA(p.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH); }
+void* sym(Lib l, const char* n) { return reinterpret_cast<void*>(GetProcAddress(l, n)); }
+const char* kDefaultName = "libmpv-2.dll";
+#else
+using Lib = void*;
+Lib open_lib(const std::string& p) { return dlopen(p.c_str(), RTLD_LAZY | RTLD_LOCAL); }
+void* sym(Lib l, const char* n) { return dlsym(l, n); }
+const char* kDefaultName = "libmpv.so.2";
+#endif
+
+bool load_api() {
+  if (g_loaded) return true;
+  std::vector<std::string> cands;
+  if (const char* e = std::getenv("MMPLAYER_LIBMPV")) cands.emplace_back(e);
+  cands.push_back(exe_dir() + "/" + kDefaultName);
+  cands.emplace_back(kDefaultName);
+  Lib lib = nullptr;
+  for (const auto& c : cands) {
+    lib = open_lib(c);
+    if (lib) break;
+#ifndef _WIN32
+    if (g_load_error.size() < 600) g_load_error += std::string(dlerror()) + "; ";
+#endif
+  }
+  if (!lib) {
+    if (g_load_error.empty()) g_load_error = "not found";
+    return false;
+  }
+#define LOADSYM(field, name)                                                         \
+  g_api.field = reinterpret_cast<decltype(g_api.field)>(sym(lib, name));             \
+  if (!g_api.field) {                                                                \
+    g_load_error = std::string("missing symbol ") + name;                            \
+    return false;                                                                    \
+  }
+  LOADSYM(create, "mpv_create")
+  LOADSYM(initialize, "mpv_initialize")
+  LOADSYM(terminate_destroy, "mpv_terminate_destroy")
+  LOADSYM(command, "mpv_command")
+  LOADSYM(set_option_string, "mpv_set_option_string")
+  LOADSYM(set_property_string, "mpv_set_property_string")
+  LOADSYM(get_property, "mpv_get_property")
+  LOADSYM(free_node_contents, "mpv_free_node_contents")
+  LOADSYM(observe_property, "mpv_observe_property")
+  LOADSYM(wait_event, "mpv_wait_event")
+  LOADSYM(set_wakeup_callback, "mpv_set_wakeup_callback")
+  LOADSYM(error_string, "mpv_error_string")
+  LOADSYM(event_name, "mpv_event_name")
+#undef LOADSYM
+  g_loaded = true;
+  return true;
+}
+
+constexpr double kTimePosIntervalMs = 250;  // <= 4 Hz
+
+struct State {
+  mpv_handle* h = nullptr;
+  JSValue handler = JS_UNDEFINED;
+  std::atomic<dg_app_t*> wake_app{nullptr};
+  double last_timepos = -1e9;
+  bool timepos_pending = false;
+  double pending_value = 0;
+  bool has_pending = false;
+  uint64_t next_ud = 1;
+};
+State g;
+
+void wakeup_cb(void*) {
+  if (dg_app_t* a = g.wake_app.load()) dg_wake(a);
+}
+
+JSValue throw_mpv(JSContext* ctx, const char* what, int err) {
+  return JS_ThrowInternalError(ctx, "mpv %s failed: %s (%d)", what, g_api.error_string(err), err);
+}
+
+JSValue node_to_js(JSContext* ctx, const mpv_node* n) {
+  switch (n->format) {
+    case MPV_FORMAT_STRING:
+    case MPV_FORMAT_OSD_STRING:
+      return JS_NewString(ctx, n->u.string);
+    case MPV_FORMAT_FLAG:
+      return JS_NewBool(ctx, n->u.flag != 0);
+    case MPV_FORMAT_INT64:
+      return JS_NewInt64(ctx, n->u.int64);
+    case MPV_FORMAT_DOUBLE:
+      return JS_NewFloat64(ctx, n->u.double_);
+    case MPV_FORMAT_NODE_ARRAY: {
+      JSValue a = JS_NewArray(ctx);
+      for (int i = 0; i < n->u.list->num; ++i) JS_SetPropertyUint32(ctx, a, static_cast<uint32_t>(i), node_to_js(ctx, &n->u.list->values[i]));
+      return a;
+    }
+    case MPV_FORMAT_NODE_MAP: {
+      JSValue o = JS_NewObject(ctx);
+      for (int i = 0; i < n->u.list->num; ++i) JS_SetPropertyStr(ctx, o, n->u.list->keys[i], node_to_js(ctx, &n->u.list->values[i]));
+      return o;
+    }
+    default:
+      return JS_NULL;
+  }
+}
+
+// Calls the JS handler; false = exception pending.
+bool emit(JSContext* ctx, JSValue ev) {
+  if (!JS_IsFunction(ctx, g.handler)) {
+    JS_FreeValue(ctx, ev);
+    return true;
+  }
+  JSValue r = JS_Call(ctx, g.handler, JS_UNDEFINED, 1, &ev);
+  JS_FreeValue(ctx, ev);
+  const bool bad = JS_IsException(r);
+  JS_FreeValue(ctx, r);
+  return !bad;
+}
+
+JSValue make_prop_event(JSContext* ctx, const char* name, double v) {
+  JSValue o = JS_NewObject(ctx);
+  JS_SetPropertyStr(ctx, o, "event", JS_NewString(ctx, "property-change"));
+  JS_SetPropertyStr(ctx, o, "name", JS_NewString(ctx, name));
+  JS_SetPropertyStr(ctx, o, "value", JS_NewFloat64(ctx, v));
+  return o;
+}
+
+JSValue js_create(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (g.h) return JS_ThrowInternalError(ctx, "mpv already created");
+  if (!load_api()) return JS_ThrowInternalError(ctx, "cannot load libmpv: %s", g_load_error.c_str());
+  dg_app_t* app = host_app();
+  if (!app) return JS_ThrowInternalError(ctx, "mpv.create: call ui.run(app) first (events need the app loop)");
+  mpv_handle* h = g_api.create();
+  if (!h) return JS_ThrowInternalError(ctx, "mpv_create failed");
+  std::vector<std::pair<std::string, std::string>> opts = {
+      {"config", "no"},          {"terminal", "no"},        {"idle", "yes"}, {"vid", "no"},
+      {"audio-display", "no"},   {"input-default-bindings", "no"}, {"input-vo-keyboard", "no"}};
+  if (argc > 0 && JS_IsObject(argv[0])) {
+    JSPropertyEnum* tab = nullptr;
+    uint32_t n = 0;
+    if (JS_GetOwnPropertyNames(ctx, &tab, &n, argv[0], JS_GPN_STRING_MASK | JS_GPN_ENUM_ONLY) == 0) {
+      for (uint32_t i = 0; i < n; ++i) {
+        const char* k = JS_AtomToCString(ctx, tab[i].atom);
+        JSValue v = JS_GetProperty(ctx, argv[0], tab[i].atom);
+        const char* vs = nullptr;
+        std::string sv;
+        if (JS_IsBool(v)) sv = JS_ToBool(ctx, v) ? "yes" : "no";
+        else if ((vs = JS_ToCString(ctx, v))) sv = vs;
+        if (vs) JS_FreeCString(ctx, vs);
+        if (k) {
+          bool replaced = false;
+          for (auto& o : opts) {
+            if (o.first == k) { o.second = sv; replaced = true; }
+          }
+          if (!replaced) opts.emplace_back(k, sv);
+          JS_FreeCString(ctx, k);
+        }
+        JS_FreeValue(ctx, v);
+        JS_FreeAtom(ctx, tab[i].atom);
+      }
+      js_free(ctx, tab);
+    }
+  }
+  for (auto& [k, v] : opts) {
+    const int e = g_api.set_option_string(h, k.c_str(), v.c_str());
+    if (e < 0) {
+      g_api.terminate_destroy(h);
+      return JS_ThrowInternalError(ctx, "mpv option %s=%s: %s", k.c_str(), v.c_str(), g_api.error_string(e));
+    }
+  }
+  const int e = g_api.initialize(h);
+  if (e < 0) {
+    g_api.terminate_destroy(h);
+    return throw_mpv(ctx, "initialize", e);
+  }
+  g.h = h;
+  g.wake_app = app;
+  g_api.set_wakeup_callback(h, wakeup_cb, nullptr);
+  return JS_TRUE;
+}
+
+JSValue js_command(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (!g.h) return JS_ThrowInternalError(ctx, "mpv not created");
+  if (argc < 1 || !JS_IsArray(argv[0])) return JS_ThrowTypeError(ctx, "mpv.command(array of strings)");
+  JSValue lenv = JS_GetPropertyStr(ctx, argv[0], "length");
+  uint32_t n = 0;
+  JS_ToUint32(ctx, &n, lenv);
+  JS_FreeValue(ctx, lenv);
+  std::vector<const char*> args;
+  for (uint32_t i = 0; i < n; ++i) {
+    JSValue v = JS_GetPropertyUint32(ctx, argv[0], i);
+    const char* s = JS_ToCString(ctx, v);
+    JS_FreeValue(ctx, v);
+    if (!s) {
+      for (auto* a : args) JS_FreeCString(ctx, a);
+      return JS_EXCEPTION;
+    }
+    args.push_back(s);
+  }
+  args.push_back(nullptr);
+  const int e = g_api.command(g.h, args.data());
+  for (size_t i = 0; i + 1 < args.size(); ++i) JS_FreeCString(ctx, args[i]);
+  if (e < 0) return throw_mpv(ctx, "command", e);
+  return JS_UNDEFINED;
+}
+
+JSValue js_set_property(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (!g.h) return JS_ThrowInternalError(ctx, "mpv not created");
+  if (argc < 2) return JS_ThrowTypeError(ctx, "mpv.setProperty(name, value)");
+  const char* name = JS_ToCString(ctx, argv[0]);
+  if (!name) return JS_EXCEPTION;
+  std::string val;
+  if (JS_IsBool(argv[1])) {
+    val = JS_ToBool(ctx, argv[1]) ? "yes" : "no";
+  } else {
+    const char* s = JS_ToCString(ctx, argv[1]);
+    if (!s) {
+      JS_FreeCString(ctx, name);
+      return JS_EXCEPTION;
+    }
+    val = s;
+    JS_FreeCString(ctx, s);
+  }
+  const int e = g_api.set_property_string(g.h, name, val.c_str());
+  JSValue r = e < 0 ? throw_mpv(ctx, name, e) : JS_UNDEFINED;
+  JS_FreeCString(ctx, name);
+  return r;
+}
+
+JSValue js_get_property(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (!g.h) return JS_ThrowInternalError(ctx, "mpv not created");
+  if (argc < 1) return JS_ThrowTypeError(ctx, "mpv.getProperty(name)");
+  const char* name = JS_ToCString(ctx, argv[0]);
+  if (!name) return JS_EXCEPTION;
+  mpv_node node{};
+  const int e = g_api.get_property(g.h, name, MPV_FORMAT_NODE, &node);
+  JSValue r;
+  if (e == MPV_ERROR_PROPERTY_UNAVAILABLE) {
+    r = JS_NULL;
+  } else if (e < 0) {
+    r = throw_mpv(ctx, name, e);
+  } else {
+    r = node_to_js(ctx, &node);
+    g_api.free_node_contents(&node);
+  }
+  JS_FreeCString(ctx, name);
+  return r;
+}
+
+JSValue js_observe(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (!g.h) return JS_ThrowInternalError(ctx, "mpv not created");
+  if (argc < 1) return JS_ThrowTypeError(ctx, "mpv.observe(name)");
+  const char* name = JS_ToCString(ctx, argv[0]);
+  if (!name) return JS_EXCEPTION;
+  const int e = g_api.observe_property(g.h, g.next_ud++, name, MPV_FORMAT_NODE);
+  JSValue r = e < 0 ? throw_mpv(ctx, name, e) : JS_UNDEFINED;
+  JS_FreeCString(ctx, name);
+  return r;
+}
+
+JSValue js_on_event(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  JS_FreeValue(ctx, g.handler);
+  g.handler = (argc > 0 && JS_IsFunction(ctx, argv[0])) ? JS_DupValue(ctx, argv[0]) : JS_UNDEFINED;
+  return JS_UNDEFINED;
+}
+
+void destroy_player() {
+  if (!g.h) return;
+  g_api.set_wakeup_callback(g.h, nullptr, nullptr);
+  g.wake_app = nullptr;
+  mpv_handle* h = g.h;
+  g.h = nullptr;
+  g_api.terminate_destroy(h);
+  g.has_pending = false;
+}
+
+JSValue js_destroy(JSContext*, JSValueConst, int, JSValueConst*) {
+  destroy_player();
+  return JS_UNDEFINED;
+}
+
+const struct {
+  const char* name;
+  JSCFunction* fn;
+  int arity;
+} kFns[] = {{"create", js_create, 1},          {"command", js_command, 1},  {"setProperty", js_set_property, 2},
+            {"getProperty", js_get_property, 1}, {"observe", js_observe, 1}, {"onEvent", js_on_event, 1},
+            {"destroy", js_destroy, 0}};
+
+int mpv_init_module(JSContext* ctx, JSModuleDef* m) {
+  for (const auto& f : kFns) {
+    if (JS_SetModuleExport(ctx, m, f.name, JS_NewCFunction(ctx, f.fn, f.name, f.arity)) < 0) return -1;
+  }
+  return 0;
+}
+
+}  // namespace
+
+bool register_mpv(JSContext* ctx) {
+  JSModuleDef* m = JS_NewCModule(ctx, "mpv", mpv_init_module);
+  if (!m) return false;
+  for (const auto& f : kFns) JS_AddModuleExport(ctx, m, f.name);
+  return true;
+}
+
+double mpv_next_deadline() {
+  return (g.h && g.has_pending) ? g.last_timepos + kTimePosIntervalMs : -1;
+}
+
+bool pump_mpv(JSContext* ctx) {
+  if (!g.h) return true;
+  // throttled time-pos: deliver the newest skipped value once the interval passed
+  if (g.has_pending && now_ms() - g.last_timepos >= kTimePosIntervalMs) {
+    g.has_pending = false;
+    g.last_timepos = now_ms();
+    if (!emit(ctx, make_prop_event(ctx, "time-pos", g.pending_value))) return false;
+  }
+  bool guard_hit = false;
+  for (int guard = 0; g.h; ++guard) {
+    if (guard >= 512) {
+      guard_hit = true;
+      break;
+    }
+    mpv_event* ev = g_api.wait_event(g.h, 0);
+    if (ev->event_id == MPV_EVENT_NONE) break;
+    JSValue o = JS_UNDEFINED;
+    switch (ev->event_id) {
+      case MPV_EVENT_PROPERTY_CHANGE: {
+        auto* p = static_cast<mpv_event_property*>(ev->data);
+        if (p->format != MPV_FORMAT_NODE) continue;
+        if (std::strcmp(p->name, "time-pos") == 0) {
+          const mpv_node* n = static_cast<const mpv_node*>(p->data);
+          const double t = now_ms();
+          if (n->format == MPV_FORMAT_DOUBLE && t - g.last_timepos < kTimePosIntervalMs) {
+            g.pending_value = n->u.double_;
+            g.has_pending = true;
+            continue;
+          }
+          g.has_pending = false;
+          g.last_timepos = t;
+        }
+        o = JS_NewObject(ctx);
+        JS_SetPropertyStr(ctx, o, "event", JS_NewString(ctx, "property-change"));
+        JS_SetPropertyStr(ctx, o, "name", JS_NewString(ctx, p->name));
+        JS_SetPropertyStr(ctx, o, "value", node_to_js(ctx, static_cast<const mpv_node*>(p->data)));
+        break;
+      }
+      case MPV_EVENT_END_FILE: {
+        auto* ef = static_cast<mpv_event_end_file*>(ev->data);
+        static const char* const reasons[] = {"eof", "?", "stop", "quit", "error", "redirect"};
+        o = JS_NewObject(ctx);
+        JS_SetPropertyStr(ctx, o, "event", JS_NewString(ctx, "end-file"));
+        JS_SetPropertyStr(ctx, o, "reason", JS_NewString(ctx, ef->reason >= 0 && ef->reason < 6 ? reasons[ef->reason] : "?"));
+        if (ef->error < 0) JS_SetPropertyStr(ctx, o, "error", JS_NewString(ctx, g_api.error_string(ef->error)));
+        break;
+      }
+      case MPV_EVENT_SHUTDOWN:
+      case MPV_EVENT_START_FILE:
+      case MPV_EVENT_FILE_LOADED:
+      case MPV_EVENT_IDLE:
+      case MPV_EVENT_SEEK:
+      case MPV_EVENT_PLAYBACK_RESTART:
+        o = JS_NewObject(ctx);
+        JS_SetPropertyStr(ctx, o, "event", JS_NewString(ctx, g_api.event_name(ev->event_id)));
+        break;
+      default:
+        continue;
+    }
+    if (!emit(ctx, o)) return false;
+  }
+  // guard exhausted: more events may be queued, make sure the loop runs again
+  if (g.h && guard_hit) {
+    if (dg_app_t* a = g.wake_app.load()) dg_wake(a);
+  }
+  return true;
+}
+
+void shutdown_mpv(JSContext* ctx) {
+  destroy_player();
+  JS_FreeValue(ctx, g.handler);
+  g.handler = JS_UNDEFINED;
+}
+
+}  // namespace mm

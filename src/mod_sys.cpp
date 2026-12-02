@@ -1,0 +1,184 @@
+// Native module "sys": tiny filesystem/process helpers the JS app and tests need.
+//   sys.readdir(path) -> [{name, dir}] (sorted by name) | null
+//   sys.writeFile(path, ArrayBuffer|TypedArray|string) -> bool
+//   sys.mkdir(path) -> bool (creates parents)   sys.exists(path) -> bool
+//   sys.cpuMs() -> process CPU time (user+system) in ms
+//   sys.tmpdir() -> string   sys.exeDir() -> string
+#include <algorithm>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <vector>
+
+#include "modules.h"
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
+
+namespace fs = std::filesystem;
+
+namespace mm {
+
+std::string exe_dir() {
+#ifdef _WIN32
+  char buf[MAX_PATH * 4];
+  const DWORD n = GetModuleFileNameA(nullptr, buf, sizeof buf);
+  std::string p(buf, n);
+  for (char& c : p) {
+    if (c == '\\') c = '/';
+  }
+#else
+  char buf[4096];
+  const ssize_t n = readlink("/proc/self/exe", buf, sizeof buf - 1);
+  std::string p(buf, n > 0 ? static_cast<size_t>(n) : 0);
+#endif
+  const size_t s = p.find_last_of('/');
+  return s == std::string::npos ? "." : p.substr(0, s);
+}
+
+namespace {
+
+struct Str {
+  JSContext* c;
+  const char* s;
+  Str(JSContext* ctx, JSValueConst v) : c(ctx), s(JS_ToCString(ctx, v)) {}
+  ~Str() {
+    if (s) JS_FreeCString(c, s);
+  }
+};
+
+fs::path to_path(const char* s) {
+  std::string t(s);
+  return fs::path(std::u8string(t.begin(), t.end()));
+}
+std::string u8(const fs::path& p) {
+  auto u = p.u8string();
+  return std::string(u.begin(), u.end());
+}
+
+JSValue sys_readdir(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (argc < 1) return JS_ThrowTypeError(ctx, "readdir(path)");
+  Str p(ctx, argv[0]);
+  if (!p.s) return JS_EXCEPTION;
+  std::error_code ec;
+  std::vector<std::pair<std::string, bool>> items;
+  for (fs::directory_iterator it(to_path(p.s), ec), end; !ec && it != end; it.increment(ec)) {
+    std::error_code e2;
+    items.emplace_back(u8(it->path().filename()), it->is_directory(e2));
+  }
+  if (ec && items.empty()) return JS_NULL;
+  std::sort(items.begin(), items.end());
+  JSValue arr = JS_NewArray(ctx);
+  uint32_t i = 0;
+  for (auto& [name, dir] : items) {
+    JSValue o = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, o, "name", JS_NewString(ctx, name.c_str()));
+    JS_SetPropertyStr(ctx, o, "dir", JS_NewBool(ctx, dir));
+    JS_SetPropertyUint32(ctx, arr, i++, o);
+  }
+  return arr;
+}
+
+JSValue sys_write_file(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (argc < 2) return JS_ThrowTypeError(ctx, "writeFile(path, data)");
+  Str p(ctx, argv[0]);
+  if (!p.s) return JS_EXCEPTION;
+  const uint8_t* data = nullptr;
+  size_t len = 0;
+  const char* text = nullptr;
+  if (JS_IsString(argv[1])) {
+    text = JS_ToCStringLen(ctx, &len, argv[1]);
+    if (!text) return JS_EXCEPTION;
+    data = reinterpret_cast<const uint8_t*>(text);
+  } else {
+    data = JS_GetArrayBuffer(ctx, &len, argv[1]);
+    if (!data) {
+      JS_FreeValue(ctx, JS_GetException(ctx));
+      size_t off = 0, blen = 0, bpe = 0;
+      JSValue ab = JS_GetTypedArrayBuffer(ctx, argv[1], &off, &blen, &bpe);
+      if (JS_IsException(ab)) return JS_EXCEPTION;
+      size_t total = 0;
+      const uint8_t* base = JS_GetArrayBuffer(ctx, &total, ab);
+      JS_FreeValue(ctx, ab);
+      if (!base) return JS_EXCEPTION;
+      data = base + off;
+      len = blen;
+    }
+  }
+  std::ofstream out(to_path(p.s), std::ios::binary | std::ios::trunc);
+  if (out) out.write(reinterpret_cast<const char*>(data), static_cast<std::streamsize>(len));
+  if (text) JS_FreeCString(ctx, text);
+  return JS_NewBool(ctx, static_cast<bool>(out));
+}
+
+JSValue sys_mkdir(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (argc < 1) return JS_ThrowTypeError(ctx, "mkdir(path)");
+  Str p(ctx, argv[0]);
+  if (!p.s) return JS_EXCEPTION;
+  std::error_code ec;
+  fs::create_directories(to_path(p.s), ec);
+  return JS_NewBool(ctx, !ec);
+}
+
+JSValue sys_exists(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (argc < 1) return JS_ThrowTypeError(ctx, "exists(path)");
+  Str p(ctx, argv[0]);
+  if (!p.s) return JS_EXCEPTION;
+  std::error_code ec;
+  return JS_NewBool(ctx, fs::exists(to_path(p.s), ec));
+}
+
+JSValue sys_cpu_ms(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+#ifdef _WIN32
+  FILETIME c, e, k, u;
+  GetProcessTimes(GetCurrentProcess(), &c, &e, &k, &u);
+  auto ms = [](FILETIME f) {
+    return static_cast<double>((static_cast<unsigned long long>(f.dwHighDateTime) << 32) | f.dwLowDateTime) / 10000.0;
+  };
+  return JS_NewFloat64(ctx, ms(k) + ms(u));
+#else
+  rusage ru{};
+  getrusage(RUSAGE_SELF, &ru);
+  return JS_NewFloat64(ctx, ru.ru_utime.tv_sec * 1000.0 + ru.ru_utime.tv_usec / 1000.0 +
+                                ru.ru_stime.tv_sec * 1000.0 + ru.ru_stime.tv_usec / 1000.0);
+#endif
+}
+
+JSValue sys_tmpdir(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+  std::error_code ec;
+  return JS_NewString(ctx, u8(fs::temp_directory_path(ec)).c_str());
+}
+
+JSValue sys_exe_dir(JSContext* ctx, JSValueConst, int, JSValueConst*) {
+  return JS_NewString(ctx, exe_dir().c_str());
+}
+
+const struct {
+  const char* name;
+  JSCFunction* fn;
+  int arity;
+} kFns[] = {{"readdir", sys_readdir, 1}, {"writeFile", sys_write_file, 2}, {"mkdir", sys_mkdir, 1},
+            {"exists", sys_exists, 1},   {"cpuMs", sys_cpu_ms, 0},         {"tmpdir", sys_tmpdir, 0},
+            {"exeDir", sys_exe_dir, 0}};
+
+int sys_init(JSContext* ctx, JSModuleDef* m) {
+  for (const auto& f : kFns) {
+    if (JS_SetModuleExport(ctx, m, f.name, JS_NewCFunction(ctx, f.fn, f.name, f.arity)) < 0) return -1;
+  }
+  return 0;
+}
+
+}  // namespace
+
+bool register_sys(JSContext* ctx) {
+  JSModuleDef* m = JS_NewCModule(ctx, "sys", sys_init);
+  if (!m) return false;
+  for (const auto& f : kFns) JS_AddModuleExport(ctx, m, f.name);
+  return true;
+}
+
+}  // namespace mm
