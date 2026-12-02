@@ -55,3 +55,14 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure --timeout 90
         timeout-minutes: 10
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/mmplayer-windows-x64 | Out-Null
+          Copy-Item build/bin/* dist/mmplayer-windows-x64/ -Include *.exe,*.dll
+          Copy-Item LICENSE dist/mmplayer-windows-x64/LICENSE
+          Compress-Archive -Path dist/mmplayer-windows-x64 -DestinationPath dist/mmplayer-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mmplayer-windows-x64
+          path: dist/mmplayer-windows-x64.zip

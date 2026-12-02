@@ -38,7 +38,7 @@ ctest --test-dir build -C Release --output-on-failure
 `libmpv-2.dll` (mingw) is loaded at runtime via `LoadLibrary`, so no import library is needed.
 
 ## Tests
-`fixture_media` (generated WAVs), `mpv_playback`, `http_request` (local python server), `idle_cpu` (prints `IDLE_CPU_PERCENT`), `app_smoke` (runs `app/main.js` in verify mode).
+`fixture_media` (generated WAVs), `mpv_playback`, `http_request` (local python server), `idle_cpu` (prints `IDLE_CPU_PERCENT`), `app_smoke` (runs the embedded app pack in verify mode).
 
 ## License
 mmplayer's own code is MIT-licensed (see `LICENSE`, © 2026 BBDXF). The JS runtime comes from drawgui's `drawgui_js` library (MIT, includes quickjs-ng, MIT).

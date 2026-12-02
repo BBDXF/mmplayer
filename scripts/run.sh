@@ -22,4 +22,4 @@ if [ -z "${PULSE_SERVER:-}" ] && [ -S /mnt/wslg/PulseServer ]; then
 fi
 # debugging: MMPLAYER_DEBUG=1 ./run.sh ... logs UI events, mpv commands and mpv log to stderr/stdout
 # mpv audio output: unset = auto (pipewire/pulse/alsa); override with MMPLAYER_AO=alsa
-exec "$HERE/bin/mmplayer" "$HERE/app/main.js" "$@"
+exec "$HERE/bin/mmplayer" "$@"

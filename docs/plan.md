@@ -16,7 +16,7 @@
 ## 2. 现状（已核验）
 
 - **libmmpv**：支持 Linux x86_64/arm64、Windows x86_64/arm64（llvm-mingw，只导入系统 DLL）、Android 4 个 ABI。music 版 gzip 约 2.6–2.7 MB。只导出 C ABI `mpv_*`。
-- **drawgui**：**v0.3.0-preview.8 已基本可用**（ABI 0.7）：HiDPI、LIST 虚拟化、图片引用计数、字体、拖放/文件对话框/剪贴板、无边框窗口 + 内置标题栏（`MMPLAYER_SYSTEM_FRAME=1` 可改回系统边框）；预编译包（Linux 需系统 SDL3 ≥ 3.2；Windows 自带 SDL3.dll）；
+- **drawgui**：**v0.3.0-preview.9 已基本可用**（ABI 0.8）：HiDPI、LIST 虚拟化、图片引用计数、字体、拖放/文件对话框/剪贴板、无边框窗口 + 内置标题栏（`MMPLAYER_SYSTEM_FRAME=1` 可改回系统边框）；预编译包（Linux 需系统 SDL3 ≥ 3.2；Windows 自带 SDL3.dll）；
   QuickJS 宿主 `drawgui_qjs`（轮询事件循环，`setTimeout`/Promise/console，模块 `dg` 含全部 136 个 C ABI 函数，辅助模块 `drawgui`：on/once/run/mount/patch）；
   线程安全的 `dg_wake()` / `dg_post_user_event()`。
   - 预编译包只带 `drawgui_qjs` 可执行文件，**没有可复用的宿主库**，无法注册额外原生模块 → P1 自建宿主（见 §3.1）。
@@ -27,14 +27,14 @@
 
 | 依赖 | 版本 | 用途 |
 |---|---|---|
-| drawgui | `v0.3.0-preview.8`（linux-x64.tar.gz / windows-x64.zip） | C ABI 库 `libdrawgui`、JS 运行时库 `drawgui_js`（`drawgui::js`：`dg` 绑定、`drawgui.js`、导出 QuickJS C API） |
+| drawgui | `v0.3.0-preview.9`（linux-x64.tar.gz / windows-x64.zip） | C ABI 库 `libdrawgui`、JS 运行时库 `drawgui_js`（`drawgui::js`：`dg` 绑定、`drawgui.js`、导出 QuickJS C API） |
 | libmmpv | `v0.1.0-preview.1`（music-linux-x86_64-net / music-win-x86_64-net） | libmpv 动态库 + `mpv/client.h` |
 | quickjs-ng | 内置于 `drawgui_js`（`v0.18.0`），mmplayer 不再单独引用 | JS 引擎 |
 | libcurl | Linux 系统 dev 包；Windows vcpkg（`x64-windows-static-md`） | `http.request` |
 
 哈希见 `cmake/Deps.cmake`。
 
-> 截至 2026-12-02 核对：drawgui `v0.3.0-preview.8`、libmmpv `v0.1.0-preview.1` 均为各自最新发布版本。
+> 截至 2026-12-02 核对：drawgui `v0.3.0-preview.9`、libmmpv `v0.1.0-preview.1` 均为各自最新发布版本。
 
 ## 3. 架构
 
@@ -168,3 +168,9 @@ STREAMINFO total_samples 与完整解码输出一致（如 10231200 / 8999900 / 
 - 快捷键（`app/shortcuts.js`，`dg_app_add_shortcut`）：Space、Ctrl+←/→、←/→ ±5s、Ctrl+↑/↓ 音量、Ctrl+F、M、L；文本框有焦点时不触发裸键。
 - `media` 原生模块（`src/mod_media.cpp` + `app/media.js`）：Linux = MPRIS，运行时 `dlopen("libdbus-1.so.3")`，无链接依赖，无会话总线则静默关闭；封面写临时文件作 `mpris:artUrl`。Windows = SMTC（C++/WinRT + `ISystemMediaTransportControlsInterop`，窗口句柄用 EnumWindows 找本进程顶层窗口），含媒体键。**Windows 部分只通过 MSVC CI 编译，未在真机验证。**
 - 未做：托盘 / 最小化到托盘；SMTC 进度拖动只做了 PlaybackPositionChangeRequested。
+
+## 单 exe 分发（drawgui preview.9 资源包）
+- `app/`（含 `manifest.json`）以 BYTECODE 编译为 pack 并 EMBED 进 `mmplayer`；`main.cpp` 挂载内嵌 pack 后运行 manifest 的 `main`。开发模式：`MMPLAYER_APP_DIR=<dir>` 或 `--app <dir>` 挂载目录（高优先级）。第一个参数为 `.js` 时仍直接运行该脚本（测试用）。
+- 主题/图标走 `dg_theme_load_pack` / `dg_app_load_icon`（内置包已含 fluent2 与所需全部图标，无需额外资源）；不再复制 `share/drawgui`。
+- Linux 包：`bin/mmplayer lib/*.so run.sh LICENSES`（无 `app/`、`share/`）。Windows CI 产出便携 zip 作为 artifact。
+- exe 大小：约 310 KB → 400 KB（pack 约 85 KB）。

@@ -2,9 +2,9 @@
 // Registers the native modules "mpv", "http" and "sys" (src/modules.h) on the
 // shared QuickJS engine and runs app/main.js.
 //
-//   mmplayer [--verify] [script.js] [args...]
+//   mmplayer [--verify] [--app <dir>] [script.js] [args...]
 // A first argument ending in .js runs that script; anything else runs the
-// bundled app/main.js with the arguments.
+// embedded app pack (or --app/MMPLAYER_APP_DIR dir) with the arguments.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -14,6 +14,11 @@
 #include <drawgui/js/drawgui_js.h>
 
 #include "modules.h"
+
+extern "C" {
+extern const unsigned char mmplayer_pack_data[];
+extern const unsigned long mmplayer_pack_size;
+}
 
 #ifdef _WIN32
 #include <stdlib.h>
@@ -49,9 +54,15 @@ int main(int argc, char** argv) {
       rest.emplace_back(argv[i]);
     }
   }
-  if (rest.empty() || rest[0].size() < 3 || rest[0].compare(rest[0].size() - 3, 3, ".js") != 0) {
-    rest.insert(rest.begin(), mm::exe_dir() + "/app/main.js");
+  // dev mode: --app <dir> / MMPLAYER_APP_DIR mounts a directory (with manifest.json) instead of the embedded pack
+  std::string app_dir;
+  if (const char* e = std::getenv("MMPLAYER_APP_DIR")) app_dir = e;
+  if (rest.size() >= 2 && rest[0] == "--app") {
+    app_dir = rest[1];
+    rest.erase(rest.begin(), rest.begin() + 2);
   }
+  const bool script_mode = !rest.empty() && rest[0].size() >= 3 && rest[0].compare(rest[0].size() - 3, 3, ".js") == 0;
+  if (!script_mode) rest.insert(rest.begin(), "mmplayer");
   if (verify) {
 #ifdef _WIN32
     _putenv_s("DG_VERIFY", "1");
@@ -80,10 +91,20 @@ int main(int argc, char** argv) {
   hooks.pump = mm::hook_pump;
   hooks.shutdown = mm::hook_shutdown;
   dgjs_set_hooks(js, &hooks);
-  if (dgjs_run_file(js, av[0]) != 0) {
-    std::fprintf(stderr, "mmplayer: cannot read %s\n", av[0]);
-    dgjs_free(js);
-    return 2;
+  if (script_mode) {
+    if (dgjs_run_file(js, av[0]) != 0) {
+      std::fprintf(stderr, "mmplayer: cannot read %s\n", av[0]);
+      dgjs_free(js);
+      return 2;
+    }
+  } else {
+    const int mid = app_dir.empty() ? dg_res_mount_memory(mmplayer_pack_data, static_cast<uint32_t>(mmplayer_pack_size), 0)
+                                    : dg_res_mount_dir(app_dir.c_str(), 100);
+    if (mid <= 0 || dgjs_run_pack_main(js) != 0) {
+      std::fprintf(stderr, "mmplayer: cannot start the app pack (%s)\n", dg_last_error());
+      dgjs_free(js);
+      return 2;
+    }
   }
   const int code = dgjs_run(js);
   dgjs_free(js);

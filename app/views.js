@@ -3,7 +3,7 @@ import * as ui from "drawgui";
 import { dg } from "drawgui";
 import * as sys from "sys";
 import * as tags from "tags";
-import { app, window, N, K, ICON, PAL, pal, theme, theme_, setIcon, RES } from "./ctx.js";
+import { app, window, N, K, ICON, PAL, pal, theme, theme_, setIcon } from "./ctx.js";
 import { norm, base, join, home, parentOf, isAudio, fmt, fmtLong, cmp, debounce, dbg, ext } from "./util.js";
 import { cfg, saveConfig, saveConfigSoon } from "./config.js";
 import * as L from "./library.js";
@@ -129,12 +129,19 @@ export function updateCover() {
     } else {
       setProp(k, "width", small); setProp(k, "height", small);
       ui.setProp(N[k], "image_fit", "contain");
-      dg.dg_node_set_image_data_ex(N[k], sys.readBytes(`${notePath()}`), theme_.dark ? 0xb0ffffff : 0xb0ffffff, 0, 0);
+      dg.dg_node_set_image_data_ex(N[k], noteSvg(), theme_.dark ? 0xb0ffffff : 0xb0ffffff, 0, 0);
     }
   }
   renderCoverBg();
 }
-const notePath = () => `${RES}/icons/fluent/music-note.svg`;
+let noteBytes = null;
+function noteSvg() {
+  if (!noteBytes) {
+    const r = dg.dg_res_read(null, "icons/fluent/music-note.svg");
+    noteBytes = Uint8Array.from(unescape(encodeURIComponent(r.text ?? "")), (c) => c.charCodeAt(0));
+  }
+  return noteBytes;
+}
 
 // --- bottom bar -------------------------------------------------------------------------------------------------------
 let lastSec = -1;

@@ -1,7 +1,7 @@
 // Shared UI context: drawgui app + window, theme, icons, named nodes. Created once at import time.
 import * as ui from "drawgui";
 import { dg } from "drawgui";
-import { IS_WIN, norm, parentOf } from "./util.js";
+import { IS_WIN } from "./util.js";
 import { cfg } from "./config.js";
 
 export const K = dg.constants;
@@ -19,24 +19,21 @@ export const app = ui.createApp();
   const families = ["Noto Sans CJK SC", "Noto Sans", "DejaVu Sans", "Segoe UI", "Microsoft YaHei", "Arial"];
   if (!families.some((f) => dg.dg_app_add_font(app, dir, f) === 0)) console.log("warning: no font family found; text will not render");
 }
-// share/drawgui (themes + icons) sits next to app/ : <root>/app/main.js, <root>/share/drawgui
-const script = norm(ui.argv[0] ?? "");
-export const APP_DIR = script.includes("/") ? parentOf(script) : ".";
-export const RES = parentOf(APP_DIR) + "/share/drawgui";
-export const theme = dg.dg_theme_load_dir(app, RES + "/themes/fluent2");
-if (theme.value === null) console.log("warning: fluent2 theme failed: " + theme.err.status + " (" + RES + ")");
+// theme + icons come from the mounted resource packs (embedded pack / MMPLAYER_APP_DIR, builtin drawgui pack as fallback)
+export const theme = dg.dg_theme_load_pack(app, "fluent2");
+if (theme.value === null) console.log("warning: fluent2 theme failed: " + theme.err.status);
 else dg.dg_app_set_theme(app, theme.value);
 
 export const ICON = {};
 for (const n of ["previous", "next", "play", "pause", "volume", "mute", "folder-open", "dark-theme", "light-theme", "music-note", "arrow-up", "arrow-left", "home",
   "shuffle", "repeat", "list", "menu", "search", "settings", "person", "add", "delete", "chevron-up", "chevron-down", "close", "save", "refresh", "edit", "more", "heart", "star", "album", "repeat-one", "lyrics"]) {
-  const id = dg.dg_app_load_image_file(app, `${RES}/icons/fluent/${n}.svg`, 0);
+  const id = dg.dg_app_load_icon(app, n, "regular", 0);
   ICON[n] = id > 0 ? id : 0;
   if (id <= 0) console.log("warning: icon " + n + " not loaded");
 }
 // the title bar's app icon keeps its own colour (not tinted by drawgui), so one copy per theme variant
 for (const [k, argb] of [["brandLight", 0xff0f6cbd], ["brandDark", 0xff479ef5]]) {
-  const id = dg.dg_app_load_image_file(app, `${RES}/icons/fluent/music-note.svg`, argb);
+  const id = dg.dg_app_load_icon(app, "music-note", "regular", argb);
   ICON[k] = id > 0 ? id : 0;
 }
 dg.dg_app_set_image_cache_limit(app, 96n * 1024n * 1024n);
