@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -32,7 +33,9 @@ struct Meta {
   Bytes cover;
   std::string coverExt;
   int coverRank = -1;
+  std::string lyrics, syltLyrics;  // embedded lyrics (only filled when requested)
 };
+bool g_want_lyrics = false;
 
 // ---- text helpers --------------------------------------------------------------------------
 void put_utf8(std::string& o, uint32_t c) {
@@ -241,6 +244,49 @@ uint32_t syncsafe(const Bytes& b, size_t o) {
   if (o + 4 > b.size()) return 0;
   return (uint32_t(uint8_t(b[o]) & 0x7F) << 21) | (uint32_t(uint8_t(b[o + 1]) & 0x7F) << 14) | (uint32_t(uint8_t(b[o + 2]) & 0x7F) << 7) | (uint8_t(b[o + 3]) & 0x7F);
 }
+
+// skip a NUL-terminated string in ID3 encoding `enc`; returns the position after the terminator
+size_t skip_term(const Bytes& b, size_t q, unsigned enc) {
+  if (enc == 1 || enc == 2) {
+    while (q + 1 < b.size() && !(b[q] == 0 && b[q + 1] == 0)) q += 2;
+    return q + 2;
+  }
+  size_t z = b.find('\0', q);
+  return z == Bytes::npos ? b.size() : z + 1;
+}
+
+std::string lrc_stamp(uint32_t ms) {
+  char buf[32];
+  std::snprintf(buf, sizeof buf, "[%02u:%02u.%02u]", ms / 60000, ms / 1000 % 60, ms % 1000 / 10);
+  return buf;
+}
+
+void id3_uslt(const Bytes& body, Meta& m) {
+  if (body.size() < 5 || !m.lyrics.empty()) return;
+  unsigned enc = uint8_t(body[0]);
+  size_t q = skip_term(body, 4, enc);
+  if (q >= body.size()) return;
+  m.lyrics = decode_id3(enc, body.substr(q));
+}
+
+void id3_sylt(const Bytes& body, Meta& m) {
+  if (body.size() < 7 || !m.syltLyrics.empty()) return;
+  unsigned enc = uint8_t(body[0]);
+  if (uint8_t(body[5]) != 2) return;  // only millisecond timestamps
+  size_t q = skip_term(body, 6, enc);
+  std::string out;
+  while (q < body.size()) {
+    size_t e = skip_term(body, q, enc);
+    std::string text = decode_id3(enc, body.substr(q, e - q));
+    if (e + 4 > body.size()) break;
+    uint32_t ms = be32(body, e);
+    q = e + 4;
+    while (!text.empty() && (text.front() == '\n' || text.front() == '\r')) text.erase(0, 1);
+    out += lrc_stamp(ms) + text + "\n";
+  }
+  m.syltLyrics = out;
+}
+
 std::string upper(std::string s) {
   for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
   return s;
@@ -293,6 +339,8 @@ uint64_t parse_id3v2(File& f, Meta& m, bool want, double* tlen) {
     else if (id == "TRCK" || id == "TRK") m.track = text();
     else if (id == "TDRC" || id == "TYER" || id == "TYE") m.year = text().substr(0, 4);
     else if (id == "TLEN" || id == "TLE") { double v = std::atof(text().c_str()); if (v > 0) *tlen = v / 1000.0; }
+    else if ((id == "USLT" || id == "ULT") && g_want_lyrics) id3_uslt(body, m);
+    else if (id == "SYLT" && g_want_lyrics) id3_sylt(body, m);
     else if (id == "APIC" || id == "PIC") {
       unsigned enc = uint8_t(body[0]);
       size_t q = 1;
@@ -383,6 +431,7 @@ void parse_vorbis_comment(const Bytes& b, size_t p, Meta& m, bool want) {
     else if (k == "ALBUMARTIST") m.albumArtist = trim(v);
     else if (k == "TRACKNUMBER") m.track = trim(v);
     else if (k == "DATE" || k == "YEAR") m.year = trim(v).substr(0, 4);
+    else if ((k == "LYRICS" || k == "UNSYNCEDLYRICS" || k == "UNSYNCED LYRICS") && g_want_lyrics) { if (m.lyrics.empty()) m.lyrics = legacy_text(v); }
     else if (k == "METADATA_BLOCK_PICTURE") {
       if (want) parse_flac_picture(base64_decode(v), m, true);
       else m.hasCover = true;
@@ -542,6 +591,7 @@ void parse_mp4(File& f, Meta& m, bool want) {
                     if (it.type == "\xA9nam") m.title = mp4_text(f, it);
                     else if (it.type == "\xA9" "ART") { if (m.artist.empty()) m.artist = mp4_text(f, it); }
                     else if (it.type == "\xA9" "alb") m.album = mp4_text(f, it);
+                    else if (it.type == "\xA9" "lyr") { if (g_want_lyrics) m.lyrics = mp4_text(f, it); }
                     else if (it.type == "aART") m.albumArtist = mp4_text(f, it);
                     else if (it.type == "\xA9" "day") m.year = mp4_text(f, it).substr(0, 4);
                     else if (it.type == "trkn") {
@@ -622,6 +672,7 @@ JSValue tags_read(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   std::string path(p);
   JS_FreeCString(ctx, p);
   const bool want = argc > 1 && JS_ToBool(ctx, argv[1]) > 0;
+  g_want_lyrics = argc > 2 && JS_ToBool(ctx, argv[2]) > 0;
   Meta m;
   bool ok = false;
   try {
@@ -639,6 +690,7 @@ JSValue tags_read(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   set_str(ctx, o, "year", m.year);
   JS_SetPropertyStr(ctx, o, "duration", JS_NewFloat64(ctx, std::isfinite(m.duration) ? m.duration : 0));
   JS_SetPropertyStr(ctx, o, "hasCover", JS_NewBool(ctx, m.hasCover));
+  if (g_want_lyrics) set_str(ctx, o, "lyrics", !m.syltLyrics.empty() ? m.syltLyrics : m.lyrics);
   if (want && !m.cover.empty()) {
     JS_SetPropertyStr(ctx, o, "cover", JS_NewArrayBufferCopy(ctx, reinterpret_cast<const uint8_t*>(m.cover.data()), m.cover.size()));
     set_str(ctx, o, "coverExt", m.coverExt);
@@ -646,8 +698,28 @@ JSValue tags_read(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   return o;
 }
 
+// decodeText(ArrayBuffer) -> string: BOM (UTF-8/16) / valid UTF-8 / GBK / Latin-1
+JSValue tags_decode(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  size_t n = 0;
+  uint8_t* d = argc > 0 ? JS_GetArrayBuffer(ctx, &n, argv[0]) : nullptr;
+  if (!d) return JS_ThrowTypeError(ctx, "decodeText(ArrayBuffer)");
+  std::string s(reinterpret_cast<char*>(d), n), o;
+  if (s.size() >= 3 && s.compare(0, 3, "\xEF\xBB\xBF") == 0) o = s.substr(3);
+  else if (s.size() >= 2 && s.compare(0, 2, "\xFF\xFE") == 0) o = utf16_to_utf8(s, false);
+  else if (s.size() >= 2 && s.compare(0, 2, "\xFE\xFF") == 0) o = utf16_to_utf8(s, true);
+  else if (valid_utf8(s)) o = s;
+  else {
+    o = gbk_to_utf8(s);
+    if (o == s) o = latin1_to_utf8(s);
+  }
+  return JS_NewStringLen(ctx, o.data(), o.size());
+}
+
 int tags_init(JSContext* ctx, JSModuleDef* m) {
-  return JS_SetModuleExport(ctx, m, "read", JS_NewCFunction(ctx, tags_read, "read", 2));
+  return JS_SetModuleExport(ctx, m, "read", JS_NewCFunction(ctx, tags_read, "read", 3)) == 0 &&
+                 JS_SetModuleExport(ctx, m, "decodeText", JS_NewCFunction(ctx, tags_decode, "decodeText", 1)) == 0
+             ? 0
+             : -1;
 }
 
 }  // namespace
@@ -655,7 +727,7 @@ int tags_init(JSContext* ctx, JSModuleDef* m) {
 bool register_tags(JSContext* ctx) {
   JSModuleDef* m = JS_NewCModule(ctx, "tags", tags_init);
   if (!m) return false;
-  return JS_AddModuleExport(ctx, m, "read") == 0;
+  return JS_AddModuleExport(ctx, m, "read") == 0 && JS_AddModuleExport(ctx, m, "decodeText") == 0;
 }
 
 }  // namespace mm

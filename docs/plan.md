@@ -143,7 +143,7 @@ STREAMINFO total_samples 与完整解码输出一致（如 10231200 / 8999900 / 
 - 记忆：队列、当前曲目、进度、模式、音量、窗口大小、上次视图；启动后恢复为暂停。
 - 正在播放页：大封面 + 标题信息；歌词区域预留（`nLyrics` 列表，A2 填充）。
 
-### A2 歌词 + 快捷键 / 系统集成
+### A2 歌词 + 快捷键 / 系统集成（已完成，托盘除外）
 - 本地 `.lrc`（同名文件、内嵌歌词）解析，正在播放页逐行高亮滚动；底栏迷你歌词可选。
 - 应用内快捷键（空格、左右、音量、模式、搜索 Ctrl+F），全局媒体键。
 - Linux MPRIS（D-Bus）、Windows SMTC：元数据、封面、播放控制；托盘 / 最小化到托盘可选。
@@ -160,3 +160,10 @@ STREAMINFO total_samples 与完整解码输出一致（如 10231200 / 8999900 / 
 - `text_field` 没有“回车确认 / 失焦”事件，只能给它挂 Enter 快捷键。
 - 表格 `set_cells` 会清掉选中项，扫描中刷新需要自己按键重选。
 - 没有内置的专辑 / 重复一首等图标，A1 在 `app/icons/` 自带两个 SVG。
+
+### A2 实现记录（2026-12-02）
+- 歌词：`app/lyrics.js`（找 `.lrc`：同名 / “歌手 - 标题.lrc” / 内嵌 USLT·SYLT·Vorbis LYRICS·MP4 ©lyr；`tags.decodeText` 识别 UTF-8/UTF-16 BOM/GBK；多时间戳、`[offset:]`、同时间戳第二行作翻译）；`app/lyricview.js`：正在播放页固定行数窗口，当前行居中高亮，点击行跳转，无时间轴歌词用普通列表；底栏第二行显示当前歌词。
+  - drawgui 无“设置滚动偏移”API 和滚轮事件，所以用固定行窗口而不是平滑滚动。
+- 快捷键（`app/shortcuts.js`，`dg_app_add_shortcut`）：Space、Ctrl+←/→、←/→ ±5s、Ctrl+↑/↓ 音量、Ctrl+F、M、L；文本框有焦点时不触发裸键。
+- `media` 原生模块（`src/mod_media.cpp` + `app/media.js`）：Linux = MPRIS，运行时 `dlopen("libdbus-1.so.3")`，无链接依赖，无会话总线则静默关闭；封面写临时文件作 `mpris:artUrl`。Windows = SMTC（C++/WinRT + `ISystemMediaTransportControlsInterop`，窗口句柄用 EnumWindows 找本进程顶层窗口），含媒体键。**Windows 部分只通过 MSVC CI 编译，未在真机验证。**
+- 未做：托盘 / 最小化到托盘；SMTC 进度拖动只做了 PlaybackPositionChangeRequested。

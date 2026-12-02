@@ -23,11 +23,14 @@ find_package(Threads REQUIRED)
 
 # --- host: main over drawgui::js (libdrawgui_js: QuickJS + dg bindings); mpv/http/sys registered on its engine ------------------------------------------------------------------------------
 add_executable(mmplayer
-  src/main.cpp src/mod_mpv.cpp src/mod_http.cpp src/mod_sys.cpp src/mod_tags.cpp)
+  src/main.cpp src/mod_mpv.cpp src/mod_http.cpp src/mod_sys.cpp src/mod_tags.cpp src/mod_media.cpp)
 target_include_directories(mmplayer PRIVATE src "${MMPV_ROOT}/include")
 target_link_libraries(mmplayer PRIVATE drawgui::js CURL::libcurl Threads::Threads ${CMAKE_DL_LIBS})
 if(UNIX)
   target_link_libraries(mmplayer PRIVATE SDL3::SDL3)
+endif()
+if(WIN32)
+  target_link_libraries(mmplayer PRIVATE runtimeobject)
 endif()
 if(MSVC)
   target_compile_options(mmplayer PRIVATE /W3 /utf-8 /permissive-)

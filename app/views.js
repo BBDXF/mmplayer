@@ -10,6 +10,7 @@ import * as L from "./library.js";
 import { lib } from "./library.js";
 import * as P from "./player.js";
 import { pl, MODE_NAME } from "./player.js";
+import * as LV from "./lyricview.js";
 
 const FORCE_FALLBACK = ui.env("MMPLAYER_FORCE_FALLBACK") === "1";
 const ACT_PLAY = 32768, ACT_RENAME = 32769;
@@ -35,7 +36,7 @@ const mono = (n) => n.map(() => 0);
 
 // --- theme ------------------------------------------------------------------------------------------------------
 const SUBTLE = ["prev", "next", "vol", "mode", "lyr", "queueBtn", "bup", "bhome", "back", "plAdd", "plMore", "setBtn", "qUp", "qDown", "qRemove", "qClear", "sAdd", "sDel", "sScan", "sDark", "bcancel", "bgo", "theme"];
-const CLEAR = ["top", "body", "main", "head", "titleCol", "pages", "pTracks", "pGroups", "pQueue", "qbar", "qsp", "pNow", "nCoverCol", "nText", "nGap", "pSettings", "sActs", "sasp", "sTheme",
+const CLEAR = ["top", "body", "main", "head", "titleCol", "pages", "pTracks", "pGroups", "pQueue", "qbar", "qsp", "pNow", "nLyWin", "nCoverCol", "nText", "nGap", "pSettings", "sActs", "sasp", "sTheme",
   "pBrowser", "bnav", "bact", "pEmpty", "plHead", "bLeft", "bText", "bCenter", "bRight", "r1", "r2"];
 export function paint(titlebar) {
   const p = pal();
@@ -47,7 +48,7 @@ export function paint(titlebar) {
   bg("side", p.side); setProp("side", "border_color", p.line);
   bg("bar", p.surface); setProp("bar", "border_color", p.line);
   for (const l of ["table", "qTable", "groups", "blist", "sFolders"]) { bg(l, p.surface); setProp(l, "border_color", p.line); }
-  for (const l of ["nav", "plList"]) { bg(l, "#00000000"); for (const e of ["l", "t", "r", "b"]) setProp(l, "border_width_" + e, 0); }
+  for (const l of ["nav", "plList", "nLyrics"]) { bg(l, "#00000000"); for (const e of ["l", "t", "r", "b"]) setProp(l, "border_width_" + e, 0); }
   for (const k of SUBTLE) { bg(k, "#00000000"); tx(k, p.text); }
   bg("shufAll", p.surface); tx("shufAll", p.text); setProp("shufAll", "border_color", p.line);
   setProp("shufAll", "border_width_l", 1); setProp("shufAll", "border_width_r", 1); setProp("shufAll", "border_width_t", 1); setProp("shufAll", "border_width_b", 1);
@@ -62,6 +63,7 @@ export function paint(titlebar) {
   setIcon(N.theme, theme_.dark ? "light-theme" : "dark-theme");
   dg.dg_node_set_tooltip(N.theme, theme_.dark ? "浅色模式" : "深色模式");
   ui.setText(N.sDark, theme_.dark ? "切换浅色" : "切换深色");
+  LV.render(true);
   renderBar();
   renderCoverBg();
 }
@@ -75,7 +77,7 @@ export function toggleTheme(titlebar) {
 // --- cover art ----------------------------------------------------------------------------------------------------
 const FOLDER_COVERS = ["cover", "folder", "front", "album", "Cover", "Folder"];
 const coverCache = new Map(); // path -> ArrayBuffer | null   (small LRU)
-function coverBytes(t) {
+export function coverBytes(t) {
   if (coverCache.has(t.path)) return coverCache.get(t.path);
   let data = null;
   if (t.hasCover || !t.tagged) {
@@ -140,8 +142,9 @@ export function renderBar(only) {
   const playing = !!t && !pl.paused && pl.loaded;
   if (!only || only === "track") {
     ui.setText(N.bTitle, t ? t.title : "没有在播放");
-    ui.setText(N.bArtist, pl.error || (t ? t.artist + (t.album && t.album !== L.UNKNOWN.album ? " · " + t.album : "") : "选择一首歌曲开始播放"));
-    ui.setProp(N.bArtist, "text_color", pl.error ? pal().err : pal().muted);
+    const mini = pl.error ? "" : LV.miniLine();
+    ui.setText(N.bArtist, pl.error || mini || (t ? t.artist + (t.album && t.album !== L.UNKNOWN.album ? " · " + t.album : "") : "选择一首歌曲开始播放"));
+    ui.setProp(N.bArtist, "text_color", pl.error ? pal().err : mini ? pal().accent : pal().muted);
     ui.setText(N.nTitle, t ? t.title : "没有在播放");
     ui.setText(N.nSub, t ? t.artist : "");
     ui.setText(N.nMeta, t ? [t.album !== L.UNKNOWN.album ? t.album : "", t.year].filter(Boolean).join(" · ") : "");
@@ -304,6 +307,7 @@ export function go(kind, arg = null, opts = {}) {
   else if (kind === "settings") (refreshSettings(), renderHeader(), renderPages());
   else (renderHeader(), renderPages());
   if (kind === "now") updateCover();
+  LV.setVisible(kind === "now");
   if (!opts.noSave && kind !== "now" && kind !== "browser") {
     cfg.view = { kind, arg };
     saveConfigSoon();

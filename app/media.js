@@ -1,0 +1,82 @@
+// OS media session glue (MPRIS on Linux, SMTC on Windows) over the native `media` module. Silent when unavailable.
+import * as ui from "drawgui";
+import { dg } from "drawgui";
+import * as sys from "sys";
+import * as native from "media";
+import { window } from "./ctx.js";
+import { join } from "./util.js";
+import * as P from "./player.js";
+import { pl } from "./player.js";
+import * as L from "./library.js";
+import { coverBytes } from "./views.js";
+
+export const M = { backend: "", art: "", serial: 0, lastPos: 0, lastAt: 0, log: [] };
+
+const status = () => (!P.current() ? "stopped" : pl.paused || !pl.loaded ? "paused" : "playing");
+const imgExt = (b) => {
+  const v = new Uint8Array(b, 0, Math.min(8, b.byteLength));
+  return v[0] === 0x89 && v[1] === 0x50 ? "png" : v[0] === 0x52 ? "webp" : "jpg";
+};
+
+function pushMeta() {
+  const t = P.current();
+  let art = "";
+  if (t) {
+    try {
+      const data = coverBytes(t);
+      if (data) {
+        art = join(sys.tmpdir(), `mmplayer-cover-${M.serial++ % 2}.${imgExt(data)}`);
+        if (!sys.writeFile(art, data)) art = "";
+      }
+    } catch (e) { art = ""; }
+  }
+  M.art = art;
+  native.setMetadata(t ? { title: t.title, artist: t.artist === L.UNKNOWN?.artist ? "" : t.artist, album: t.album === L.UNKNOWN?.album ? "" : t.album, length: pl.duration || t.dur || 0, artPath: art } : {});
+  pushState(true);
+}
+function pushState(withPos) {
+  const hasQ = pl.queue.length > 0;
+  const o = { status: status(), volume: pl.muted ? 0 : pl.volume / 100, canNext: hasQ, canPrev: hasQ };
+  if (withPos) o.position = pl.pos;
+  native.setState(o);
+}
+
+export function onPlayer(ev) {
+  if (!M.backend) return;
+  if (ev === "track") pushMeta();
+  else if (ev === "state" || ev === "queue") pushState(true);
+  else if (ev === "volume") pushState(false);
+  else if (ev === "duration") native.setState({ length: pl.duration });
+  else if (ev === "pos") {
+    const now = Date.now();
+    const expect = M.lastPos + (status() === "playing" ? (now - M.lastAt) / 1000 : 0);
+    if (Math.abs(pl.pos - expect) > 1.5 && M.lastAt) native.seeked(pl.pos);
+    M.lastPos = pl.pos;
+    M.lastAt = now;
+  }
+}
+
+export function init(V) {
+  M.backend = native.init();
+  if (!M.backend) return;
+  native.onCommand((c) => {
+    M.log.push(c.cmd);
+    switch (c.cmd) {
+      case "play": if (pl.paused || !pl.loaded) P.togglePause(); break;
+      case "pause": if (!pl.paused && pl.loaded) P.togglePause(); break;
+      case "playpause": P.togglePause(); break;
+      case "stop": P.stop(); break;
+      case "next": P.next(); break;
+      case "previous": P.prev(); break;
+      case "seek": P.seekTo(pl.pos + c.value); break;
+      case "setPosition": P.seekTo(c.value); break;
+      case "setVolume": P.setVolume(c.value); break;
+      case "raise": dg.dg_window_restore(window); break;
+      case "quit": P.flush(); L.flushPlaylists(); ui.quit(0); break;
+    }
+  });
+  pushMeta();
+}
+export function cleanup() {
+  if (M.art) sys.remove(M.art);
+}

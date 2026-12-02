@@ -14,6 +14,9 @@ import { lib } from "./library.js";
 import * as P from "./player.js";
 import { pl } from "./player.js";
 import * as V from "./views.js";
+import * as LV from "./lyricview.js";
+import * as SC from "./shortcuts.js";
+import * as media from "./media.js";
 import { run as selftest } from "./selftest.js";
 
 const VERIFY = ui.env("MMPLAYER_VERIFY") === "1";
@@ -73,6 +76,8 @@ export function handleDrop(paths) {
 ui.on(window, "drop_complete", () => handleDrop(dropped.splice(0)));
 
 // --- reactions to library / player / playlist changes -----------------------------------------------------------------------
+LV.init();
+LV.LY.onLine = () => V.renderBar("track");
 V.initTables();
 V.initNav();
 V.setCfgDirText(() => configDir() + "   缓存：" + cacheDir());
@@ -91,14 +96,16 @@ const refreshMarks = (() => {
   return () => t === null && (t = setTimeout(() => ((t = null), (V.V.view.kind === "queue" ? V.refreshQueue() : refreshView())), 30));
 })();
 P.onPlayer((ev) => {
-  if (ev === "pos" || ev === "duration") return V.renderBar(ev);
+  media.onPlayer(ev);
+  if (ev === "pos" || ev === "duration") return (V.renderBar(ev), ev === "pos" && LV.onPos());
   if (ev === "track") {
+    LV.setTrack(P.current());
     V.renderBar("track");
     V.renderBar("pos");
     V.renderBar("state");
     V.updateCover();
     refreshMarks();
-  } else if (ev === "state" || ev === "volume" || ev === "mode") V.renderBar(ev);
+  } else if (ev === "state" || ev === "volume" || ev === "mode") (V.renderBar(ev), ev === "state" && LV.syncTimer());
   else if (ev === "error") V.renderBar("track");
   else if (ev === "queue") {
     if (V.V.view.kind === "queue") (V.refreshQueue());
@@ -106,6 +113,7 @@ P.onPlayer((ev) => {
   if (ev === "mode") V.V.view.kind === "queue" && V.refreshQueue();
 });
 ui.on(window, "window_closed", () => {
+  media.cleanup();
   P.flush();
   L.flushPlaylists();
   ui.quit(0);
@@ -150,6 +158,8 @@ else V.go("all", null, { noSave: true });
 V.renderBar();
 V.updateCover();
 // `main` exposes a few things to the verify / screenshot helpers below
-const A = { V, L, P, lib, pl, N, handleDrop, addFolder };
+SC.init(V);
+media.init(V);
+const A = { V, L, P, lib, pl, N, handleDrop, addFolder, LV, media };
 
 selftest(A, { VERIFY, SHOTS, titlebar });

@@ -5,6 +5,8 @@ import * as sys from "sys";
 import { window, theme_ } from "./ctx.js";
 import { norm, join, base } from "./util.js";
 import { cfg, configDir } from "./config.js";
+import * as tags from "tags";
+import { parseLrc, lineAt, loadLyrics, clearLyricsCache } from "./lyrics.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export function run(A, o) {
@@ -38,6 +40,9 @@ async function shots(A, o) {
     V.go("artists"); await snap(`${tag}-artists`);
     V.go("albums"); await snap(`${tag}-albums`);
     V.go("queue"); await snap(`${tag}-queue`);
+    if (!pl.paused) P.togglePause();
+    await sleep(300);
+    pl.pos = 83; A.LV.onPos();
     V.go("now"); await snap(`${tag}-now`);
     P.enqueue(L.lib.tracks.slice(5, 9));
     V.go("group", { from: "albums", key: L.albums()[1].key, label: L.albums()[1].label }); await snap(`${tag}-album`);
@@ -90,6 +95,21 @@ async function verify(A, o) {
   if (!(await until(() => !pl.paused, 2000))) fail("resume did not take effect");
   P.setVolume(0.3);
   if (Math.round(mpvVol()) !== 30) fail("volume not applied");
+  {
+    const key = async (k) => { dg.dg_debug_post_key(window, 1, k); dg.dg_debug_post_key(window, 0, k); await sleep(150); };
+    await key("Space");
+    if (!(await until(() => pl.paused, 2000))) fail("Space shortcut did not pause");
+    await key("Space");
+    if (!(await until(() => !pl.paused, 2000))) fail("Space shortcut did not resume");
+    const m0 = pl.muted;
+    await key("M");
+    if (pl.muted === m0) fail("M shortcut did not toggle mute");
+    await key("M");
+    dg.dg_node_focus(N.search);
+    await key("M");
+    if (pl.muted !== m0) fail("M must not toggle mute while the search field has focus");
+    dg.dg_window_clear_focus(window);
+  }
   if (!(await until(() => pl.cur === 1, 8000))) fail("did not advance to the next track after EOF");
   P.setMode("shuffle");
   if (pl.queue.length !== 3 || P.current() !== all[1]) fail("shuffle must keep the current track");
@@ -128,6 +148,23 @@ async function verify(A, o) {
   if (!/个音频文件/.test(V.binfoText)) fail("browser info " + V.binfoText);
   V.closeBrowser();
   if (V.isBrowserOpen()) fail("browser stayed open");
+  // lyrics: LRC parsing (multi stamps, offset, translation, BOM / GBK decoding)
+  {
+    const r = parseLrc("[ti:x]\n[offset:500]\n[00:10.00][00:30.50]hello\n[00:10.00]你好\n[00:20]second\n");
+    if (!r.synced || r.lines.length !== 3) fail("lrc lines " + r.lines.length);
+    if (Math.abs(r.lines[0].t - 9.5) > 1e-6 || r.lines[0].tr !== "你好" || Math.abs(r.lines[2].t - 30) > 1e-6) fail("lrc stamps/offset/translation " + JSON.stringify(r.lines));
+    if (lineAt(r.lines, 19.6) !== 1 || lineAt(r.lines, 1) !== -1) fail("lineAt");
+    if (parseLrc("a\nb").synced !== false) fail("plain lyrics");
+    const u8 = (a) => new Uint8Array(a).buffer;
+    if (tags.decodeText(u8([0xEF, 0xBB, 0xBF, 0xE4, 0xBD, 0xA0])) !== "你") fail("utf8 bom");
+    if (tags.decodeText(u8([0xFF, 0xFE, 0x60, 0x4F])) !== "你") fail("utf16 le bom");
+    if (tags.decodeText(u8([0xC4, 0xE3, 0xBA, 0xC3])) !== "你好") fail("gbk");
+    sys.writeFile(root + "/a_tone.lrc", "[00:00.50]one\n[00:01.00]two\n");
+    clearLyricsCache();
+    const lt = loadLyrics(L.ensureTrack(root + "/a_tone.wav"));
+    if (!lt || lt.src !== "lrc" || lt.lines.length !== 2) fail("lrc next to file");
+    sys.remove(root + "/a_tone.lrc");
+  }
   // unplayable file shows an error
   const bad = L.ensureTrack("/nonexistent/x.mp3");
   P.playList([bad], 0);
