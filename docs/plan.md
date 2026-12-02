@@ -120,3 +120,12 @@ video、Surface/`--wid`、drawgui 自定义绘制、macOS、Android 上的 drawg
 drawgui `src/platform/sdl3/window_manager.cpp:1372`（`WindowManager::pump`）调用 `SDL_WaitEventTimeout`，而 SDL3 的 dummy/offscreen 视频驱动没有 `WaitEventTimeout`+`SendWakeupEvent`
 （SDL_events.c `SDL_WaitEventTimeoutNS` 要求二者齐备，否则回退为 ~1 ms 轮询）。因此这是 dummy 驱动的假象；X11/Wayland 驱动是真阻塞等待（本机无 Xvfb，未能实测）。
 无需改 mmplayer；上游（drawgui）无需改动，仅在需要无头 CI 度量时注意。`idle_cpu` 测试阈值仍为 5%（dummy 下的轮询底噪）；真实显示下目标 <1% 待在有显示的机器上确认。
+
+## FLAC 播放结束时的 mpv 报错（2026-12-02）
+现象：每首 FLAC 播完后 stderr 出现 `flac: invalid sync code / invalid frame header / decode_frame() failed`、`Error decoding audio`。
+证据（~/shared/media/*.flac，只读）：`flac -t` 对 4/5 个文件在“已处理 total_samples 个采样之后”报 LOST_SYNC；
+STREAMINFO total_samples 与完整解码输出一致（如 10231200 / 8999900 / 9918000 / 10260614 样本全部解出），无 ID3v1；
+文件尾部在最后一帧之后还有多余字节（多个文件尾部相同的 `f000ff0f44444048463c360e55fff0` 类数据，被解码器当作帧头）。
+结论：音频未被截断，属良性（文件尾部有垃圾/非 FLAC 数据，FFmpeg 解码器在 EOF 前尝试解析）。
+处理：应用默认不再向终端打印 mpv 日志（仅 MMPLAYER_DEBUG=1 打印）；真正失败仍通过 end-file reason=error 在 UI 状态栏提示。
+上游事项（可选）：FFmpeg flac 解码器/解复用器可在已达 STREAMINFO total_samples 后忽略尾部数据，避免日志噪声。

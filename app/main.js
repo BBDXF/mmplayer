@@ -276,6 +276,7 @@ function loadFiles(paths) {
 function play(i) {
   if (i < 0 || i >= st.tracks.length) return;
   st.current = i;
+  lastMpvError = "";
   st.pos = 0;
   st.duration = 0;
   ui.setProp(N.seek, "value", 0);
@@ -306,7 +307,9 @@ mpv.create(ao ? { ao } : {});
 mpv.onEvent((e) => {
   if (e.event === "log") {
     const line = `mpv[${e.prefix}] ${e.level}: ${e.text.trimEnd()}`;
-    if (DEBUG || e.level === "error" || e.level === "fatal") console.log(line);
+    // Not printed by default: e.g. trailing junk after the last FLAC frame logs harmless "flac: invalid sync code" errors.
+    // Real failures surface through end-file reason=error in the UI status.
+    if (DEBUG) console.log(line);
     if (e.level === "error" || e.level === "fatal") lastMpvError = e.text.trim();
     return;
   }
@@ -511,13 +514,28 @@ async function verify() {
     dg.dg_debug_post_pointer_button_ex(window, 1, 300, y, 1, clicks);
     dg.dg_debug_post_pointer_button_ex(window, 0, 300, y, 1, clicks);
   };
-  click(160, 1); // real pointer path: single click on row 1 only selects
-  if (!(await until(() => dg.dg_list_get_selected(N.list) === 1, 2000))) fail("single click did not select row 1");
+  // No node-bounds API: locate each row by sweeping single clicks down the list until the selection lands on it.
+  // Retries until layout/first frame are ready (slow CI), so no coordinates are hard-coded.
+  const rowY = {};
+  const findRow = async (row) => {
+    for (const end = Date.now() + 15000; Date.now() < end; await sleep(100)) {
+      for (let y = 40; y < 420; y += 8) {
+        click(y, 1);
+        if (await until(() => dg.dg_list_get_selected(N.list) === row, 60)) return (rowY[row] = y + 4);
+      }
+    }
+    return -1;
+  };
+  dg.dg_list_set_selected(N.list, -1);
+  const y1 = await findRow(1);
+  if (y1 < 0) fail("single click did not select row 1");
   await sleep(200);
   if (st.current !== -1) fail("single click must not play");
-  click(160, 2); // double-click plays that row
+  click(y1, 2); // double-click plays that row
   if (!(await until(() => st.current === 1, 2000))) fail("double-click on row 1 did not play it (current " + st.current + ")");
-  click(130, 1); click(130, 2);
+  const y0 = await findRow(0);
+  if (y0 < 0) fail("single click did not select row 0");
+  click(y0, 2);
   if (!(await until(() => st.current === 0, 2000))) fail("double-click on row 0 did not play it");
   {
     st.tracks.push({ path: "/nonexistent/x.mp3", title: "x", sub: "" });
