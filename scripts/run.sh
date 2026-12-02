@@ -3,7 +3,7 @@
 # usage: ./run.sh [music-folder]
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 export LD_LIBRARY_PATH="$HERE/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-miss="$({ ldd "$HERE/bin/mmplayer"; ldd "$HERE/lib/libmpv.so.2"; ldd "$HERE/lib/libdrawgui.so.0"; } 2>/dev/null | awk '/not found/{print $1}' | sort -u)"
+miss="$({ ldd "$HERE/bin/mmplayer"; ldd "$HERE/lib/libmpv.so.2"; ldd "$HERE/lib/libdrawgui.so.0"; ldd "$HERE/lib/libdrawgui_js.so.0"; } 2>/dev/null | awk '/not found/{print $1}' | sort -u)"
 if [ -n "$miss" ]; then
   echo "mmplayer: missing shared libraries:" >&2
   echo "$miss" | sed 's/^/  /' >&2

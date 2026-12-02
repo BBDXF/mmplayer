@@ -16,7 +16,7 @@
 ## 2. 现状（已核验）
 
 - **libmmpv**：支持 Linux x86_64/arm64、Windows x86_64/arm64（llvm-mingw，只导入系统 DLL）、Android 4 个 ABI。music 版 gzip 约 2.6–2.7 MB。只导出 C ABI `mpv_*`。
-- **drawgui**：**v0.3.0-preview.6 已基本可用**（ABI 0.6）：HiDPI、LIST 虚拟化、图片引用计数、字体、拖放/文件对话框/剪贴板、无边框窗口 + 内置标题栏（`MMPLAYER_SYSTEM_FRAME=1` 可改回系统边框）；预编译包（Linux 需系统 SDL3 ≥ 3.2；Windows 自带 SDL3.dll）；
+- **drawgui**：**v0.3.0-preview.7 已基本可用**（ABI 0.6）：HiDPI、LIST 虚拟化、图片引用计数、字体、拖放/文件对话框/剪贴板、无边框窗口 + 内置标题栏（`MMPLAYER_SYSTEM_FRAME=1` 可改回系统边框）；预编译包（Linux 需系统 SDL3 ≥ 3.2；Windows 自带 SDL3.dll）；
   QuickJS 宿主 `drawgui_qjs`（轮询事件循环，`setTimeout`/Promise/console，模块 `dg` 含全部 136 个 C ABI 函数，辅助模块 `drawgui`：on/once/run/mount/patch）；
   线程安全的 `dg_wake()` / `dg_post_user_event()`。
   - 预编译包只带 `drawgui_qjs` 可执行文件，**没有可复用的宿主库**，无法注册额外原生模块 → P1 自建宿主（见 §3.1）。
@@ -27,14 +27,14 @@
 
 | 依赖 | 版本 | 用途 |
 |---|---|---|
-| drawgui | `v0.3.0-preview.6`（linux-x64.tar.gz / windows-x64.zip；另取同 tag 源码包中的 `bindings/quickjs`） | C ABI 库、`dg` 绑定、`drawgui.js` |
+| drawgui | `v0.3.0-preview.7`（linux-x64.tar.gz / windows-x64.zip） | C ABI 库 `libdrawgui`、JS 运行时库 `drawgui_js`（`drawgui::js`：`dg` 绑定、`drawgui.js`、导出 QuickJS C API） |
 | libmmpv | `v0.1.0-preview.1`（music-linux-x86_64-net / music-win-x86_64-net） | libmpv 动态库 + `mpv/client.h` |
-| quickjs-ng | `v0.18.0`（与 drawgui 相同） | JS 引擎 |
+| quickjs-ng | 内置于 `drawgui_js`（`v0.18.0`），mmplayer 不再单独引用 | JS 引擎 |
 | libcurl | Linux 系统 dev 包；Windows vcpkg（`x64-windows-static-md`） | `http.request` |
 
 哈希见 `cmake/Deps.cmake`。
 
-> 截至 2026-12-02 核对：drawgui `v0.3.0-preview.6`、libmmpv `v0.1.0-preview.1`、quickjs-ng `v0.18.0` 均为各自最新发布版本。
+> 截至 2026-12-02 核对：drawgui `v0.3.0-preview.7`、libmmpv `v0.1.0-preview.1` 均为各自最新发布版本。
 
 ## 3. 架构
 
@@ -53,8 +53,7 @@ libmpv (libmmpv music, 动态库)
 - 主循环被唤醒后 `mpv_wait_event(0)` 取空事件，并只在主线程执行 JS。
 
 ### 3.1 P1 实现决策
-- **宿主**：自有可执行文件 `mmplayer`（C++20），基于 drawgui `host.cpp`（MIT，已在文件头注明）改造，编译同 tag 源码包里的 `dgq*.cpp`/`dg_qjs.generated.cpp`（`dg` 模块）并链接预编译 `drawgui::drawgui_shared`；新增原生模块 `mpv`、`http`、`sys`。
-  - 后续（b）：向 drawgui 上游提议随包发布宿主库（`drawgui_qjs_lib` + 注册额外模块的钩子），届时删除 fork 的 host.cpp 与源码包依赖。
+- **宿主**：自有可执行文件 `mmplayer`（C++20），`src/main.cpp` 链接 `drawgui::js`（`find_package(drawgui COMPONENTS js)`），在其导出的 QuickJS 引擎上注册原生模块 `mpv`、`http`、`sys`，并通过 `dgjs_set_hooks` 挂接 mpv 唤醒时限 / 泵 / 关闭回调；不再 fork host.cpp，也不再依赖源码包。
 - **libmpv 加载**：运行时 `dlopen`/`LoadLibrary`（只用 `client.h`），MSVC 无需导入库（`libmpv.dll.a` 是 mingw 格式，不生成 `.lib`）。查找顺序：`MMPLAYER_LIBMPV` → exe 同目录 → 系统路径。
 - **事件**：`mpv_set_wakeup_callback` → `dg_wake`；curl worker → `dg_post_user_event`；主循环醒来后在主线程 `mpv_wait_event(0)` / 结算 Promise。`time-pos` 限速 ≤ 4 Hz。
 - **http**：libcurl，4 个 worker 线程；`http.request({method,url,headers,body,timeout,as})` → Promise，可 `.cancel()`。

@@ -1,24 +1,23 @@
 # Pinned, hash-verified dependencies. Everything is downloaded into the build
 # tree (MMPLAYER_DEPS_DIR); no binaries are ever committed.
 #
-# Outputs: drawgui_DIR (find_package ready), DRAWGUI_SRC (source tag archive,
-# used only for the QuickJS bindings), QJS_SRC, MMPV_ROOT (libmmpv package).
+# Outputs: DRAWGUI_ROOT (drawgui package incl. libdrawgui_js; find_package ready),
+# MMPV_ROOT (libmmpv package).
 
 set(MMPLAYER_DEPS_DIR "${CMAKE_BINARY_DIR}/deps" CACHE PATH "Download/extract cache for pinned deps")
 
-set(DG_VER "0.3.0-preview.6")
-set(DG_TAG "v0.3.0-preview.6")
+set(DG_VER "0.3.0-preview.7")
+set(DG_TAG "v0.3.0-preview.7")
 set(MMPV_TAG "v0.1.0-preview.1")
-set(QJS_VER "0.18.0")
 
 if(WIN32)
   set(DG_PKG "drawgui-${DG_VER}-windows-x64.zip")
-  set(DG_SHA "a31839fe07acf2b077dc16a91331c5cf41f68d6d2d109a0a96953c67d82bb1dd")
+  set(DG_SHA "04431e3ec30d7cda12eb23a502c244f8e46e7242b664030d67b0ba924a85176a")
   set(MMPV_PKG "libmmpv-music-win-x86_64-net.zip")
   set(MMPV_SHA "f8c77a6374ae7bceeadde440bdb9e0cf8f60e929e02981f2ab01eeab8fa0386e")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(DG_PKG "drawgui-${DG_VER}-linux-x64.tar.gz")
-  set(DG_SHA "7ca00a1cd97c7b1f86c1b1aee3614f0c360476d58dcda11509fe7b5ade2db4eb")
+  set(DG_SHA "616c0f63e3f4c8e20425b4af09ac8b96c109d5c788da5c58743393d2660b25ac")
   set(MMPV_PKG "libmmpv-music-linux-x86_64-net.tar.gz")
   set(MMPV_SHA "d34375baf8ae0df7d9dde23c0576673ae75be97f2d9fb4316e31503da6adc692")
 else()
@@ -68,25 +67,6 @@ endif()
 if(NOT DRAWGUI_ROOT)
   message(FATAL_ERROR "drawgui package layout not recognised under ${MMPLAYER_DEPS_DIR}/drawgui-pkg")
 endif()
-
-# --- drawgui source tag: only bindings/quickjs/{src,js} are used (the prebuilt
-# package ships the drawgui_qjs executable but no reusable host library) -----
-mmplayer_fetch(drawgui-src
-  "https://github.com/BBDXF/drawgui/archive/refs/tags/${DG_TAG}.tar.gz"
-  "08ed99bffd8c803e53099c567c2ffd15290b9ef18ae2aa1ec905a59c22a34bcb"
-  "${MMPLAYER_DEPS_DIR}/drawgui-src")
-set(DRAWGUI_QJS_SRC "${MMPLAYER_DEPS_DIR}/drawgui-src/drawgui-${DG_VER}/bindings/quickjs")
-if(NOT EXISTS "${DRAWGUI_QJS_SRC}/src/dgq.cpp")
-  file(GLOB _s LIST_DIRECTORIES TRUE "${MMPLAYER_DEPS_DIR}/drawgui-src/*")
-  message(FATAL_ERROR "drawgui source layout unexpected: ${_s}")
-endif()
-
-# --- quickjs-ng (same pin as drawgui's cmake/FetchQuickJS.cmake) ---------------
-mmplayer_fetch(quickjs
-  "https://github.com/quickjs-ng/quickjs/archive/refs/tags/v${QJS_VER}.tar.gz"
-  "28bcd89aa3683fd2a946537e5ce3f11cc46b5cbf3383c7561aaef3df5ff9f1dd"
-  "${MMPLAYER_DEPS_DIR}/quickjs")
-set(QJS_SRC "${MMPLAYER_DEPS_DIR}/quickjs/quickjs-${QJS_VER}")
 
 # --- libmmpv (music profile, network) -------------------------------------------
 mmplayer_fetch(libmmpv "https://github.com/BBDXF/libmmpv/releases/download/${MMPV_TAG}/${MMPV_PKG}"

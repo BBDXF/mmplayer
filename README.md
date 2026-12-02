@@ -26,7 +26,7 @@ build/bin/mmplayer ~/Music          # run the player on a folder
 Dependencies (drawgui, libmmpv, quickjs-ng) are downloaded into `build/deps` with SHA256 verification.
 
 ## Linux package
-`scripts/package-linux.sh` (after building) creates `dist/mmplayer-linux-x64{,.tar.gz}` (RPATH `$ORIGIN/../lib`, bundles libdrawgui, libmpv, libSDL3, licenses, `run.sh`). Set `SDL3_LIB_DIR` to the dir with `libSDL3.so.0` if not auto-found.
+`scripts/package-linux.sh` (after building) creates `dist/mmplayer-linux-x64{,.tar.gz}` (RPATH `$ORIGIN/../lib`, bundles libdrawgui, libdrawgui_js, libmpv, libSDL3, licenses, `run.sh`). Set `SDL3_LIB_DIR` to the dir with `libSDL3.so.0` if not auto-found.
 
 ## Build (Windows, MSVC + vcpkg)
 ```
@@ -41,7 +41,7 @@ ctest --test-dir build -C Release --output-on-failure
 `fixture_media` (generated WAVs), `mpv_playback`, `http_request` (local python server), `idle_cpu` (prints `IDLE_CPU_PERCENT`), `app_smoke` (runs `app/main.js` in verify mode).
 
 ## License
-mmplayer's own code is MIT-licensed (see `LICENSE`, © 2026 BBDXF). `src/host.cpp` is derived from drawgui's QuickJS host (MIT) and keeps its attribution header.
+mmplayer's own code is MIT-licensed (see `LICENSE`, © 2026 BBDXF). The JS runtime comes from drawgui's `drawgui_js` library (MIT, includes quickjs-ng, MIT).
 
 Third-party components:
 | Component | License | Notes |

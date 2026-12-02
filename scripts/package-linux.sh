@@ -29,7 +29,7 @@ else
   # no patchelf: chrpath-free fallback via python (rewrites DT_RUNPATH in place when it fits)
   python3 "$ROOT/scripts/set_runpath.py" "$OUT/bin/mmplayer" '$ORIGIN/../lib'
 fi
-cp -a "$DG"/lib/libdrawgui.so* "$OUT/lib/"
+cp -a "$DG"/lib/libdrawgui.so* "$DG"/lib/libdrawgui_js.so* "$OUT/lib/"
 cp -a "$MP"/lib/libmpv.so* "$OUT/lib/"
 cp -aL "$SDL/libSDL3.so.0" "$OUT/lib/libSDL3.so.0"
 chmod 755 "$OUT"/lib/*.so.*
@@ -39,6 +39,7 @@ cp -a "$DG/share/drawgui/icons/fluent" "$OUT/share/drawgui/icons/"
 cp -a "$MP"/LICENSES/. "$OUT/LICENSES/"
 cp "$ROOT/LICENSE" "$OUT/LICENSES/mmplayer_LICENSE"
 cp "$DG/LICENSE" "$OUT/LICENSES/drawgui_LICENSE"
+[ -f "$DG/share/drawgui/licenses/quickjs-ng_LICENSE" ] && cp "$DG/share/drawgui/licenses/quickjs-ng_LICENSE" "$OUT/LICENSES/quickjs-ng_LICENSE"
 [ -f "$DG/LICENSE_SKIA" ] && cp "$DG/LICENSE_SKIA" "$OUT/LICENSES/skia_LICENSE"
 for f in "$SDL"/../share/licenses/*/LICENSE.txt "$SDL"/../LICENSE.txt; do
   [ -f "$f" ] && { cp "$f" "$OUT/LICENSES/SDL3_LICENSE.txt"; break; }
