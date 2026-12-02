@@ -24,7 +24,7 @@ namespace {
 dgjs_t* g_js = nullptr;
 
 int register_all(JSContext* ctx, void*) {
-  return mm::register_mpv(ctx) && mm::register_http(ctx) && mm::register_sys(ctx) ? 0 : -1;
+  return mm::register_mpv(ctx) && mm::register_http(ctx) && mm::register_sys(ctx) && mm::register_tags(ctx) ? 0 : -1;
 }
 double hook_deadline(void*) { return mm::mpv_next_deadline(); }
 int hook_pump(JSContext* ctx, void*) { return mm::pump_http(ctx) && mm::pump_mpv(ctx) ? 1 : 0; }

@@ -19,7 +19,7 @@ mm_js_test(idle_cpu idle_test.js)
 
 # app smoke test: the real app/main.js in verify mode on the generated folder
 add_test(NAME app_smoke COMMAND mmplayer "${MM_MEDIA}")
-set_tests_properties(app_smoke PROPERTIES ENVIRONMENT "${MM_ENV};MMPLAYER_VERIFY=1;MMPLAYER_AO=null;XDG_CONFIG_HOME=${CMAKE_BINARY_DIR}/test-config"
+set_tests_properties(app_smoke PROPERTIES ENVIRONMENT "${MM_ENV};MMPLAYER_VERIFY=1;MMPLAYER_AO=null;XDG_CONFIG_HOME=${CMAKE_BINARY_DIR}/test-config;XDG_CACHE_HOME=${CMAKE_BINARY_DIR}/test-cache"
   FIXTURES_REQUIRED media TIMEOUT 60)
 
 add_test(NAME http_request

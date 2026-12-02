@@ -1,0 +1,306 @@
+// Playback (libmpv) + play queue + play modes + persisted playback state.
+import * as ui from "drawgui";
+import * as mpv from "mpv";
+import { dbg, DEBUG, base, shuffleInPlace } from "./util.js";
+import { cfg, saveConfigSoon, loadQueue, saveQueueSoon, saveConfig, saveQueue } from "./config.js";
+import { ensureTrack } from "./library.js";
+
+export const MODES = ["seq", "loop", "one", "shuffle"];
+export const MODE_NAME = { seq: "顺序播放", loop: "列表循环", one: "单曲循环", shuffle: "随机播放" };
+
+export const pl = {
+  queue: [], // Track[] - in play order (shuffled when mode === "shuffle")
+  orig: null, // queue order before shuffle (restored when leaving shuffle)
+  cur: -1, // index in queue
+  mode: MODES.includes(cfg.mode) ? cfg.mode : "seq",
+  paused: true, loaded: false, // loaded: mpv has the current file
+  pos: 0, duration: 0,
+  volume: cfg.volume ?? 100, muted: !!cfg.muted,
+  error: "", errors: 0,
+  startAt: 0, // restore position applied on the first play after a restart
+};
+const subs = new Set();
+export const onPlayer = (fn) => subs.add(fn);
+const emit = (ev) => subs.forEach((f) => f(ev));
+export const current = () => pl.queue[pl.cur] ?? null;
+
+let lastMpvError = "";
+export function init() {
+  const ao = ui.env("MMPLAYER_AO"); // e.g. "null" for headless runs
+  mpv.create(ao ? { ao } : {});
+  mpv.setProperty("volume", pl.volume);
+  mpv.setProperty("mute", pl.muted);
+  mpv.onEvent(onMpv);
+  for (const p of ["time-pos", "duration", "pause"]) mpv.observe(p);
+}
+
+function onMpv(e) {
+  if (e.event === "log") {
+    if (DEBUG) console.log(`mpv[${e.prefix}] ${e.level}: ${e.text.trimEnd()}`);
+    if (e.level === "error" || e.level === "fatal") lastMpvError = e.text.trim();
+    return;
+  }
+  if (e.event === "property-change") {
+    if (e.name === "time-pos" && e.value !== null) {
+      pl.pos = e.value;
+      emit("pos");
+      posSaveTick();
+    } else if (e.name === "duration" && e.value !== null) {
+      pl.duration = e.value;
+      const t = current();
+      if (t && !t.dur) t.dur = e.value;
+      emit("duration");
+    } else if (e.name === "pause") {
+      pl.paused = e.value === true;
+      emit("state");
+    }
+  } else if (e.event === "end-file" && e.reason === "eof") {
+    onEnded();
+  } else if (e.event === "end-file" && e.reason === "error") {
+    const t = current();
+    pl.error = "无法播放 " + (t ? t.title : "") + "：" + (e.error ?? "error") + (lastMpvError ? " (" + lastMpvError + ")" : "");
+    pl.errors++;
+    pl.loaded = false;
+    emit("error");
+    if (pl.errors < 3 && pl.cur + 1 < pl.queue.length) setTimeout(() => next(true), 300); // skip broken files, but not forever
+  }
+}
+
+function onEnded() {
+  pl.errors = 0;
+  if (pl.mode === "one") return playIndex(pl.cur);
+  if (pl.cur + 1 < pl.queue.length) return playIndex(pl.cur + 1);
+  if (pl.mode === "loop" || pl.mode === "shuffle") {
+    if (pl.mode === "shuffle" && pl.queue.length > 1) reshuffle(false);
+    return playIndex(0);
+  }
+  pl.paused = true;
+  pl.loaded = false;
+  pl.pos = 0;
+  emit("state");
+  emit("pos");
+}
+
+// --- playing --------------------------------------------------------------------------------------------
+export function playIndex(i, startAt = 0) {
+  if (i < 0 || i >= pl.queue.length) return;
+  pl.cur = i;
+  pl.pos = startAt;
+  pl.duration = pl.queue[i].dur || 0;
+  pl.error = "";
+  lastMpvError = "";
+  const t = pl.queue[i];
+  dbg("loadfile " + t.path);
+  try {
+    mpv.command(startAt > 0 ? ["loadfile", t.path, "replace", "-1", "start=" + startAt] : ["loadfile", t.path]);
+    mpv.setProperty("pause", false);
+    pl.loaded = true;
+  } catch (err) {
+    pl.error = "无法播放 " + t.title + "：" + err.message;
+    emit("error");
+  }
+  emit("track");
+  emit("pos");
+  persist();
+}
+
+// Replace the queue with `tracks` and start at `index` (shuffle mode: starts there, rest shuffled).
+export function playList(tracks, index = 0) {
+  if (!tracks.length) return;
+  const first = tracks[index];
+  pl.orig = null;
+  pl.queue = tracks.slice();
+  if (pl.mode === "shuffle") {
+    pl.orig = tracks.slice();
+    shuffleKeep(first);
+    index = 0;
+  }
+  emit("queue");
+  playIndex(index);
+}
+export function playShuffled(tracks) {
+  if (!tracks.length) return;
+  setMode("shuffle");
+  playList(tracks, Math.floor(Math.random() * tracks.length));
+}
+function shuffleKeep(first) {
+  const rest = pl.queue.filter((t) => t !== first);
+  shuffleInPlace(rest);
+  pl.queue = first ? [first, ...rest] : rest;
+  pl.cur = first ? 0 : pl.cur;
+}
+function reshuffle(keepCurrent) {
+  const t = current();
+  if (keepCurrent && t) shuffleKeep(t);
+  else {
+    shuffleInPlace(pl.queue);
+    pl.cur = -1;
+  }
+  emit("queue");
+}
+
+export function togglePause() {
+  if (pl.cur < 0) return pl.queue.length ? playIndex(0) : undefined;
+  if (!pl.loaded) return playIndex(pl.cur, pl.startAt || (pl.pos > 1 ? pl.pos : 0)), (pl.startAt = 0);
+  mpv.setProperty("pause", !pl.paused);
+}
+export function next(auto = false) {
+  if (!pl.queue.length) return;
+  if (pl.cur + 1 < pl.queue.length) return playIndex(pl.cur + 1);
+  if (pl.mode === "loop" || pl.mode === "shuffle" || pl.mode === "one") {
+    if (pl.mode === "shuffle" && pl.queue.length > 1) reshuffle(false);
+    return playIndex(0);
+  }
+  if (!auto) emit("state");
+}
+export function prev() {
+  if (!pl.queue.length) return;
+  if (pl.pos > 3 && pl.loaded) return seekTo(0);
+  playIndex(pl.cur > 0 ? pl.cur - 1 : pl.mode === "seq" ? 0 : pl.queue.length - 1);
+}
+export function seekTo(sec) {
+  sec = Math.max(0, sec);
+  if (!pl.loaded) {
+    pl.startAt = sec;
+    pl.pos = sec;
+    return emit("pos");
+  }
+  mpv.command(["seek", String(sec), "absolute"]);
+}
+export const seekFrac = (f) => pl.duration > 0 && seekTo(f * pl.duration);
+export function setVolume(frac) {
+  pl.volume = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+  mpv.setProperty("volume", pl.volume);
+  cfg.volume = pl.volume;
+  saveConfigSoon();
+  emit("volume");
+}
+export function toggleMute() {
+  pl.muted = !pl.muted;
+  mpv.setProperty("mute", pl.muted);
+  cfg.muted = pl.muted;
+  saveConfigSoon();
+  emit("volume");
+}
+
+// --- modes ---------------------------------------------------------------------------------------------------
+export function setMode(m) {
+  if (m === pl.mode) return;
+  const was = pl.mode;
+  pl.mode = m;
+  if (m === "shuffle") {
+    pl.orig = pl.queue.slice();
+    if (pl.queue.length > 1) shuffleKeep(current());
+  } else if (was === "shuffle" && pl.orig) {
+    const cur = current();
+    const set = new Set(pl.queue);
+    const keep = pl.orig.filter((t) => set.has(t));
+    for (const t of pl.queue) if (!keep.includes(t)) keep.push(t); // tracks added while shuffled
+    pl.queue = keep;
+    pl.cur = cur ? keep.indexOf(cur) : -1;
+    pl.orig = null;
+  }
+  cfg.mode = m;
+  saveConfigSoon();
+  persist();
+  emit("mode");
+  emit("queue");
+}
+export const cycleMode = () => setMode(MODES[(MODES.indexOf(pl.mode) + 1) % MODES.length]);
+
+// --- queue editing ---------------------------------------------------------------------------------------------
+const changed = () => (persist(), emit("queue"));
+export function enqueue(tracks) {
+  if (!tracks.length) return;
+  pl.queue.push(...tracks);
+  if (pl.orig) pl.orig.push(...tracks);
+  if (pl.cur < 0) pl.cur = 0;
+  changed();
+}
+export function playNext(tracks) {
+  if (!tracks.length) return;
+  if (!pl.queue.length) return enqueue(tracks);
+  pl.queue.splice(pl.cur + 1, 0, ...tracks);
+  if (pl.orig) pl.orig.push(...tracks);
+  changed();
+}
+export function removeAt(i) {
+  if (i < 0 || i >= pl.queue.length) return;
+  const [t] = pl.queue.splice(i, 1);
+  if (pl.orig) pl.orig.splice(pl.orig.indexOf(t), 1);
+  if (i < pl.cur) pl.cur--;
+  else if (i === pl.cur) {
+    if (pl.cur >= pl.queue.length) pl.cur = pl.queue.length - 1;
+    if (pl.queue.length) playIndex(pl.cur);
+    else stop();
+  }
+  changed();
+}
+export function move(i, d) {
+  const j = i + d;
+  if (i < 0 || j < 0 || i >= pl.queue.length || j >= pl.queue.length) return i;
+  const q = pl.queue;
+  [q[i], q[j]] = [q[j], q[i]];
+  if (pl.cur === i) pl.cur = j;
+  else if (pl.cur === j) pl.cur = i;
+  changed();
+  return j;
+}
+export function clearQueue() {
+  stop();
+  pl.queue = [];
+  pl.orig = null;
+  pl.cur = -1;
+  changed();
+  emit("track");
+}
+export function stop() {
+  try { mpv.command(["stop"]); } catch (e) {}
+  pl.loaded = false;
+  pl.paused = true;
+  pl.pos = 0;
+  pl.duration = 0;
+  emit("state");
+  emit("pos");
+}
+export function jumpTo(i) {
+  playIndex(i);
+}
+
+// --- persistence ------------------------------------------------------------------------------------------------------
+const queueDoc = () => ({ items: pl.queue.map((t) => t.path), orig: pl.orig ? pl.orig.map((t) => t.path) : null });
+function persist() {
+  cfg.current = pl.cur;
+  saveConfigSoon();
+  saveQueueSoon(queueDoc);
+}
+let lastPosSave = 0;
+function posSaveTick() {
+  const now = Date.now();
+  if (now - lastPosSave < 5000) return;
+  lastPosSave = now;
+  cfg.pos = pl.pos;
+  saveConfigSoon();
+}
+export function flush() {
+  cfg.current = pl.cur;
+  cfg.pos = pl.pos;
+  cfg.mode = pl.mode;
+  saveConfig();
+  saveQueue(queueDoc());
+}
+// restore the saved queue paused: nothing is loaded into mpv until the user presses play
+export function restore() {
+  const q = loadQueue();
+  pl.queue = (q.items ?? []).map(ensureTrack);
+  pl.orig = pl.mode === "shuffle" && q.orig ? q.orig.map(ensureTrack) : null;
+  if (pl.mode === "shuffle" && !pl.orig) pl.orig = pl.queue.slice();
+  pl.cur = Number.isInteger(cfg.current) && cfg.current < pl.queue.length ? cfg.current : -1;
+  pl.pos = pl.cur >= 0 ? cfg.pos || 0 : 0;
+  pl.startAt = pl.pos;
+  pl.duration = current()?.dur || 0;
+  pl.loaded = false;
+  emit("queue");
+  emit("track");
+  emit("pos");
+}

@@ -1,0 +1,139 @@
+// MMPLAYER_SHOTS=<dir> screenshots and MMPLAYER_VERIFY=1 scripted self-check (kept out of main.js).
+import * as ui from "drawgui";
+import { dg } from "drawgui";
+import * as sys from "sys";
+import { window, theme_ } from "./ctx.js";
+import { norm, join, base } from "./util.js";
+import { cfg, configDir } from "./config.js";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export function run(A, o) {
+  if (o.SHOTS) shots(A, o);
+  if (o.VERIFY) verify(A, o);
+}
+
+async function shots(A, o) {
+  const { V, P, L, pl, N } = A;
+  const dir = o.SHOTS;
+  sys.mkdir(dir);
+  const snap = async (name) => {
+    await sleep(500);
+    const png = dg.dg_debug_capture_png(window);
+    if (png) sys.writeFile(`${dir}/${name}.png`, png);
+    else console.log("capture failed " + name);
+  };
+  for (let i = 0; i < 100 && L.lib.scanning; i++) await sleep(100);
+  if (!L.playlists.length) L.createPlaylist("我的收藏", L.lib.tracks.slice(0, 4).map((t) => t.path));
+  V.refreshPlaylists();
+  for (const dark of [false, true]) {
+    const tag = dark ? "dark" : "light";
+    if (theme_.dark !== dark) V.toggleTheme(o.titlebar);
+    V.go("all");
+    await snap(`${tag}-all`);
+    P.playList(V.V.rows, 1);
+    pl.paused = false; pl.pos = 83; pl.duration = 232;
+    P.onPlayer; V.renderBar();
+    await snap(`${tag}-playing`);
+    V.go("playlist", { id: L.playlists[0].id }); await snap(`${tag}-playlist`);
+    V.go("artists"); await snap(`${tag}-artists`);
+    V.go("albums"); await snap(`${tag}-albums`);
+    V.go("queue"); await snap(`${tag}-queue`);
+    V.go("now"); await snap(`${tag}-now`);
+    P.enqueue(L.lib.tracks.slice(5, 9));
+    V.go("group", { from: "albums", key: L.albums()[1].key, label: L.albums()[1].label }); await snap(`${tag}-album`);
+    V.go("settings"); await snap(`${tag}-settings`);
+    P.setMode("shuffle");
+    V.go("all");
+    dg.dg_table_set_selected(N.table, 2);
+    await snap(`${tag}-shuffle`);
+    P.setMode("seq");
+  }
+  console.log("SHOTS DONE");
+  ui.quit(0);
+}
+
+async function verify(A, o) {
+  const { V, P, L, pl, N, handleDrop } = A;
+  const until = async (cond, ms) => {
+    for (const end = Date.now() + ms; Date.now() < end; await sleep(20)) if (cond()) return true;
+    return false;
+  };
+  const fail = (m) => {
+    console.log("VERIFY FAIL: " + m);
+    ui.quit(1);
+    throw new Error(m);
+  };
+  setTimeout(() => fail("watchdog 40 s"), 40000);
+  const root = norm(ui.argv[1] ?? "");
+  L.setFolders([root]);
+  if (!(await until(() => !L.lib.scanning && L.lib.tracks.length === 3, 8000))) fail(`expected 3 tracks (recursive), got ${L.lib.tracks.length}`);
+  const dur = L.lib.tracks.map((t) => Math.round(t.dur)).sort().join();
+  if (dur !== "1,1,2") fail("durations from tags: " + dur);
+  // views + search
+  V.go("all");
+  if (V.V.rows.length !== 3) fail("table rows " + V.V.rows.length);
+  V.V.query = "c_tone"; V.refreshTable();
+  if (V.V.rows.length !== 1) fail("search filter gave " + V.V.rows.length);
+  V.V.query = ""; ui.setText(N.search, ""); V.refreshTable();
+  for (const k of ["artists", "albums", "folders"]) { V.go(k); if (!V.V.groupRows.length) fail("no groups in " + k); }
+  if (V.V.groupRows.length !== 2) fail("folders view expected 2 groups, got " + V.V.groupRows.length);
+  V.go("all");
+  // playback, advance, modes
+  const all = V.V.rows;
+  P.setMode("seq");
+  P.playList(all, 0);
+  if (!(await until(() => pl.duration > 0.5 && pl.pos > 0.1, 5000))) fail(`no playback progress (dur ${pl.duration} pos ${pl.pos})`);
+  if (!(ui.getSlider(N.seek) > 0)) fail("seek slider did not follow time-pos");
+  P.togglePause();
+  if (!(await until(() => pl.paused, 2000))) fail("pause did not take effect");
+  P.togglePause();
+  if (!(await until(() => !pl.paused, 2000))) fail("resume did not take effect");
+  P.setVolume(0.3);
+  if (Math.round(mpvVol()) !== 30) fail("volume not applied");
+  if (!(await until(() => pl.cur === 1, 8000))) fail("did not advance to the next track after EOF");
+  P.setMode("shuffle");
+  if (pl.queue.length !== 3 || P.current() !== all[1]) fail("shuffle must keep the current track");
+  P.setMode("seq");
+  if (pl.queue.map((t) => t.path).join() !== all.map((t) => t.path).join()) fail("leaving shuffle must restore the order");
+  // queue editing
+  P.stop();
+  P.playNext([all[0]]);
+  if (pl.queue.length !== 4 || pl.queue[pl.cur + 1] !== all[0]) fail("play next");
+  P.enqueue([all[2]]);
+  const j = P.move(0, 1);
+  if (j !== 1) fail("move");
+  P.removeAt(4);
+  if (pl.queue.length !== 4) fail("remove");
+  // playlists
+  const p = L.createPlaylist("verify", [all[0].path, all[1].path]);
+  V.refreshPlaylists();
+  V.go("playlist", { id: p.id });
+  if (V.V.rows.length !== 2) fail("playlist view rows " + V.V.rows.length);
+  L.flushPlaylists();
+  if (!/verify/.test(sys.readFile(configDir() + "/playlists.json") ?? "")) fail("playlists not saved");
+  V.deletePlaylist(p);
+  // remember state
+  P.flush();
+  const saved = sys.readFile(configDir() + "/queue.json") ?? "";
+  if (!saved.includes("a_tone.wav")) fail("queue not saved");
+  P.restore();
+  if (pl.queue.length !== 4 || pl.loaded) fail("restore must give the queue, paused");
+  if (!/"folders"/.test(sys.readFile(configDir() + "/config.json") ?? "")) fail("config not saved");
+  // drop: files play
+  handleDrop([root + "/sub/c_tone.wav", root + "/a_tone.wav"]);
+  if (pl.queue.length !== 2) fail("drop of files gave " + pl.queue.length);
+  // folder browser fallback
+  V.openBrowser();
+  if (!V.isBrowserOpen() || !V.browse(norm(root + "/.."))) fail("browser");
+  if (!/个音频文件/.test(V.binfoText)) fail("browser info " + V.binfoText);
+  V.closeBrowser();
+  if (V.isBrowserOpen()) fail("browser stayed open");
+  // unplayable file shows an error
+  const bad = L.ensureTrack("/nonexistent/x.mp3");
+  P.playList([bad], 0);
+  if (!(await until(() => /无法播放/.test(pl.error), 4000))) fail("playback error not shown");
+  console.log("VERIFY OK");
+  ui.quit(0);
+}
+import * as mpv from "mpv";
+const mpvVol = () => mpv.getProperty("volume");

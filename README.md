@@ -51,3 +51,7 @@ Third-party components:
 | quickjs-ng | MIT | |
 | SDL3 | zlib | |
 | libcurl | curl license | |
+
+
+## 功能（A1）
+本地音乐库（多文件夹、标签/封面/时长缓存）、全部歌曲/歌手/专辑/文件夹视图、歌单、播放队列与四种播放模式、搜索、正在播放页、记忆状态。数据位置：配置 `~/.config/mmplayer`（config.json / queue.json / playlists.json），缓存 `~/.cache/mmplayer/library.json`。路线图见 docs/plan.md。

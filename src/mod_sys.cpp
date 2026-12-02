@@ -4,8 +4,10 @@
 //   sys.mkdir(path) -> bool (creates parents)   sys.exists(path) -> bool
 //   sys.cpuMs() -> process CPU time (user+system) in ms
 //   sys.getenv(name) -> string|null   sys.readFile(path) -> string|null (<=4 MiB)   sys.isDir(path)
+//   sys.rename(a,b) / sys.remove(p) -> bool; readdir entries also carry size and mtime (ms) for files
 //   sys.tmpdir() -> string   sys.exeDir() -> string
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
@@ -69,19 +71,34 @@ JSValue sys_readdir(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) 
   Str p(ctx, argv[0]);
   if (!p.s) return JS_EXCEPTION;
   std::error_code ec;
-  std::vector<std::pair<std::string, bool>> items;
+  struct Item {
+    std::string name;
+    bool dir;
+    double size, mtime;
+    bool operator<(const Item& o) const { return name < o.name; }
+  };
+  std::vector<Item> items;
   for (fs::directory_iterator it(to_path(p.s), ec), end; !ec && it != end; it.increment(ec)) {
     std::error_code e2;
-    items.emplace_back(u8(it->path().filename()), it->is_directory(e2));
+    const bool isd = it->is_directory(e2);
+    double sz = 0, mt = 0;
+    if (!isd) {
+      sz = static_cast<double>(it->file_size(e2));
+      auto t = it->last_write_time(e2);
+      if (!e2) mt = static_cast<double>(std::chrono::duration_cast<std::chrono::milliseconds>(t.time_since_epoch()).count());
+    }
+    items.push_back({u8(it->path().filename()), isd, sz, mt});
   }
   if (ec && items.empty()) return JS_NULL;
   std::sort(items.begin(), items.end());
   JSValue arr = JS_NewArray(ctx);
   uint32_t i = 0;
-  for (auto& [name, dir] : items) {
+  for (auto& e : items) {
     JSValue o = JS_NewObject(ctx);
-    JS_SetPropertyStr(ctx, o, "name", JS_NewString(ctx, name.c_str()));
-    JS_SetPropertyStr(ctx, o, "dir", JS_NewBool(ctx, dir));
+    JS_SetPropertyStr(ctx, o, "name", JS_NewString(ctx, e.name.c_str()));
+    JS_SetPropertyStr(ctx, o, "dir", JS_NewBool(ctx, e.dir));
+    JS_SetPropertyStr(ctx, o, "size", JS_NewFloat64(ctx, e.size));
+    JS_SetPropertyStr(ctx, o, "mtime", JS_NewFloat64(ctx, e.mtime));
     JS_SetPropertyUint32(ctx, arr, i++, o);
   }
   return arr;
@@ -128,6 +145,23 @@ JSValue sys_mkdir(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   return JS_NewBool(ctx, !ec);
 }
 
+JSValue sys_rename(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (argc < 2) return JS_ThrowTypeError(ctx, "rename(from, to)");
+  Str a(ctx, argv[0]), b(ctx, argv[1]);
+  if (!a.s || !b.s) return JS_EXCEPTION;
+  std::error_code ec;
+  fs::rename(to_path(a.s), to_path(b.s), ec);
+  return JS_NewBool(ctx, !ec);
+}
+
+JSValue sys_remove(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (argc < 1) return JS_ThrowTypeError(ctx, "remove(path)");
+  Str a(ctx, argv[0]);
+  if (!a.s) return JS_EXCEPTION;
+  std::error_code ec;
+  return JS_NewBool(ctx, fs::remove(to_path(a.s), ec));
+}
+
 JSValue sys_exists(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   if (argc < 1) return JS_ThrowTypeError(ctx, "exists(path)");
   Str p(ctx, argv[0]);
@@ -151,8 +185,19 @@ JSValue sys_read_file(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv
   std::ifstream in(to_path(p.s), std::ios::binary);
   if (!in) return JS_NULL;
   std::string data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  if (data.size() > (4u << 20)) return JS_NULL;  // config-sized files only
+  if (data.size() > (32u << 20)) return JS_NULL;  // config/library-sized files only
   return JS_NewStringLen(ctx, data.data(), data.size());
+}
+
+JSValue sys_read_bytes(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (argc < 1) return JS_ThrowTypeError(ctx, "readBytes(path)");
+  Str p(ctx, argv[0]);
+  if (!p.s) return JS_EXCEPTION;
+  std::ifstream in(to_path(p.s), std::ios::binary);
+  if (!in) return JS_NULL;
+  std::string data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  if (data.size() > (32u << 20)) return JS_NULL;
+  return JS_NewArrayBufferCopy(ctx, reinterpret_cast<const uint8_t*>(data.data()), data.size());
 }
 
 JSValue sys_is_dir(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
@@ -194,7 +239,7 @@ const struct {
   int arity;
 } kFns[] = {{"readdir", sys_readdir, 1}, {"writeFile", sys_write_file, 2}, {"mkdir", sys_mkdir, 1},
             {"exists", sys_exists, 1},   {"cpuMs", sys_cpu_ms, 0},         {"tmpdir", sys_tmpdir, 0},
-            {"exeDir", sys_exe_dir, 0},
+            {"exeDir", sys_exe_dir, 0}, {"rename", sys_rename, 2}, {"readBytes", sys_read_bytes, 1}, {"remove", sys_remove, 1},
             {"getenv", sys_getenv, 1},   {"readFile", sys_read_file, 1},   {"isDir", sys_is_dir, 1}};
 
 int sys_init(JSContext* ctx, JSModuleDef* m) {
