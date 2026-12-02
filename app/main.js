@@ -1,7 +1,8 @@
 // mmplayer - desktop music player on drawgui + libmpv.
 //   mmplayer [folder]   (no folder: reopen the last one, or use "Open folder" / drop a folder on the window)
 // Env: MMPLAYER_VERIFY=1 scripted self-check (ctest); MMPLAYER_FORCE_FALLBACK=1 skip the native folder dialog;
-//      MMPLAYER_SHOTS=<dir> write screenshots of the main view and the folder browser, then exit.
+//      MMPLAYER_SHOTS=<dir> write screenshots of the main view and the folder browser, then exit;
+//      MMPLAYER_SYSTEM_FRAME=1 use the system title bar / frame (default: drawgui's own borderless frame + title bar).
 import * as ui from "drawgui";
 import { dg } from "drawgui";
 import * as mpv from "mpv";
@@ -12,6 +13,7 @@ const dbg = (m) => DEBUG && console.log("[dbg] " + m);
 const VERIFY = ui.env("MMPLAYER_VERIFY") === "1";
 const SHOTS = ui.env("MMPLAYER_SHOTS");
 const FORCE_FALLBACK = ui.env("MMPLAYER_FORCE_FALLBACK") === "1";
+const SYSTEM_FRAME = ui.env("MMPLAYER_SYSTEM_FRAME") === "1";
 const K = dg.constants;
 const IS_WIN = ui.env("OS") === "Windows_NT";
 const AUDIO = new Set(["mp3", "flac", "ogg", "opus", "m4a", "aac", "wav", "ape", "wv", "mka", "wma", "aiff"]);
@@ -87,8 +89,13 @@ for (const n of ["previous", "next", "play", "pause", "volume", "mute", "folder-
 }
 // row icons (list/tree/table) are drawn by drawgui in the current theme's muted colour, button icons in the button text colour
 ICON.folderRow = ICON["folder-open"];
+// the title bar's app icon keeps its own colour (not tinted by drawgui), so one copy per theme variant
+for (const [k, argb] of [["brandLight", 0xff0f6cbd], ["brandDark", 0xff479ef5]]) {
+  const id = dg.dg_app_load_image_file(app, `${RES}/icons/fluent/music-note.svg`, argb);
+  ICON[k] = id > 0 ? id : 0;
+}
 const setIcon = (node, name) => dg.dg_node_set_icon(node, ICON[name] ?? 0);
-const window = ui.createWindow(app, { title: "mmplayer", width: W, height: H, minWidth: 720, minHeight: 480, background: 0xfff3f3f3 });
+const window = ui.createWindow(app, { title: "mmplayer", width: W, height: H, minWidth: 720, minHeight: 480, background: 0xfff3f3f3, borderless: !SYSTEM_FRAME });
 SC = dg.dg_window_get_scale(window).scale || 1;
 
 // --- UI ---------------------------------------------------------------------------------------
@@ -174,6 +181,21 @@ for (const [k, ic, tip] of [["theme", "dark-theme", "Dark mode"], ["open", "fold
   dg.dg_node_set_tooltip(N[k], tip);
 }
 
+// drawgui's own title bar (replaces the system one): app icon + title, the theme / open buttons in its slot,
+// then minimize / maximize / close. The old top bar is hidden. Falls back to the system look if it cannot be built.
+let titlebar = null;
+if (!SYSTEM_FRAME) {
+  titlebar = dg.dg_titlebar_create(window, N.root, "mmplayer", ICON.brandLight, 0);
+  if (titlebar === null) {
+    console.log("warning: title bar failed: " + dg.dg_last_error());
+  } else {
+    const slot = dg.dg_titlebar_slot(titlebar);
+    dg.dg_node_insert_before(slot, N.theme, null);
+    dg.dg_node_insert_before(slot, N.open, null);
+    ui.setProp(N.top, "visible", false);
+  }
+}
+
 function paint() {
   const p = st.dark ? PAL.dark : PAL.light;
   if (theme.value !== null) dg.dg_theme_set_variant(theme.value, st.dark ? "dark" : "light");
@@ -185,6 +207,11 @@ function paint() {
   bg("bar", p.surface); ui.setProp(N.bar, "border_color", p.line);
   for (const l of ["list", "blist"]) { bg(l, p.surface); ui.setProp(N[l], "border_color", p.line); }
   for (const k of SUBTLE) { bg(k, "#00000000"); tx(k, p.text); }
+  if (titlebar !== null) {
+    // quiet buttons in the title bar: its own fill (so hover/press shades show) and the normal text colour
+    for (const k of ["theme", "open"]) bg(k, st.dark ? "#202020" : "#F3F3F3");
+    dg.dg_titlebar_set_icon(titlebar, st.dark ? ICON.brandDark : ICON.brandLight);
+  }
   tx("brand", p.text); tx("tcur", p.muted); tx("ttot", p.muted); tx("now", p.text);
   tx("e1", p.text); tx("e2", p.muted); tx("binfo", p.muted);
   setStatus(statusMsg, statusErr);

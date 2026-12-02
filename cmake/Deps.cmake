@@ -6,19 +6,19 @@
 
 set(MMPLAYER_DEPS_DIR "${CMAKE_BINARY_DIR}/deps" CACHE PATH "Download/extract cache for pinned deps")
 
-set(DG_VER "0.3.0-preview.5")
-set(DG_TAG "v0.3.0-preview.5")
+set(DG_VER "0.3.0-preview.6")
+set(DG_TAG "v0.3.0-preview.6")
 set(MMPV_TAG "v0.1.0-preview.1")
 set(QJS_VER "0.18.0")
 
 if(WIN32)
   set(DG_PKG "drawgui-${DG_VER}-windows-x64.zip")
-  set(DG_SHA "f2289955a9990fa60ad7c7754c23a67b89eac95f036d1b1645c9e1d4949bdaab")
+  set(DG_SHA "a31839fe07acf2b077dc16a91331c5cf41f68d6d2d109a0a96953c67d82bb1dd")
   set(MMPV_PKG "libmmpv-music-win-x86_64-net.zip")
   set(MMPV_SHA "f8c77a6374ae7bceeadde440bdb9e0cf8f60e929e02981f2ab01eeab8fa0386e")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(DG_PKG "drawgui-${DG_VER}-linux-x64.tar.gz")
-  set(DG_SHA "06a9337c209ab4a34fcd68a25d1979d0021c20ff6a59a960c96bfaeaa4c3dac1")
+  set(DG_SHA "7ca00a1cd97c7b1f86c1b1aee3614f0c360476d58dcda11509fe7b5ade2db4eb")
   set(MMPV_PKG "libmmpv-music-linux-x86_64-net.tar.gz")
   set(MMPV_SHA "d34375baf8ae0df7d9dde23c0576673ae75be97f2d9fb4316e31503da6adc692")
 else()
@@ -73,7 +73,7 @@ endif()
 # package ships the drawgui_qjs executable but no reusable host library) -----
 mmplayer_fetch(drawgui-src
   "https://github.com/BBDXF/drawgui/archive/refs/tags/${DG_TAG}.tar.gz"
-  "b784acb12226b9728f6a7d11eeb548345b04c6c59b06c92fae16d7c81730b3a0"
+  "08ed99bffd8c803e53099c567c2ffd15290b9ef18ae2aa1ec905a59c22a34bcb"
   "${MMPLAYER_DEPS_DIR}/drawgui-src")
 set(DRAWGUI_QJS_SRC "${MMPLAYER_DEPS_DIR}/drawgui-src/drawgui-${DG_VER}/bindings/quickjs")
 if(NOT EXISTS "${DRAWGUI_QJS_SRC}/src/dgq.cpp")

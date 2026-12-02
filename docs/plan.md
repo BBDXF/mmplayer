@@ -16,8 +16,8 @@
 ## 2. 现状（已核验）
 
 - **libmmpv**：支持 Linux x86_64/arm64、Windows x86_64/arm64（llvm-mingw，只导入系统 DLL）、Android 4 个 ABI。music 版 gzip 约 2.6–2.7 MB。只导出 C ABI `mpv_*`。
-- **drawgui**：**v0.3.0-preview.4 已基本可用**（ABI 0.3）：HiDPI、LIST 虚拟化、图片引用计数、字体、拖放/文件对话框/剪贴板；预编译包（Linux 需系统 SDL3 ≥ 3.2；Windows 自带 SDL3.dll）；
-  QuickJS 宿主 `drawgui_qjs`（轮询事件循环，`setTimeout`/Promise/console，模块 `dg` 含全部 129 个 C ABI 函数，辅助模块 `drawgui`：on/once/run/mount/patch）；
+- **drawgui**：**v0.3.0-preview.6 已基本可用**（ABI 0.6）：HiDPI、LIST 虚拟化、图片引用计数、字体、拖放/文件对话框/剪贴板、无边框窗口 + 内置标题栏（`MMPLAYER_SYSTEM_FRAME=1` 可改回系统边框）；预编译包（Linux 需系统 SDL3 ≥ 3.2；Windows 自带 SDL3.dll）；
+  QuickJS 宿主 `drawgui_qjs`（轮询事件循环，`setTimeout`/Promise/console，模块 `dg` 含全部 136 个 C ABI 函数，辅助模块 `drawgui`：on/once/run/mount/patch）；
   线程安全的 `dg_wake()` / `dg_post_user_event()`。
   - 预编译包只带 `drawgui_qjs` 可执行文件，**没有可复用的宿主库**，无法注册额外原生模块 → P1 自建宿主（见 §3.1）。
 - **工具链**：drawgui 用 MSVC，libmmpv 用 mingw，**不能静态链接成一个二进制**。Windows 包 = `app.exe` + `libmpv-2.dll` + `SDL3.dll`（+ curl），只走纯 C ABI 边界，内存用 `mpv_free` 释放。
@@ -27,14 +27,14 @@
 
 | 依赖 | 版本 | 用途 |
 |---|---|---|
-| drawgui | `v0.3.0-preview.4`（linux-x64.tar.gz / windows-x64.zip；另取同 tag 源码包中的 `bindings/quickjs`） | C ABI 库、`dg` 绑定、`drawgui.js` |
+| drawgui | `v0.3.0-preview.6`（linux-x64.tar.gz / windows-x64.zip；另取同 tag 源码包中的 `bindings/quickjs`） | C ABI 库、`dg` 绑定、`drawgui.js` |
 | libmmpv | `v0.1.0-preview.1`（music-linux-x86_64-net / music-win-x86_64-net） | libmpv 动态库 + `mpv/client.h` |
 | quickjs-ng | `v0.18.0`（与 drawgui 相同） | JS 引擎 |
 | libcurl | Linux 系统 dev 包；Windows vcpkg（`x64-windows-static-md`） | `http.request` |
 
 哈希见 `cmake/Deps.cmake`。
 
-> 截至 2026-12-02 核对：drawgui `v0.3.0-preview.4`、libmmpv `v0.1.0-preview.1`、quickjs-ng `v0.18.0` 均为各自最新发布版本。
+> 截至 2026-12-02 核对：drawgui `v0.3.0-preview.6`、libmmpv `v0.1.0-preview.1`、quickjs-ng `v0.18.0` 均为各自最新发布版本。
 
 ## 3. 架构
 
