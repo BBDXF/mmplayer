@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Build a relocatable Linux package: dist/mmplayer-linux-x64{,.tar.gz}
+# Env: BUILD_DIR (default build), SDL3_LIB_DIR (dir holding libSDL3.so.0 to bundle;
+#      default: first of $SDL3_PREFIX/lib, ~/.local/opt/sdl3-*/lib, system).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+B="${BUILD_DIR:-$ROOT/build}"
+OUT="$ROOT/dist/mmplayer-linux-x64"
+[ -x "$B/bin/mmplayer" ] || { echo "build first: cmake --build $B" >&2; exit 1; }
+
+DG="$(echo "$B"/deps/drawgui-pkg/*)"
+MP="$(echo "$B"/deps/libmmpv/music-linux-x86_64-net)"
+
+find_sdl() {
+  local d
+  for d in "${SDL3_LIB_DIR:-}" ${SDL3_PREFIX:+"$SDL3_PREFIX/lib"} "$HOME"/.local/opt/sdl3-*/lib /usr/lib /usr/lib64 /usr/lib/x86_64-linux-gnu; do
+    [ -n "$d" ] && [ -e "$d/libSDL3.so.0" ] && { echo "$d"; return; }
+  done
+  return 1
+}
+SDL="$(find_sdl)" || { echo "libSDL3.so.0 not found; set SDL3_LIB_DIR" >&2; exit 1; }
+
+rm -rf "$OUT" "$OUT.tar.gz"
+mkdir -p "$OUT"/{bin,lib,app,LICENSES}
+cp "$B/bin/mmplayer" "$OUT/bin/"
+if command -v patchelf >/dev/null; then
+  patchelf --set-rpath '$ORIGIN/../lib' "$OUT/bin/mmplayer"
+else
+  # no patchelf: chrpath-free fallback via python (rewrites DT_RUNPATH in place when it fits)
+  python3 "$ROOT/scripts/set_runpath.py" "$OUT/bin/mmplayer" '$ORIGIN/../lib'
+fi
+cp -a "$DG"/lib/libdrawgui.so* "$OUT/lib/"
+cp -a "$MP"/lib/libmpv.so* "$OUT/lib/"
+cp -aL "$SDL/libSDL3.so.0" "$OUT/lib/libSDL3.so.0"
+chmod 755 "$OUT"/lib/*.so.*
+cp -a "$ROOT"/app/. "$OUT/app/"
+cp -a "$MP"/LICENSES/. "$OUT/LICENSES/"
+cp "$ROOT/LICENSE" "$OUT/LICENSES/mmplayer_LICENSE"
+cp "$DG/LICENSE" "$OUT/LICENSES/drawgui_LICENSE"
+[ -f "$DG/LICENSE_SKIA" ] && cp "$DG/LICENSE_SKIA" "$OUT/LICENSES/skia_LICENSE"
+for f in "$SDL"/../share/licenses/*/LICENSE.txt "$SDL"/../LICENSE.txt; do
+  [ -f "$f" ] && { cp "$f" "$OUT/LICENSES/SDL3_LICENSE.txt"; break; }
+done
+cp "$ROOT/scripts/run.sh" "$OUT/run.sh"; chmod +x "$OUT/run.sh"
+cp "$ROOT/scripts/README-run.txt" "$OUT/README-run.txt"
+tar -C "$ROOT/dist" -czf "$OUT.tar.gz" mmplayer-linux-x64
+echo "packaged: $OUT  ($OUT.tar.gz)"

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# mmplayer launcher: checks shared libs, sets defaults, runs the player.
+# usage: ./run.sh [music-folder]
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+export LD_LIBRARY_PATH="$HERE/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+miss="$({ ldd "$HERE/bin/mmplayer"; ldd "$HERE/lib/libmpv.so.2"; ldd "$HERE/lib/libdrawgui.so.0"; } 2>/dev/null | awk '/not found/{print $1}' | sort -u)"
+if [ -n "$miss" ]; then
+  echo "mmplayer: missing shared libraries:" >&2
+  echo "$miss" | sed 's/^/  /' >&2
+  if echo "$miss" | grep -qE 'libpulse|libpipewire|libSDL3'; then
+    echo >&2
+    echo "Arch Linux fix (run yourself):  sudo pacman -S --needed sdl3 libpulse pipewire" >&2
+  else
+    echo "Install the packages providing the libraries above, then retry." >&2
+  fi
+  [ "${MMPLAYER_VERIFY:-}" = 1 ] || exit 1
+fi
+export MMPLAYER_LIBMPV="${MMPLAYER_LIBMPV:-$HERE/lib/libmpv.so.2}"
+# mpv audio output: unset = auto (pipewire/pulse/alsa); override with MMPLAYER_AO=alsa
+exec "$HERE/bin/mmplayer" "$HERE/app/main.js" "$@"
