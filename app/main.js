@@ -7,6 +7,8 @@ import { dg } from "drawgui";
 import * as mpv from "mpv";
 import * as sys from "sys";
 
+const DEBUG = !!ui.env("MMPLAYER_DEBUG") && ui.env("MMPLAYER_DEBUG") !== "0";
+const dbg = (m) => DEBUG && console.log("[dbg] " + m);
 const VERIFY = ui.env("MMPLAYER_VERIFY") === "1";
 const SHOTS = ui.env("MMPLAYER_SHOTS");
 const FORCE_FALLBACK = ui.env("MMPLAYER_FORCE_FALLBACK") === "1";
@@ -194,6 +196,7 @@ function setStatus(t, err = false) {
   ui.setText(N.status, t);
   ui.setProp(N.status, "text_color", err ? (st.dark ? PAL.dark : PAL.light).err : (st.dark ? PAL.dark : PAL.light).muted);
   if (err) console.log("status: " + t);
+  else dbg("status: " + t);
 }
 
 // --- helpers ----------------------------------------------------------------------------------
@@ -277,8 +280,13 @@ function play(i) {
   st.duration = 0;
   ui.setProp(N.seek, "value", 0);
   dg.dg_list_set_selected(N.list, i);
-  mpv.command(["loadfile", st.tracks[i].path]);
-  mpv.setProperty("pause", false);
+  dbg("loadfile " + st.tracks[i].path);
+  try {
+    mpv.command(["loadfile", st.tracks[i].path]);
+    mpv.setProperty("pause", false);
+  } catch (err) {
+    return setStatus("Cannot play " + st.tracks[i].title + ": " + err.message, true);
+  }
   renderTransport();
   setStatus("Playing: " + st.tracks[i].title);
 }
@@ -292,9 +300,17 @@ function setVolume(frac) {
   mpv.setProperty("volume", st.volume);
 }
 
+let lastMpvError = "";
 const ao = ui.env("MMPLAYER_AO"); // e.g. "null" for headless runs
 mpv.create(ao ? { ao } : {});
 mpv.onEvent((e) => {
+  if (e.event === "log") {
+    const line = `mpv[${e.prefix}] ${e.level}: ${e.text.trimEnd()}`;
+    if (DEBUG || e.level === "error" || e.level === "fatal") console.log(line);
+    if (e.level === "error" || e.level === "fatal") lastMpvError = e.text.trim();
+    return;
+  }
+  if (DEBUG && !(e.event === "property-change" && e.name === "time-pos")) dbg("mpv event " + JSON.stringify(e));
   if (e.event === "property-change") {
     if (e.name === "time-pos" && e.value !== null) {
       st.pos = e.value;
@@ -311,7 +327,7 @@ mpv.onEvent((e) => {
     if (st.current + 1 < st.tracks.length) play(st.current + 1);
     else setStatus("Finished");
   } else if (e.event === "end-file" && e.reason === "error") {
-    setStatus("Cannot play " + base(st.tracks[st.current]?.path ?? "") + ": " + (e.error ?? "error"), true);
+    setStatus("Cannot play " + base(st.tracks[st.current]?.path ?? "") + ": " + (e.error ?? "error") + (lastMpvError ? " (" + lastMpvError + ")" : ""), true);
   }
 });
 for (const p of ["time-pos", "duration", "pause"]) mpv.observe(p);
@@ -397,7 +413,23 @@ ui.on(window, "drop_complete", () => handleDrop(dropped.splice(0)));
 ui.on(N.play, "click", togglePause);
 ui.on(N.prev, "click", () => (st.pos > 3 ? mpv.command(["seek", "0", "absolute"]) : play(Math.max(0, st.current - 1))));
 ui.on(N.next, "click", () => st.current + 1 < st.tracks.length && play(st.current + 1));
-ui.on(N.list, "list_select", (e) => e.clicks >= 1 && play(e.item));
+// single click / arrow keys only select (clicks 0 = key, 1 = click); double-click (clicks >= 2) or Enter plays
+const ACT_PLAY = 32768;
+// NB: for DG_EVENT_LIST_SELECT the row index is in e.x (e.item is -1)
+const rowOf = (e) => (e.item >= 0 ? e.item : e.x);
+const onTrackSelect = (e) => {
+  dbg(`list_select row=${rowOf(e)} clicks=${e.clicks}`);
+  if (e.clicks >= 2) play(rowOf(e));
+};
+ui.on(N.list, "list_select", onTrackSelect);
+dbg("enter shortcut rc=" + dg.dg_window_add_shortcut(N.list, "Enter", ACT_PLAY));
+ui.on(N.list, "action", (e) => {
+  dbg(`action id=${e.action_id}`);
+  if (e.action_id === ACT_PLAY) {
+    const sel = dg.dg_list_get_selected ? dg.dg_list_get_selected(N.list) : -1;
+    if (typeof sel === "number" && sel >= 0) play(sel);
+  }
+});
 ui.on(N.seek, "slider_changed", () => seekTo(ui.getSlider(N.seek)));
 ui.on(N.vs, "slider_changed", () => setVolume(ui.getSlider(N.vs)));
 ui.on(N.open, "click", openFolder);
@@ -409,7 +441,7 @@ ui.on(N.theme, "click", () => {
 ui.on(N.bup, "click", () => browse(parentOf(bPath)));
 ui.on(N.bhome, "click", () => browse(home()));
 ui.on(N.bgo, "click", () => browse(ui.getText(N.bpath)));
-ui.on(N.blist, "list_select", (e) => e.clicks >= 1 && bDirs[e.item] !== undefined && browse(join(bPath, bDirs[e.item])));
+ui.on(N.blist, "list_select", (e) => e.clicks >= 1 && bDirs[rowOf(e)] !== undefined && browse(join(bPath, bDirs[rowOf(e)])));
 ui.on(N.bopen, "click", () => {
   const typed = ui.getText(N.bpath).trim();
   if (norm(typed) !== bPath && !browse(typed)) return;
@@ -474,6 +506,26 @@ async function verify() {
   };
   setTimeout(() => fail("watchdog 40 s"), 40000);
   if (st.tracks.length !== 3) fail(`expected 3 tracks (recursive), got ${st.tracks.length}`);
+  // selection logic: single click selects only, double-click plays
+  const click = (y, clicks) => {
+    dg.dg_debug_post_pointer_button_ex(window, 1, 300, y, 1, clicks);
+    dg.dg_debug_post_pointer_button_ex(window, 0, 300, y, 1, clicks);
+  };
+  click(160, 1); // real pointer path: single click on row 1 only selects
+  if (!(await until(() => dg.dg_list_get_selected(N.list) === 1, 2000))) fail("single click did not select row 1");
+  await sleep(200);
+  if (st.current !== -1) fail("single click must not play");
+  click(160, 2); // double-click plays that row
+  if (!(await until(() => st.current === 1, 2000))) fail("double-click on row 1 did not play it (current " + st.current + ")");
+  click(130, 1); click(130, 2);
+  if (!(await until(() => st.current === 0, 2000))) fail("double-click on row 0 did not play it");
+  {
+    st.tracks.push({ path: "/nonexistent/x.mp3", title: "x", sub: "" });
+    play(st.tracks.length - 1);
+    if (!(await until(() => statusErr && /Cannot play/.test(statusMsg), 4000))) fail("playback error not shown");
+    st.tracks.pop();
+    renderList();
+  }
   play(0);
   if (!(await until(() => st.duration > 1.5 && st.pos > 0.2, 5000))) fail(`no playback progress (dur ${st.duration} pos ${st.pos})`);
   if (!(ui.getSlider(N.seek) > 0)) fail("seek slider did not follow time-pos");
@@ -523,3 +575,31 @@ async function verify() {
   ui.quit(0);
 }
 if (VERIFY) verify();
+
+// MMPLAYER_AUTOPLAY=<n>: play track n, report mpv's audio output after 4 s, then quit (diagnostics)
+if (ui.env("MMPLAYER_AUTOPLAY")) {
+  const n = parseInt(ui.env("MMPLAYER_AUTOPLAY"), 10) || 0;
+  setTimeout(() => {
+    play(n);
+    setTimeout(() => {
+      const g = (p) => { try { return JSON.stringify(mpv.getProperty(p)); } catch (e) { return "ERR " + e.message; } };
+      console.log(`AUTOPLAY track=${st.tracks[n]?.path} pos=${st.pos} dur=${st.duration} current-ao=${g("current-ao")} audio-out-params=${g("audio-out-params")} core-idle=${g("core-idle")} err=${statusErr ? statusMsg : ""}`);
+      ui.quit(0);
+    }, 4000);
+  }, 500);
+}
+
+// MMPLAYER_CLICKTEST=1: synthesize a real double-click on the first list row and report what the list emitted
+if (ui.env("MMPLAYER_CLICKTEST")) {
+  setTimeout(() => {
+    const W2 = Number(ui.env("MMPLAYER_CLICKTEST_Y") ?? 130);
+    for (const clicks of [1, 2]) {
+      dg.dg_debug_post_pointer_button_ex(window, 1, 300, W2, 1, clicks);
+      dg.dg_debug_post_pointer_button_ex(window, 0, 300, W2, 1, clicks);
+    }
+    setTimeout(() => {
+      console.log(`CLICKTEST current=${st.current}`);
+      ui.quit(0);
+    }, 3000);
+  }, 800);
+}

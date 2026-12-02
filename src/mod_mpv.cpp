@@ -19,6 +19,7 @@
 #include <mpv/client.h>
 
 #include <atomic>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -48,6 +49,7 @@ struct Api {
   decltype(&mpv_set_wakeup_callback) set_wakeup_callback;
   decltype(&mpv_error_string) error_string;
   decltype(&mpv_event_name) event_name;
+  decltype(&mpv_request_log_messages) request_log_messages;
 };
 
 Api g_api{};
@@ -103,6 +105,7 @@ bool load_api() {
   LOADSYM(set_wakeup_callback, "mpv_set_wakeup_callback")
   LOADSYM(error_string, "mpv_error_string")
   LOADSYM(event_name, "mpv_event_name")
+  LOADSYM(request_log_messages, "mpv_request_log_messages")
 #undef LOADSYM
   g_loaded = true;
   return true;
@@ -227,6 +230,8 @@ JSValue js_create(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   }
   g.h = h;
   g.wake_app = app;
+  if (const char* dbg = std::getenv("MMPLAYER_DEBUG"); dbg && *dbg && std::strcmp(dbg, "0") != 0) g_api.request_log_messages(h, "info");
+  else g_api.request_log_messages(h, "warn");
   g_api.set_wakeup_callback(h, wakeup_cb, nullptr);
   return JS_TRUE;
 }
@@ -404,6 +409,15 @@ bool pump_mpv(JSContext* ctx) {
         JS_SetPropertyStr(ctx, o, "event", JS_NewString(ctx, "end-file"));
         JS_SetPropertyStr(ctx, o, "reason", JS_NewString(ctx, ef->reason >= 0 && ef->reason < 6 ? reasons[ef->reason] : "?"));
         if (ef->error < 0) JS_SetPropertyStr(ctx, o, "error", JS_NewString(ctx, g_api.error_string(ef->error)));
+        break;
+      }
+      case MPV_EVENT_LOG_MESSAGE: {
+        auto* lm = static_cast<mpv_event_log_message*>(ev->data);
+        o = JS_NewObject(ctx);
+        JS_SetPropertyStr(ctx, o, "event", JS_NewString(ctx, "log"));
+        JS_SetPropertyStr(ctx, o, "prefix", JS_NewString(ctx, lm->prefix ? lm->prefix : ""));
+        JS_SetPropertyStr(ctx, o, "level", JS_NewString(ctx, lm->level ? lm->level : ""));
+        JS_SetPropertyStr(ctx, o, "text", JS_NewString(ctx, lm->text ? lm->text : ""));
         break;
       }
       case MPV_EVENT_SHUTDOWN:

@@ -16,5 +16,10 @@ if [ -n "$miss" ]; then
   [ "${MMPLAYER_VERIFY:-}" = 1 ] || exit 1
 fi
 export MMPLAYER_LIBMPV="${MMPLAYER_LIBMPV:-$HERE/lib/libmpv.so.2}"
+# WSLg: PulseAudio lives on a unix socket that is not always exported to the shell
+if [ -z "${PULSE_SERVER:-}" ] && [ -S /mnt/wslg/PulseServer ]; then
+  export PULSE_SERVER=unix:/mnt/wslg/PulseServer
+fi
+# debugging: MMPLAYER_DEBUG=1 ./run.sh ... logs UI events, mpv commands and mpv log to stderr/stdout
 # mpv audio output: unset = auto (pipewire/pulse/alsa); override with MMPLAYER_AO=alsa
 exec "$HERE/bin/mmplayer" "$HERE/app/main.js" "$@"
