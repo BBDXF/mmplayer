@@ -1,0 +1,111 @@
+# 跨端音乐播放器方案 v2
+
+> 状态：**P1 进行中**（v2 方案；仓库 BBDXF/mmplayer，Linux 骨架 + CI 构建 Linux/Windows）。
+> 结论：**桌面**一套共享框架 = drawgui UI + QuickJS 业务核心 + libmpv；**Android** 只复用 libmpv `.so` 与 QuickJS，其余全原生（本质是 andyplayer 把 ExoPlayer 换成 libmpv）。先 Windows + Linux，先只做音乐。
+
+---
+
+## 1. 已确认决策
+
+1. **Android**：仅复用底层 libmpv `.so`（libmmpv music profile，`audiotrack` AO）和 QuickJS。UI 用 Kotlin，后台播放用前台 Service，MediaSession/通知、AudioFocus、网络均走原生。**不使用 drawgui。**
+2. **桌面**（Windows、Linux，之后 macOS）：同一套 drawgui UI + QuickJS 业务核心 + libmpv，各桌面系统代码相同。
+3. **优先级**：Windows 和 Linux 先行。macOS 延后（libmmpv 与 drawgui 目前都不支持 macOS）。
+4. **桌面 JS 插件网络**：libcurl。TLS 后端优先 mbedTLS，与 libmmpv 保持一致；Windows 也可用 Schannel（见待定）。
+5. **只做音乐**。video、Surface、`--wid`、自定义绘制都延后。
+
+## 2. 现状（已核验）
+
+- **libmmpv**：支持 Linux x86_64/arm64、Windows x86_64/arm64（llvm-mingw，只导入系统 DLL）、Android 4 个 ABI。music 版 gzip 约 2.6–2.7 MB。只导出 C ABI `mpv_*`。
+- **drawgui**：**v0.3.0-preview.3 已基本可用**（ABI 0.3）：HiDPI、LIST 虚拟化、图片引用计数、字体、拖放/文件对话框/剪贴板；预编译包（Linux 需系统 SDL3 ≥ 3.2；Windows 自带 SDL3.dll）；
+  QuickJS 宿主 `drawgui_qjs`（轮询事件循环，`setTimeout`/Promise/console，模块 `dg` 含全部 129 个 C ABI 函数，辅助模块 `drawgui`：on/once/run/mount/patch）；
+  线程安全的 `dg_wake()` / `dg_post_user_event()`。
+  - 预编译包只带 `drawgui_qjs` 可执行文件，**没有可复用的宿主库**，无法注册额外原生模块 → P1 自建宿主（见 §3.1）。
+- **工具链**：drawgui 用 MSVC，libmmpv 用 mingw，**不能静态链接成一个二进制**。Windows 包 = `app.exe` + `libmpv-2.dll` + `SDL3.dll`（+ curl），只走纯 C ABI 边界，内存用 `mpv_free` 释放。
+- **andyplayer**（`/home/andy/ai_home/learn/andyplayer`）：Kotlin/Compose/ExoPlayer，QuickJS 插件（bili、lyrics_kuwo、lyrics_netease 等）需要 HTTP。
+
+## 依赖引用（固定版本，CMake 下载并校验 SHA256，不提交二进制）
+
+| 依赖 | 版本 | 用途 |
+|---|---|---|
+| drawgui | `v0.3.0-preview.3`（linux-x64.tar.gz / windows-x64.zip；另取同 tag 源码包中的 `bindings/quickjs`） | C ABI 库、`dg` 绑定、`drawgui.js` |
+| libmmpv | `v0.1.0-preview.1`（music-linux-x86_64-net / music-win-x86_64-net） | libmpv 动态库 + `mpv/client.h` |
+| quickjs-ng | `v0.18.0`（与 drawgui 相同） | JS 引擎 |
+| libcurl | Linux 系统 dev 包；Windows vcpkg（`x64-windows-static-md`） | `http.request` |
+
+哈希见 `cmake/Deps.cmake`。
+
+## 3. 架构
+
+**桌面**（Windows / Linux，同一份代码）
+```
+drawgui UI (SDL3 + Skia CPU)        <- 事件、UI 树
+        ^ dg_wake / DG_EVENT_USER
+QuickJS 业务核心（主线程唯一执行 JS）
+  队列 / 插件 / 歌词 / SQLite / http.request / setTimeout / Promise
+        |                    |
+   mpv bridge             libcurl worker 线程
+        |
+libmpv (libmmpv music, 动态库)
+```
+- `mpv_set_wakeup_callback` 和 curl worker 线程只调用 `dg_wake` / 投递 `DG_EVENT_USER`。
+- 主循环被唤醒后 `mpv_wait_event(0)` 取空事件，并只在主线程执行 JS。
+
+### 3.1 P1 实现决策
+- **宿主**：自有可执行文件 `mmplayer`（C++20），基于 drawgui `host.cpp`（MIT，已在文件头注明）改造，编译同 tag 源码包里的 `dgq*.cpp`/`dg_qjs.generated.cpp`（`dg` 模块）并链接预编译 `drawgui::drawgui_shared`；新增原生模块 `mpv`、`http`、`sys`。
+  - 后续（b）：向 drawgui 上游提议随包发布宿主库（`drawgui_qjs_lib` + 注册额外模块的钩子），届时删除 fork 的 host.cpp 与源码包依赖。
+- **libmpv 加载**：运行时 `dlopen`/`LoadLibrary`（只用 `client.h`），MSVC 无需导入库（`libmpv.dll.a` 是 mingw 格式，不生成 `.lib`）。查找顺序：`MMPLAYER_LIBMPV` → exe 同目录 → 系统路径。
+- **事件**：`mpv_set_wakeup_callback` → `dg_wake`；curl worker → `dg_post_user_event`；主循环醒来后在主线程 `mpv_wait_event(0)` / 结算 Promise。`time-pos` 限速 ≤ 4 Hz。
+- **http**：libcurl，4 个 worker 线程；`http.request({method,url,headers,body,timeout,as})` → Promise，可 `.cancel()`。
+
+**Android**（不使用 drawgui）
+```
+Kotlin UI (Compose)
+前台 Service + MediaSession/通知 + AudioFocus
+网络：原生 HTTP 栈
+QuickJS（插件/业务 JS，经 JNI）
+libmpv .so (music, audiotrack AO) <- 替换 ExoPlayer
+```
+
+## 4. 阶段
+
+### P1 桌面骨架（Linux）— 进行中
+（drawgui 已提供 HiDPI/LIST 虚拟化/文件对话框/QuickJS 宿主，P1 不再自己补这些，只做 mpv/http 原生模块和最小 JS 播放器；CI 同时构建 Linux + Windows。）
+QuickJS host、mpv bridge、`dg_wake` 事件循环、curl `http.request`、`setTimeout`/Promise；用 JS 写最小播放器（列表、播放/暂停、进度）。
+- 在 Linux 上播放本地 mp3 并出声。
+- JS 里 `http.request` 能完成一次 HTTPS GET。
+- 空闲 CPU < 1%。
+- mpv 和 curl 回调不直接执行 JS，只走 `dg_wake`。
+
+### P2 Windows 打包
+完成 drawgui Windows 部分：SDL3 DLL 随包，便携 zip，干净机器运行。
+- 同一份 JS 在 Windows 上与 Linux 行为一致。
+- CI 冒烟：MSVC 编译的 exe 加载 mingw 的 `libmpv-2.dll` 并播放。
+- 干净 Windows 机器解压即运行，不需安装其他依赖。
+- 便携 zip < 20 MB。
+
+### P3 桌面 MVP
+本地文件、队列、随机/循环、一个在线插件（bili）、歌词、SQLite 持久化。
+- 本地目录扫描并播放，队列顺序和随机/循环正确。
+- bili 插件能搜索并播放一首歌。
+- 歌词同步显示。
+- 重启后队列和设置恢复。
+
+### P4 Android
+andyplayer 的 ExoPlayer 换成 libmpv `.so`（JNI）；尽量复用桌面的 QuickJS 插件/业务 JS；后台播放、MediaSession 保持原生。
+- 真机播放本地和 bili 音频，息屏后继续播放。
+- 通知栏/耳机按键控制正常，AudioFocus 行为正确。
+- 现有 JS 插件无需改动或仅小改即可运行。
+- APK 增量约为 libmpv music 的 2.5 MB 加 QuickJS。
+
+### Later
+macOS（需先补 libmmpv 和 drawgui 支持）、更多插件、video。
+
+## 5. 不做（当前）
+video、Surface/`--wid`、drawgui 自定义绘制、macOS、Android 上的 drawgui。分发前核对 LGPL（libmpv/FFmpeg）等许可证。
+
+## 6. 待定小问题
+
+1. libcurl TLS 后端：全平台 mbedTLS，还是 Windows 用 Schannel。
+2. 桌面与 Android 共享的 JS 业务代码边界：插件接口（`http`、存储、日志）如何统一，Android 的 `http` 由原生实现。
+3. SQLite 在桌面静态链入还是随包；Android 是否仍用 Room。
+4. 桌面 UI 在 Linux 上用哪种音频后端的默认选择（ALSA / PulseAudio / PipeWire）。
