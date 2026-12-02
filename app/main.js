@@ -488,7 +488,7 @@ async function verify() {
   if (!(await until(() => st.current === 1, 8000))) fail("did not advance to the next track after EOF");
 
   // recursive scan + config round trip on a synthetic tree
-  const root = join(sys.tmpdir(), "mmplayer-verify-" + Date.now());
+  const root = norm(join(norm(sys.tmpdir()), "mmplayer-verify-" + Date.now()));
   for (const d of ["", "/sub", "/sub/deep", "/.hidden"]) sys.mkdir(root + d);
   for (const f of ["a.mp3", "sub/b.FLAC", "sub/deep/c.opus", "sub/notes.txt", ".hidden/x.mp3"]) sys.writeFile(join(root, f), "x");
   const r = scan(root);
