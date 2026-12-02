@@ -3,7 +3,7 @@
 Portable desktop music player: [drawgui](https://github.com/BBDXF/drawgui) UI + QuickJS (JS app logic) + libmpv ([libmmpv](https://github.com/BBDXF/libmmpv)).
 Status: **P1 (desktop skeleton)** — see [docs/plan.md](docs/plan.md).
 
-License: TBD (owner decides).
+License: MIT (see [License](#license)).
 
 ## What it is
 `mmplayer` is a C++20 host executable embedding QuickJS with:
@@ -25,6 +25,9 @@ build/bin/mmplayer ~/Music          # run the player on a folder
 ```
 Dependencies (drawgui, libmmpv, quickjs-ng) are downloaded into `build/deps` with SHA256 verification.
 
+## Linux package
+`scripts/package-linux.sh` (after building) creates `dist/mmplayer-linux-x64{,.tar.gz}` (RPATH `$ORIGIN/../lib`, bundles libdrawgui, libmpv, libSDL3, licenses, `run.sh`). Set `SDL3_LIB_DIR` to the dir with `libSDL3.so.0` if not auto-found.
+
 ## Build (Windows, MSVC + vcpkg)
 ```
 vcpkg install curl:x64-windows-static-md
@@ -36,3 +39,15 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## Tests
 `fixture_media` (generated WAVs), `mpv_playback`, `http_request` (local python server), `idle_cpu` (prints `IDLE_CPU_PERCENT`), `app_smoke` (runs `app/main.js` in verify mode).
+
+## License
+mmplayer's own code is MIT-licensed (see `LICENSE`, © 2026 BBDXF). `src/host.cpp` is derived from drawgui's QuickJS host (MIT) and keeps its attribution header.
+
+Third-party components:
+| Component | License | Notes |
+|---|---|---|
+| libmpv / FFmpeg (via libmmpv) | LGPL | dynamically loaded; ship its `LICENSES` with binaries |
+| drawgui | MIT | |
+| quickjs-ng | MIT | |
+| SDL3 | zlib | |
+| libcurl | curl license | |

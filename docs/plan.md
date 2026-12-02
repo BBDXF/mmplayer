@@ -34,6 +34,8 @@
 
 哈希见 `cmake/Deps.cmake`。
 
+> 截至 2026-12-02 核对：drawgui `v0.3.0-preview.3`、libmmpv `v0.1.0-preview.1`、quickjs-ng `v0.18.0` 均为各自最新发布版本。
+
 ## 3. 架构
 
 **桌面**（Windows / Linux，同一份代码）
@@ -109,3 +111,12 @@ video、Surface/`--wid`、drawgui 自定义绘制、macOS、Android 上的 drawg
 2. 桌面与 Android 共享的 JS 业务代码边界：插件接口（`http`、存储、日志）如何统一，Android 的 `http` 由原生实现。
 3. SQLite 在桌面静态链入还是随包；Android 是否仍用 Room。
 4. 桌面 UI 在 Linux 上用哪种音频后端的默认选择（ALSA / PulseAudio / PipeWire）。
+
+## 空闲 CPU 调查（2026-12-02）
+
+现象：dummy 驱动下空闲 ≈2.8–3.9% CPU，去掉 mpv 后相同。
+实测（单线程，只有主线程消耗；curl worker/mpv 线程 0 ticks）：约 **820 次上下文切换/秒**，`dummy` 与 `offscreen` 驱动一致（3.2–3.9%）。
+原因：非 mmplayer 代码。host 无定时器时 `dg_wait_events(-1)` 无限等待；`app/main.js` 无周期定时器；mpv 仅在有挂起的 time-pos 时给出 deadline。
+drawgui `src/platform/sdl3/window_manager.cpp:1372`（`WindowManager::pump`）调用 `SDL_WaitEventTimeout`，而 SDL3 的 dummy/offscreen 视频驱动没有 `WaitEventTimeout`+`SendWakeupEvent`
+（SDL_events.c `SDL_WaitEventTimeoutNS` 要求二者齐备，否则回退为 ~1 ms 轮询）。因此这是 dummy 驱动的假象；X11/Wayland 驱动是真阻塞等待（本机无 Xvfb，未能实测）。
+无需改 mmplayer；上游（drawgui）无需改动，仅在需要无头 CI 度量时注意。`idle_cpu` 测试阈值仍为 5%（dummy 下的轮询底噪）；真实显示下目标 <1% 待在有显示的机器上确认。
