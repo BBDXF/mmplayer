@@ -3,9 +3,13 @@
 //   sys.writeFile(path, ArrayBuffer|TypedArray|string) -> bool
 //   sys.mkdir(path) -> bool (creates parents)   sys.exists(path) -> bool
 //   sys.cpuMs() -> process CPU time (user+system) in ms
+//   sys.getenv(name) -> string|null   sys.readFile(path) -> string|null (<=4 MiB)   sys.isDir(path)
 //   sys.tmpdir() -> string   sys.exeDir() -> string
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
+#include <iterator>
+#include <string>
 #include <filesystem>
 #include <fstream>
 #include <vector>
@@ -132,6 +136,33 @@ JSValue sys_exists(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   return JS_NewBool(ctx, fs::exists(to_path(p.s), ec));
 }
 
+JSValue sys_getenv(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (argc < 1) return JS_ThrowTypeError(ctx, "getenv(name)");
+  Str p(ctx, argv[0]);
+  if (!p.s) return JS_EXCEPTION;
+  const char* v = std::getenv(p.s);
+  return v ? JS_NewString(ctx, v) : JS_NULL;
+}
+
+JSValue sys_read_file(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (argc < 1) return JS_ThrowTypeError(ctx, "readFile(path)");
+  Str p(ctx, argv[0]);
+  if (!p.s) return JS_EXCEPTION;
+  std::ifstream in(to_path(p.s), std::ios::binary);
+  if (!in) return JS_NULL;
+  std::string data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  if (data.size() > (4u << 20)) return JS_NULL;  // config-sized files only
+  return JS_NewStringLen(ctx, data.data(), data.size());
+}
+
+JSValue sys_is_dir(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (argc < 1) return JS_ThrowTypeError(ctx, "isDir(path)");
+  Str p(ctx, argv[0]);
+  if (!p.s) return JS_EXCEPTION;
+  std::error_code ec;
+  return JS_NewBool(ctx, fs::is_directory(to_path(p.s), ec));
+}
+
 JSValue sys_cpu_ms(JSContext* ctx, JSValueConst, int, JSValueConst*) {
 #ifdef _WIN32
   FILETIME c, e, k, u;
@@ -163,7 +194,8 @@ const struct {
   int arity;
 } kFns[] = {{"readdir", sys_readdir, 1}, {"writeFile", sys_write_file, 2}, {"mkdir", sys_mkdir, 1},
             {"exists", sys_exists, 1},   {"cpuMs", sys_cpu_ms, 0},         {"tmpdir", sys_tmpdir, 0},
-            {"exeDir", sys_exe_dir, 0}};
+            {"exeDir", sys_exe_dir, 0},
+            {"getenv", sys_getenv, 1},   {"readFile", sys_read_file, 1},   {"isDir", sys_is_dir, 1}};
 
 int sys_init(JSContext* ctx, JSModuleDef* m) {
   for (const auto& f : kFns) {

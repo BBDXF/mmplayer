@@ -1,53 +1,169 @@
-// mmplayer P1 - minimal player: track list, play/pause, seek slider, time, volume.
-//   mmplayer [folder]        (no folder: use the "Open folder" button or pass one)
-// MMPLAYER_VERIFY=1 runs a scripted self-check and exits 0/1 (used by ctest).
+// mmplayer - desktop music player on drawgui + libmpv.
+//   mmplayer [folder]   (no folder: reopen the last one, or use "Open folder" / drop a folder on the window)
+// Env: MMPLAYER_VERIFY=1 scripted self-check (ctest); MMPLAYER_FORCE_FALLBACK=1 skip the native folder dialog;
+//      MMPLAYER_SHOTS=<dir> write screenshots of the main view and the folder browser, then exit.
 import * as ui from "drawgui";
 import { dg } from "drawgui";
 import * as mpv from "mpv";
 import * as sys from "sys";
 
 const VERIFY = ui.env("MMPLAYER_VERIFY") === "1";
-const W = 640, H = 480;
-const AUDIO = new Set(["mp3", "flac", "wav", "ogg", "opus", "m4a", "aac", "wma", "ape", "aiff"]);
+const SHOTS = ui.env("MMPLAYER_SHOTS");
+const FORCE_FALLBACK = ui.env("MMPLAYER_FORCE_FALLBACK") === "1";
+const K = dg.constants;
+const IS_WIN = ui.env("OS") === "Windows_NT";
+const AUDIO = new Set(["mp3", "flac", "ogg", "opus", "m4a", "aac", "wav", "ape", "wv", "mka", "wma", "aiff"]);
+const MAX_TRACKS = 5000, MAX_DEPTH = 8;
+const W = 960, H = 640;
+let SC = 1;
 
-const st = { tracks: [], current: -1, paused: true, duration: 0, pos: 0, volume: 100 };
+const st = { tracks: [], current: -1, paused: true, duration: 0, pos: 0, volume: 100, folder: "", dark: false };
 
-// --- app + window -------------------------------------------------------------
+// --- paths, config ------------------------------------------------------------------
+const norm = (p) => {
+  p = p.replace(/\\/g, "/").replace(/\/+/g, "/");
+  return p.length > 1 && !/^[A-Za-z]:\/$/.test(p) ? p.replace(/\/$/, "") : p;
+};
+const base = (p) => p.slice(p.lastIndexOf("/") + 1);
+const ext = (n) => (n.includes(".") ? n.split(".").pop().toLowerCase() : "");
+const isAudio = (n) => AUDIO.has(ext(n));
+const home = () => norm(sys.getenv("HOME") ?? sys.getenv("USERPROFILE") ?? "/");
+function parentOf(p) {
+  p = norm(p);
+  if (p === "/" || /^[A-Za-z]:\/?$/.test(p)) return p;
+  const i = p.lastIndexOf("/");
+  if (i <= 0) return p.startsWith("/") ? "/" : p;
+  const up = p.slice(0, i);
+  return /^[A-Za-z]:$/.test(up) ? up + "/" : up;
+}
+const join = (d, n) => (d.endsWith("/") ? d + n : d + "/" + n);
+function configDir() {
+  const x = sys.getenv("XDG_CONFIG_HOME") ?? sys.getenv("APPDATA");
+  return norm(x ?? home() + "/.config") + "/mmplayer";
+}
+function loadConfig() {
+  try {
+    return JSON.parse(sys.readFile(configDir() + "/config.json") ?? "{}") ?? {};
+  } catch (e) {
+    return {};
+  }
+}
+function saveConfig() {
+  const dir = configDir();
+  sys.mkdir(dir);
+  return sys.writeFile(dir + "/config.json", JSON.stringify({ lastFolder: st.folder, dark: st.dark }, null, 2));
+}
+const cfg = loadConfig();
+st.dark = cfg.dark === true; // light unless the user chose dark before
+
+// --- theme: light by default, dark optional (theme tokens + per-node colors) ------------
+const PAL = {
+  light: { bg: "#F4F5F8", surface: "#FFFFFF", line: "#E4E7EC", text: "#1B1F2A", muted: "#6B7280", accent: "#5B5BD6", err: "#C62828", tint: "#EEF0FF" },
+  dark: { bg: "#121317", surface: "#1B1D23", line: "#2B2E37", text: "#E9EAF0", muted: "#9AA0AE", accent: "#8E8EFF", err: "#FF8A80", tint: "#26283A" },
+};
+const hex = (c) => c.toUpperCase() + "FF";
+const THEME = JSON.stringify({
+  schema_version: 1,
+  name: "mmplayer",
+  base: { "radius.sm": 6, "radius.md": 10, "space.sm": 4, "space.md": 8, "size.scrollbar": 10 },
+  variants: Object.fromEntries(
+    Object.entries({ light: PAL.light, dark: PAL.dark }).map(([v, p]) => [
+      v,
+      {
+        "color.surface": hex(p.surface), "color.on-surface": hex(p.text), "color.border": hex(p.line),
+        "color.primary": hex(p.accent), "color.on-primary": v === "light" ? "#FFFFFFFF" : "#10111AFF",
+        "color.primary-hover": v === "light" ? "#6E6EE3FF" : "#A5A5FFFF", "color.primary-pressed": v === "light" ? "#4747B5FF" : "#7777E6FF",
+        "color.focus-ring": hex(p.accent), "color.disabled": hex(p.line), "color.on-disabled": hex(p.muted),
+        "color.scrollbar-track": hex(p.surface), "color.scrollbar-thumb": v === "light" ? "#C9CDD6FF" : "#454A57FF",
+        "color.scrollbar-thumb-hover": v === "light" ? "#AEB3BFFF" : "#5A6070FF", "color.scrollbar-thumb-pressed": v === "light" ? "#949AA8FF" : "#737A8CFF",
+        "color.scrim": v === "light" ? "#1B1F2A66" : "#00000099",
+      },
+    ]),
+  ),
+});
+
+// --- app + window -------------------------------------------------------------------------
 const app = ui.createApp();
 {
-  const win = ui.env("OS") === "Windows_NT";
-  const dir = ui.env("DG_FONT_DIR") ?? (win ? "C:\\Windows\\Fonts" : "/usr/share/fonts");
+  const dir = ui.env("DG_FONT_DIR") ?? (IS_WIN ? "C:\\Windows\\Fonts" : "/usr/share/fonts");
   const families = ["Noto Sans CJK SC", "Noto Sans", "DejaVu Sans", "Segoe UI", "Microsoft YaHei", "Arial"];
   if (!families.some((f) => dg.dg_app_add_font(app, dir, f) === 0)) console.log("warning: no font family found; text will not render");
 }
-const window = ui.createWindow(app, { title: "mmplayer", width: W, height: H, resizable: false });
+const theme = dg.dg_theme_load_memory(app, THEME, null);
+if (theme.value === null) console.log("warning: theme failed: " + theme.err.status);
+else dg.dg_app_set_theme(app, theme.value);
+const window = ui.createWindow(app, { title: "mmplayer", width: W, height: H, minWidth: 720, minHeight: 480, background: 0xfff4f5f8 });
+SC = dg.dg_window_get_scale(window).scale || 1;
 
-let list, btnPlay, btnOpen, seek, timeLbl, volume, status;
+// --- UI ---------------------------------------------------------------------------------------
+const N = {}; // named nodes
+const ref = (k) => (n) => (N[k] = n);
+const pct = "100%";
+const lbl = (key, props, text = "") => ({ type: "label", key, props: { text_align: "left", ...props }, text, ref: ref(key) });
 const spec = {
-  type: "box",
-  props: { direction: "column", width: W, height: H, gap: 8, padding_l: 8, padding_t: 8, padding_r: 8 },
+  type: "box", key: "root", ref: ref("root"),
+  props: { direction: "column", width: pct, height: pct },
   children: [
-    {
-      type: "box", key: "top", props: { direction: "row", gap: 8, width: W - 16, height: 36 },
+    { // top bar
+      type: "box", key: "top", ref: ref("top"),
+      props: { direction: "row", align: "center", gap: 10, width: pct, height: 60, padding_l: 20, padding_r: 20, border_width_b: 1 },
       children: [
-        { type: "button", key: "open", props: { width: 120, height: 32 }, text: "Open folder", ref: (n) => (btnOpen = n) },
-        { type: "label", key: "status", props: { width: W - 150, height: 32 }, text: "", ref: (n) => (status = n) },
+        lbl("brand", { width: 130, height: 36, font_size: 21, font_weight: 700 }, "mmplayer"),
+        { type: "box", key: "sp", ref: ref("sp"), props: { grow: 1, height: 10 } },
+        { type: "button", key: "theme", props: { width: 84, height: 36, font_size: 14 }, text: "Dark", ref: ref("theme") },
+        { type: "button", key: "open", props: { width: 132, height: 36, font_size: 15, font_weight: 600 }, text: "Open folder", ref: ref("open") },
       ],
     },
-    { type: "list", key: "list", props: { width: W - 16, height: 330 }, ref: (n) => (list = n) },
-    {
-      type: "box", key: "bar", props: { direction: "row", gap: 8, width: W - 16, height: 36 },
+    lbl("status", { width: pct, height: 36, font_size: 14, padding_l: 20, padding_r: 20 }, "Open a folder with music"),
+    { // content: track list / empty state / folder browser share the same slot
+      type: "box", key: "content", ref: ref("content"), props: { direction: "column", grow: 1, width: pct, padding_l: 20, padding_r: 20, padding_b: 12 },
       children: [
-        { type: "button", key: "play", props: { width: 80, height: 32 }, text: "Play", ref: (n) => (btnPlay = n) },
-        { type: "slider", key: "seek", props: { width: 340, height: 32, min_value: 0, max_value: 1, step: 0.001, value: 0 }, ref: (n) => (seek = n) },
-        { type: "label", key: "time", props: { width: 150, height: 32 }, text: "0:00 / 0:00", ref: (n) => (timeLbl = n) },
+        { type: "list", key: "list", props: { width: pct, grow: 1, border_width_l: 1, border_width_t: 1, border_width_r: 1, border_width_b: 1, border_radius_tl: 10, border_radius_tr: 10, border_radius_bl: 10, border_radius_br: 10, overflow: "clip" }, ref: ref("list") },
+        {
+          type: "box", key: "empty", ref: ref("empty"),
+          props: { direction: "column", align: "center", justify: "center", gap: 8, width: pct, grow: 1, visible: false },
+          children: [
+            lbl("e1", { width: 560, height: 40, font_size: 22, font_weight: 600, text_align: "center" }, "No music loaded"),
+            lbl("e2", { width: 560, height: 28, font_size: 15, text_align: "center" }, "Click Open folder, or drop a folder / audio files here"),
+          ],
+        },
+        {
+          type: "box", key: "browser", ref: ref("browser"),
+          props: { direction: "column", gap: 8, width: pct, grow: 1, visible: false },
+          children: [
+            { type: "box", key: "bnav", ref: ref("bnav"), props: { direction: "row", gap: 8, width: pct, height: 38, align: "center" }, children: [
+              { type: "button", key: "bup", props: { width: 64, height: 36 }, text: "Up", ref: ref("bup") },
+              { type: "button", key: "bhome", props: { width: 72, height: 36 }, text: "Home", ref: ref("bhome") },
+              { type: "text_field", key: "bpath", props: { grow: 1, height: 36, placeholder: "type or paste a folder path" }, ref: ref("bpath") },
+              { type: "button", key: "bgo", props: { width: 56, height: 36 }, text: "Go", ref: ref("bgo") },
+            ] },
+            lbl("binfo", { width: pct, height: 24, font_size: 14 }),
+            { type: "list", key: "blist", props: { width: pct, grow: 1, border_width_l: 1, border_width_t: 1, border_width_r: 1, border_width_b: 1, border_radius_tl: 10, border_radius_tr: 10, border_radius_bl: 10, border_radius_br: 10, overflow: "clip" }, ref: ref("blist") },
+            { type: "box", key: "bact", ref: ref("bact"), props: { direction: "row", gap: 8, width: pct, height: 40, justify: "end", align: "center" }, children: [
+              { type: "button", key: "bcancel", props: { width: 96, height: 36 }, text: "Cancel", ref: ref("bcancel") },
+              { type: "button", key: "bopen", props: { width: 176, height: 36, font_weight: 600 }, text: "Open this folder", ref: ref("bopen") },
+            ] },
+          ],
+        },
       ],
     },
-    {
-      type: "box", key: "vol", props: { direction: "row", gap: 8, width: W - 16, height: 36 },
+    { // transport bar
+      type: "box", key: "bar", ref: ref("bar"),
+      props: { direction: "column", gap: 4, width: pct, height: 108, padding_l: 20, padding_r: 20, padding_t: 10, border_width_t: 1 },
       children: [
-        { type: "label", key: "vl", props: { width: 80, height: 32 }, text: "Volume" },
-        { type: "slider", key: "vs", props: { width: 340, height: 32, min_value: 0, max_value: 1, step: 0.01, value: 1 }, ref: (n) => (volume = n) },
+        { type: "box", key: "r1", ref: ref("r1"), props: { direction: "row", gap: 12, width: pct, height: 30, align: "center" }, children: [
+          lbl("tcur", { width: 48, height: 26, font_size: 13, text_align: "right" }, "0:00"),
+          { type: "slider", key: "seek", props: { grow: 1, height: 26, min_value: 0, max_value: 1, step: 0.001, value: 0 }, ref: ref("seek") },
+          lbl("ttot", { width: 48, height: 26, font_size: 13 }, "0:00"),
+        ] },
+        { type: "box", key: "r2", ref: ref("r2"), props: { direction: "row", gap: 10, width: pct, height: 48, align: "center" }, children: [
+          { type: "button", key: "prev", props: { width: 76, height: 40, font_size: 15 }, text: "Prev", ref: ref("prev") },
+          { type: "button", key: "play", props: { width: 100, height: 40, font_size: 16, font_weight: 700 }, text: "Play", ref: ref("play") },
+          { type: "button", key: "next", props: { width: 76, height: 40, font_size: 15 }, text: "Next", ref: ref("next") },
+          lbl("now", { grow: 1, height: 40, font_size: 15, padding_l: 12 }),
+          lbl("vl", { width: 40, height: 26, font_size: 13 }, "Vol"),
+          { type: "slider", key: "vs", props: { width: 140, height: 26, min_value: 0, max_value: 1, step: 0.01, value: 1 }, ref: ref("vs") },
+        ] },
       ],
     },
   ],
@@ -55,96 +171,296 @@ const spec = {
 ui.mount(app, window, spec);
 ui.run(app);
 
-// --- helpers -------------------------------------------------------------------
-const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-const base = (p) => p.slice(p.lastIndexOf("/") + 1);
-function refreshTime() {
-  ui.setText(timeLbl, `${fmt(st.pos)} / ${fmt(st.duration)}`);
+function paint() {
+  const p = st.dark ? PAL.dark : PAL.light;
+  if (theme.value !== null) dg.dg_theme_set_variant(theme.value, st.dark ? "dark" : "light");
+  const bg = (k, c) => ui.setProp(N[k], "background_color", c);
+  const tx = (k, c) => ui.setProp(N[k], "text_color", c);
+  bg("root", p.bg);
+  for (const k of ["sp", "r1", "r2", "bnav", "bact", "content", "empty", "browser"]) bg(k, "#00000000");
+  bg("top", p.surface); ui.setProp(N.top, "border_color", p.line);
+  bg("bar", p.surface); ui.setProp(N.bar, "border_color", p.line);
+  for (const l of ["list", "blist"]) { bg(l, p.surface); ui.setProp(N[l], "border_color", p.line); }
+  tx("brand", p.accent); tx("tcur", p.muted); tx("ttot", p.muted); tx("vl", p.muted); tx("now", p.text);
+  tx("e1", p.text); tx("e2", p.muted); tx("binfo", p.muted);
+  setStatus(statusMsg, statusErr);
+  ui.setText(N.theme, st.dark ? "Light" : "Dark");
 }
-function setStatus(t) {
-  ui.setText(status, t);
+
+let statusMsg = "", statusErr = false;
+function setStatus(t, err = false) {
+  statusMsg = t;
+  statusErr = err;
+  ui.setText(N.status, t);
+  ui.setProp(N.status, "text_color", err ? (st.dark ? PAL.dark : PAL.light).err : (st.dark ? PAL.dark : PAL.light).muted);
+  if (err) console.log("status: " + t);
+}
+
+// --- helpers ----------------------------------------------------------------------------------
+const fmt = (s) => {
+  s = Math.max(0, Math.floor(s || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${m}:${r}`;
+};
+const stem = (n) => (n.includes(".") ? n.slice(0, n.lastIndexOf(".")) : n);
+
+function renderTransport() {
+  ui.setText(N.tcur, fmt(st.pos));
+  ui.setText(N.ttot, fmt(st.duration));
+  ui.setText(N.play, st.paused ? "Play" : "Pause");
+  const t = st.tracks[st.current];
+  ui.setText(N.now, t ? t.title : "Nothing playing");
+}
+function renderList() {
+  const has = st.tracks.length > 0;
+  const showList = has && !browserOpen;
+  ui.setProp(N.list, "visible", showList);
+  ui.setProp(N.empty, "visible", !has && !browserOpen);
+  ui.setProp(N.browser, "visible", browserOpen);
+  if (has) {
+    const texts = st.tracks.map((t, i) => `${String(i + 1).padStart(2, "0")}   ${t.title}${t.sub ? "   ·   " + t.sub : ""}`);
+    ui.check(dg.dg_list_set_items(N.list, texts, 40), "list rows");
+    if (st.current >= 0) dg.dg_list_set_selected(N.list, st.current);
+  } else ui.check(dg.dg_list_set_items(N.list, [], 0), "list clear");
+}
+
+// --- scanning (recursive, capped) --------------------------------------------------------------
+function scan(root) {
+  const out = [];
+  let capped = false;
+  const walk = (dir, rel, depth) => {
+    const entries = sys.readdir(dir);
+    if (!entries) return;
+    const names = entries.slice().sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    for (const e of names) {
+      if (out.length >= MAX_TRACKS) return void (capped = true);
+      if (e.name.startsWith(".")) continue;
+      if (e.dir) {
+        if (depth < MAX_DEPTH) walk(join(dir, e.name), rel ? rel + "/" + e.name : e.name, depth + 1);
+      } else if (isAudio(e.name)) out.push({ path: join(dir, e.name), title: stem(e.name), sub: rel });
+    }
+  };
+  walk(root, "", 0);
+  return { tracks: out, capped };
+}
+
+function setTracks(tracks, label, capped = false) {
+  st.tracks = tracks;
+  st.current = -1;
+  renderList();
+  renderTransport();
+  if (!tracks.length) setStatus(`No audio files found in ${label}`, true);
+  else setStatus(`${tracks.length}${capped ? "+" : ""} tracks  ·  ${label}${capped ? `  (stopped at ${MAX_TRACKS})` : ""}`);
 }
 
 function loadFolder(dir) {
-  dir = dir.replace(/\\/g, "/").replace(/\/+$/, "");
-  const entries = sys.readdir(dir);
-  if (!entries) return setStatus("cannot read " + dir);
-  st.tracks = entries
-    .filter((e) => !e.dir && AUDIO.has(e.name.split(".").pop().toLowerCase()))
-    .map((e) => ({ path: dir + "/" + e.name, title: e.name }));
-  ui.check(dg.dg_list_update_items(list, 0, st.tracks.map((t) => t.title), st.tracks.length), "list update");
-  setStatus(`${st.tracks.length} tracks - ${dir}`);
+  dir = norm(dir.trim());
+  if (!sys.isDir(dir)) return setStatus(`Not a folder: ${dir}`, true), false;
+  if (!sys.readdir(dir)) return setStatus(`Cannot read folder: ${dir}`, true), false;
+  const r = scan(dir);
+  st.folder = dir;
+  setTracks(r.tracks, dir, r.capped);
+  saveConfig();
+  return true;
 }
 
+function loadFiles(paths) {
+  const tracks = paths.filter((p) => isAudio(p)).map((p) => ({ path: norm(p), title: stem(base(p)), sub: "" }));
+  setTracks(tracks, "dropped files");
+}
+
+// --- playback -------------------------------------------------------------------------------------
 function play(i) {
   if (i < 0 || i >= st.tracks.length) return;
   st.current = i;
   st.pos = 0;
   st.duration = 0;
+  ui.setProp(N.seek, "value", 0);
+  dg.dg_list_set_selected(N.list, i);
   mpv.command(["loadfile", st.tracks[i].path]);
   mpv.setProperty("pause", false);
+  renderTransport();
   setStatus("Playing: " + st.tracks[i].title);
 }
 function togglePause() {
   if (st.current < 0) return play(0);
   mpv.setProperty("pause", !st.paused);
 }
-function seekTo(frac) {
-  if (st.duration > 0) mpv.command(["seek", String(frac * st.duration), "absolute"]);
-}
+const seekTo = (frac) => st.duration > 0 && mpv.command(["seek", String(frac * st.duration), "absolute"]);
 function setVolume(frac) {
   st.volume = Math.round(frac * 100);
   mpv.setProperty("volume", st.volume);
 }
 
-// --- mpv events (delivered on the main thread via dg_wake) ---------------------------
 const ao = ui.env("MMPLAYER_AO"); // e.g. "null" for headless runs
 mpv.create(ao ? { ao } : {});
 mpv.onEvent((e) => {
   if (e.event === "property-change") {
     if (e.name === "time-pos" && e.value !== null) {
       st.pos = e.value;
-      if (st.duration > 0) ui.setProp(seek, "value", Math.min(1, st.pos / st.duration));
-      refreshTime();
+      if (st.duration > 0) ui.setProp(N.seek, "value", Math.min(1, st.pos / st.duration));
+      ui.setText(N.tcur, fmt(st.pos));
     } else if (e.name === "duration" && e.value !== null) {
       st.duration = e.value;
-      refreshTime();
+      ui.setText(N.ttot, fmt(st.duration));
     } else if (e.name === "pause") {
       st.paused = e.value === true;
-      ui.setText(btnPlay, st.paused ? "Play" : "Pause");
+      ui.setText(N.play, st.paused ? "Play" : "Pause");
     }
   } else if (e.event === "end-file" && e.reason === "eof") {
     if (st.current + 1 < st.tracks.length) play(st.current + 1);
     else setStatus("Finished");
   } else if (e.event === "end-file" && e.reason === "error") {
-    setStatus("Error: " + (e.error ?? "cannot play") + " - " + base(st.tracks[st.current]?.path ?? ""));
+    setStatus("Cannot play " + base(st.tracks[st.current]?.path ?? "") + ": " + (e.error ?? "error"), true);
   }
 });
 for (const p of ["time-pos", "duration", "pause"]) mpv.observe(p);
 
-// --- UI events -----------------------------------------------------------------------
-ui.on(btnPlay, "click", togglePause);
-ui.on(list, "list_select", (e) => {
-  if (e.clicks >= 1) play(e.item);
-});
-ui.on(seek, "slider_changed", () => seekTo(ui.getSlider(seek)));
-ui.on(volume, "slider_changed", () => setVolume(ui.getSlider(volume)));
-ui.on(btnOpen, "click", () => {
-  const r = dg.dg_window_show_open_folder_dialog(window, 0, null);
-  if (r.status < 0) setStatus("cannot open dialog: " + dg.dg_last_error());
-});
+// --- built-in folder browser -----------------------------------------------------------------------------
+let binfoText = "", browserOpen = false, bPath = "", bDirs = [];
+function browse(path) {
+  path = norm(path.trim() || home());
+  const entries = sys.isDir(path) ? sys.readdir(path) : null;
+  if (!entries) return setStatus(`Cannot open ${path}`, true), false;
+  bPath = path;
+  bDirs = entries.filter((e) => e.dir && !e.name.startsWith(".")).map((e) => e.name).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const n = entries.filter((e) => !e.dir && isAudio(e.name)).length;
+  ui.setText(N.bpath, path);
+  binfoText = `${n} audio file${n === 1 ? "" : "s"} in this folder  ·  ${bDirs.length} subfolder${bDirs.length === 1 ? "" : "s"}  ·  subfolders are scanned too`;
+  ui.setText(N.binfo, binfoText);
+  ui.check(dg.dg_list_set_items(N.blist, bDirs.map((d) => d + "/"), 40), "browser rows");
+  if (!bDirs.length) ui.check(dg.dg_list_set_items(N.blist, [], 0), "browser clear");
+  setStatus("Choose a folder, then click “Open this folder”");
+  return true;
+}
+function openBrowser(msg) {
+  browserOpen = true;
+  renderList();
+  ui.setProp(N.open, "disabled", true);
+  browse(st.folder && sys.isDir(st.folder) ? st.folder : home());
+  if (msg) setStatus(msg);
+}
+function closeBrowser() {
+  browserOpen = false;
+  ui.setProp(N.open, "disabled", false);
+  renderList();
+  setStatus(st.folder ? statusFor() : "Open a folder with music");
+}
+const statusFor = () => `${st.tracks.length} tracks  ·  ${st.folder}`;
+function browserAccept() {
+  const p = bPath;
+  if (loadFolder(p)) closeBrowser();
+}
+
+// --- opening: native dialog first, built-in browser as the fallback -------------------------------------
+let pendingDialog = -1;
+function openFolder() {
+  if (browserOpen) return;
+  if (FORCE_FALLBACK) return openBrowser("Choose a folder, then click “Open this folder”");
+  const r = dg.dg_window_show_open_folder_dialog(window, 0, st.folder && sys.isDir(st.folder) ? st.folder : home());
+  if (r.status < 0) {
+    console.log("native folder dialog unavailable: " + dg.dg_last_error());
+    return openBrowser("Native dialog unavailable - using the built-in folder browser");
+  }
+  pendingDialog = r.out_request_id;
+}
 ui.on(window, "file_dialog", (e) => {
-  if (e.y !== 0) return; // canceled / error
-  const t = dg.dg_event_get_text(app, e.item_key, 0);
-  if (t.status >= 0) loadFolder(t.text);
+  if (e.x !== pendingDialog && pendingDialog !== -1) return;
+  pendingDialog = -1;
+  const t = e.item >= 0 ? dg.dg_event_get_text(app, e.item_key, 0) : { status: -1, text: "" };
+  if (e.y === K.DG_FILE_DIALOG_OK) {
+    if (t.status >= 0) loadFolder(t.text);
+  } else if (e.y === K.DG_FILE_DIALOG_ERROR) {
+    console.log("native folder dialog failed: " + (t.status >= 0 ? t.text : "?"));
+    openBrowser("System folder dialog is unavailable here - using the built-in browser");
+  } // canceled: nothing to do
 });
+
+// --- drag and drop -----------------------------------------------------------------------------------
+let dropped = [];
+ui.on(window, "drop_begin", () => (dropped = []));
+ui.on(window, "drop_file", (e) => {
+  const t = dg.dg_event_get_text(app, e.item_key, 0);
+  if (t.status >= 0) dropped.push(t.text.replace(/^file:\/\//, ""));
+});
+function handleDrop(paths) {
+  if (!paths.length) return;
+  if (browserOpen) closeBrowser();
+  const dir = paths.find((p) => sys.isDir(p));
+  if (dir) loadFolder(dir);
+  else if (paths.some(isAudio)) loadFiles(paths);
+  else setStatus("Dropped items are not audio files or folders", true);
+}
+ui.on(window, "drop_complete", () => handleDrop(dropped.splice(0)));
+
+// --- UI events ----------------------------------------------------------------------------------------------
+ui.on(N.play, "click", togglePause);
+ui.on(N.prev, "click", () => (st.pos > 3 ? mpv.command(["seek", "0", "absolute"]) : play(Math.max(0, st.current - 1))));
+ui.on(N.next, "click", () => st.current + 1 < st.tracks.length && play(st.current + 1));
+ui.on(N.list, "list_select", (e) => e.clicks >= 1 && play(e.item));
+ui.on(N.seek, "slider_changed", () => seekTo(ui.getSlider(N.seek)));
+ui.on(N.vs, "slider_changed", () => setVolume(ui.getSlider(N.vs)));
+ui.on(N.open, "click", openFolder);
+ui.on(N.theme, "click", () => {
+  st.dark = !st.dark;
+  paint();
+  saveConfig();
+});
+ui.on(N.bup, "click", () => browse(parentOf(bPath)));
+ui.on(N.bhome, "click", () => browse(home()));
+ui.on(N.bgo, "click", () => browse(ui.getText(N.bpath)));
+ui.on(N.blist, "list_select", (e) => e.clicks >= 1 && bDirs[e.item] !== undefined && browse(join(bPath, bDirs[e.item])));
+ui.on(N.bopen, "click", () => {
+  const typed = ui.getText(N.bpath).trim();
+  if (norm(typed) !== bPath && !browse(typed)) return;
+  browserAccept();
+});
+ui.on(N.bcancel, "click", closeBrowser);
 ui.on(window, "window_closed", () => ui.quit(0));
 
-const folder = ui.argv[1];
-if (folder) loadFolder(folder);
-else setStatus("Open a folder with music");
+// --- startup ---------------------------------------------------------------------------------------------------
+paint();
+renderTransport();
+renderList();
+{
+  const arg = ui.argv[1];
+  if (arg) loadFolder(arg);
+  else if (cfg.lastFolder && sys.isDir(cfg.lastFolder)) loadFolder(cfg.lastFolder);
+  else setStatus("Open a folder with music");
+}
 
-// --- scripted self-check ---------------------------------------------------------------
+// --- screenshots (MMPLAYER_SHOTS=<dir>) --------------------------------------------------------------------------
+async function shots(dir) {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const tag = ui.env("DRAWGUI_SCALE") ? "x" + ui.env("DRAWGUI_SCALE") : "x1";
+  const snap = async (name) => {
+    await sleep(250);
+    const png = dg.dg_debug_capture_png(window);
+    if (png) sys.writeFile(`${dir}/${name}-${tag}.png`, png);
+    else console.log("capture failed " + name);
+  };
+  sys.mkdir(dir);
+  const keep = st.folder;
+  st.tracks = []; renderList(); setStatus("Open a folder with music");
+  await snap("empty");
+  loadFolder(keep);
+  await snap("list");
+  st.current = 2; st.paused = false; st.pos = 83; st.duration = 247;
+  dg.dg_list_set_selected(N.list, 2);
+  ui.setProp(N.seek, "value", 83 / 247);
+  renderTransport();
+  await snap("playing");
+  openBrowser();
+  await snap("browser");
+  closeBrowser();
+  st.dark = true; paint();
+  await snap("dark");
+  console.log("SHOTS DONE");
+  ui.quit(0);
+}
+if (SHOTS) shots(SHOTS);
+
+// --- scripted self-check ------------------------------------------------------------------------------------------
 async function verify() {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const until = async (cond, ms) => {
@@ -156,12 +472,11 @@ async function verify() {
     ui.quit(1);
     throw new Error(m);
   };
-  setTimeout(() => fail("watchdog 30 s"), 30000);
-  if (st.tracks.length !== 2) fail(`expected 2 tracks, got ${st.tracks.length}`);
+  setTimeout(() => fail("watchdog 40 s"), 40000);
+  if (st.tracks.length !== 3) fail(`expected 3 tracks (recursive), got ${st.tracks.length}`);
   play(0);
   if (!(await until(() => st.duration > 1.5 && st.pos > 0.2, 5000))) fail(`no playback progress (dur ${st.duration} pos ${st.pos})`);
-  const v = ui.getSlider(seek);
-  if (!(v > 0)) fail("seek slider did not follow time-pos: " + v);
+  if (!(ui.getSlider(N.seek) > 0)) fail("seek slider did not follow time-pos");
   togglePause();
   if (!(await until(() => st.paused, 2000))) fail("pause did not take effect");
   togglePause();
@@ -171,7 +486,40 @@ async function verify() {
   setVolume(0.3);
   if (Math.round(mpv.getProperty("volume")) !== 30) fail("volume not applied");
   if (!(await until(() => st.current === 1, 8000))) fail("did not advance to the next track after EOF");
-  console.log("VERIFY OK");
+
+  // recursive scan + config round trip on a synthetic tree
+  const root = join(sys.tmpdir(), "mmplayer-verify-" + Date.now());
+  for (const d of ["", "/sub", "/sub/deep", "/.hidden"]) sys.mkdir(root + d);
+  for (const f of ["a.mp3", "sub/b.FLAC", "sub/deep/c.opus", "sub/notes.txt", ".hidden/x.mp3"]) sys.writeFile(join(root, f), "x");
+  const r = scan(root);
+  if (r.tracks.length !== 3) fail("recursive scan expected 3 tracks, got " + r.tracks.length);
+  if (r.tracks[1].sub !== "sub") fail("subfolder label wrong: " + r.tracks[1].sub);
+
+  // in-app folder browser: a native dialog error must fall back to it
+  openFolder();
+  if (!browserOpen && pendingDialog >= 0) {
+    dg.dg_debug_post_file_dialog_result(app, window, pendingDialog, K.DG_FILE_DIALOG_ERROR, ["no portal"]);
+  }
+  if (!(await until(() => browserOpen, 3000))) fail("folder browser did not open after dialog error");
+  if (!(await until(() => bPath !== "", 1000))) fail("browser has no path");
+  if (!browse(parentOf(root))) fail("browse parent failed");
+  if (!bDirs.includes(base(root))) fail("browser does not list the test folder");
+  if (!browse(join(bPath, base(root)))) fail("browse into folder failed");
+  if (!bDirs.includes("sub") || bDirs.includes(".hidden")) fail("browser subfolder list wrong: " + bDirs);
+  if (!/1 audio file /.test(binfoText)) fail("browser count text: " + binfoText);
+  ui.setText(N.bpath, join(root, "sub"));
+  ui.setText(N.bpath, root);
+  browserAccept();
+  if (browserOpen) fail("browser stayed open after accepting");
+  if (st.tracks.length !== 3 || st.folder !== root) fail(`open from browser: ${st.tracks.length} tracks in ${st.folder}`);
+  if (!/"lastFolder": "[^"]*mmplayer-verify/.test(sys.readFile(configDir() + "/config.json") ?? "")) fail("config not saved");
+  if (browse("/definitely/not/here")) fail("bad path should fail");
+  if (!statusErr) fail("bad path should show an error");
+  handleDrop([root + "/sub/b.FLAC", root + "/a.mp3"]);
+  if (st.tracks.length !== 2) fail("drop of files gave " + st.tracks.length);
+  handleDrop([root]);
+  if (st.tracks.length !== 3) fail("drop of folder gave " + st.tracks.length);
+    console.log("VERIFY OK");
   ui.quit(0);
 }
 if (VERIFY) verify();

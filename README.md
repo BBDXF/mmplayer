@@ -12,7 +12,7 @@ License: MIT (see [License](#license)).
 - `http` (libcurl worker threads, Promise + cancel),
 - `sys` (readdir/writeFile/cpuMs helpers).
 
-`app/main.js` is the minimal player (track list, play/pause, seek slider, time, volume, folder dialog).
+`app/main.js` is the player: light theme (dark toggle, remembered), recursive folder scan, transport bar. "Open folder" tries the native dialog first and falls back to a built-in folder browser (no portal/zenity needed, e.g. WSL); drag & drop of folders/audio files works too. Last folder and theme are stored in `~/.config/mmplayer/config.json`. Env: `MMPLAYER_FORCE_FALLBACK=1` always uses the built-in browser.
 
 ## Build (Linux)
 Needs: cmake ≥ 3.20, ninja/make, g++ (C++20), libcurl dev (`libcurl4-openssl-dev`), python3, system SDL3 ≥ 3.2 at runtime
