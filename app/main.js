@@ -19,7 +19,7 @@ const MAX_TRACKS = 5000, MAX_DEPTH = 8;
 const W = 960, H = 640;
 let SC = 1;
 
-const st = { tracks: [], current: -1, paused: true, duration: 0, pos: 0, volume: 100, folder: "", dark: false };
+const st = { muted: false, tracks: [], current: -1, paused: true, duration: 0, pos: 0, volume: 100, folder: "", dark: false };
 
 // --- paths, config ------------------------------------------------------------------
 const norm = (p) => {
@@ -58,31 +58,11 @@ function saveConfig() {
 const cfg = loadConfig();
 st.dark = cfg.dark === true; // light unless the user chose dark before
 
-// --- theme: light by default, dark optional (theme tokens + per-node colors) ------------
+// --- theme: drawgui's Fluent 2 theme (light default, dark optional); only custom nodes get explicit colors ---
 const PAL = {
-  light: { bg: "#F4F5F8", surface: "#FFFFFF", line: "#E4E7EC", text: "#1B1F2A", muted: "#6B7280", accent: "#5B5BD6", err: "#C62828", tint: "#EEF0FF" },
-  dark: { bg: "#121317", surface: "#1B1D23", line: "#2B2E37", text: "#E9EAF0", muted: "#9AA0AE", accent: "#8E8EFF", err: "#FF8A80", tint: "#26283A" },
+  light: { bg: "#F3F3F3", surface: "#FFFFFF", line: "#E0E0E0", text: "#242424", muted: "#616161", accent: "#0F6CBD", err: "#B10E1C", sel: "#E5F0FA" },
+  dark: { bg: "#1F1F1F", surface: "#292929", line: "#3D3D3D", text: "#FFFFFF", muted: "#ADADAD", accent: "#479EF5", err: "#FF99A4", sel: "#0C3B5E" },
 };
-const hex = (c) => c.toUpperCase() + "FF";
-const THEME = JSON.stringify({
-  schema_version: 1,
-  name: "mmplayer",
-  base: { "radius.sm": 6, "radius.md": 10, "space.sm": 4, "space.md": 8, "size.scrollbar": 10 },
-  variants: Object.fromEntries(
-    Object.entries({ light: PAL.light, dark: PAL.dark }).map(([v, p]) => [
-      v,
-      {
-        "color.surface": hex(p.surface), "color.on-surface": hex(p.text), "color.border": hex(p.line),
-        "color.primary": hex(p.accent), "color.on-primary": v === "light" ? "#FFFFFFFF" : "#10111AFF",
-        "color.primary-hover": v === "light" ? "#6E6EE3FF" : "#A5A5FFFF", "color.primary-pressed": v === "light" ? "#4747B5FF" : "#7777E6FF",
-        "color.focus-ring": hex(p.accent), "color.disabled": hex(p.line), "color.on-disabled": hex(p.muted),
-        "color.scrollbar-track": hex(p.surface), "color.scrollbar-thumb": v === "light" ? "#C9CDD6FF" : "#454A57FF",
-        "color.scrollbar-thumb-hover": v === "light" ? "#AEB3BFFF" : "#5A6070FF", "color.scrollbar-thumb-pressed": v === "light" ? "#949AA8FF" : "#737A8CFF",
-        "color.scrim": v === "light" ? "#1B1F2A66" : "#00000099",
-      },
-    ]),
-  ),
-});
 
 // --- app + window -------------------------------------------------------------------------
 const app = ui.createApp();
@@ -91,10 +71,32 @@ const app = ui.createApp();
   const families = ["Noto Sans CJK SC", "Noto Sans", "DejaVu Sans", "Segoe UI", "Microsoft YaHei", "Arial"];
   if (!families.some((f) => dg.dg_app_add_font(app, dir, f) === 0)) console.log("warning: no font family found; text will not render");
 }
-const theme = dg.dg_theme_load_memory(app, THEME, null);
-if (theme.value === null) console.log("warning: theme failed: " + theme.err.status);
+// share/drawgui (themes + icons) sits next to app/ : <root>/app/main.js, <root>/share/drawgui
+const RES = (() => {
+  const script = norm(ui.argv[0] ?? "");
+  return parentOf(parentOf(script)) + "/share/drawgui";
+})();
+const theme = dg.dg_theme_load_dir(app, RES + "/themes/fluent2");
+if (theme.value === null) console.log("warning: fluent2 theme failed: " + theme.err.status + " (" + RES + ")");
 else dg.dg_app_set_theme(app, theme.value);
-const window = ui.createWindow(app, { title: "mmplayer", width: W, height: H, minWidth: 720, minHeight: 480, background: 0xfff4f5f8 });
+const ICON = {};
+for (const n of ["previous", "next", "play", "pause", "volume", "mute", "folder-open", "dark-theme", "light-theme", "music-note", "arrow-up", "home"]) {
+  // row icons get a mid-grey tint that reads on both light and dark surfaces; button icons follow the button text color
+  const id = dg.dg_app_load_image_file(app, `${RES}/icons/fluent/${n}.svg`, 0);
+  ICON[n] = id > 0 ? id : 0;
+  if (id <= 0) console.log("warning: icon " + n + " not loaded");
+}
+// row icons: recolor the SVG to a mid-grey that reads on light and dark (button icons follow the button text color)
+const greyIcon = (n) => {
+  const svg = (sys.readFile(`${RES}/icons/fluent/${n}.svg`) ?? "").replace(/#212121/gi, "#8A8A8A");
+  const bytes = Uint8Array.from(svg, (c) => c.charCodeAt(0) & 255);
+  const id = svg ? dg.dg_app_load_image(app, bytes.buffer, bytes.length, 0) : 0;
+  return id > 0 ? id : 0;
+};
+ICON["music-note"] = greyIcon("music-note");
+ICON.folderRow = greyIcon("folder-open");
+const setIcon = (node, name) => dg.dg_node_set_icon(node, ICON[name] ?? 0);
+const window = ui.createWindow(app, { title: "mmplayer", width: W, height: H, minWidth: 720, minHeight: 480, background: 0xfff3f3f3 });
 SC = dg.dg_window_get_scale(window).scale || 1;
 
 // --- UI ---------------------------------------------------------------------------------------
@@ -110,10 +112,10 @@ const spec = {
       type: "box", key: "top", ref: ref("top"),
       props: { direction: "row", align: "center", gap: 10, width: pct, height: 60, padding_l: 20, padding_r: 20, border_width_b: 1 },
       children: [
-        lbl("brand", { width: 130, height: 36, font_size: 21, font_weight: 700 }, "mmplayer"),
+        lbl("brand", { width: 160, height: 36, font_size: 20, font_weight: 600 }, "mmplayer"),
         { type: "box", key: "sp", ref: ref("sp"), props: { grow: 1, height: 10 } },
-        { type: "button", key: "theme", props: { width: 84, height: 36, font_size: 14 }, text: "Dark", ref: ref("theme") },
-        { type: "button", key: "open", props: { width: 132, height: 36, font_size: 15, font_weight: 600 }, text: "Open folder", ref: ref("open") },
+        { type: "button", key: "theme", props: { width: 36, height: 36 }, text: "", ref: ref("theme") },
+        { type: "button", key: "open", props: { width: 36, height: 36 }, text: "", ref: ref("open") },
       ],
     },
     lbl("status", { width: pct, height: 36, font_size: 14, padding_l: 20, padding_r: 20 }, "Open a folder with music"),
@@ -134,8 +136,8 @@ const spec = {
           props: { direction: "column", gap: 8, width: pct, grow: 1, visible: false },
           children: [
             { type: "box", key: "bnav", ref: ref("bnav"), props: { direction: "row", gap: 8, width: pct, height: 38, align: "center" }, children: [
-              { type: "button", key: "bup", props: { width: 64, height: 36 }, text: "Up", ref: ref("bup") },
-              { type: "button", key: "bhome", props: { width: 72, height: 36 }, text: "Home", ref: ref("bhome") },
+              { type: "button", key: "bup", props: { width: 36, height: 36 }, text: "", ref: ref("bup") },
+              { type: "button", key: "bhome", props: { width: 36, height: 36 }, text: "", ref: ref("bhome") },
               { type: "text_field", key: "bpath", props: { grow: 1, height: 36, placeholder: "type or paste a folder path" }, ref: ref("bpath") },
               { type: "button", key: "bgo", props: { width: 56, height: 36 }, text: "Go", ref: ref("bgo") },
             ] },
@@ -158,12 +160,12 @@ const spec = {
           { type: "slider", key: "seek", props: { grow: 1, height: 26, min_value: 0, max_value: 1, step: 0.001, value: 0 }, ref: ref("seek") },
           lbl("ttot", { width: 48, height: 26, font_size: 13 }, "0:00"),
         ] },
-        { type: "box", key: "r2", ref: ref("r2"), props: { direction: "row", gap: 10, width: pct, height: 48, align: "center" }, children: [
-          { type: "button", key: "prev", props: { width: 76, height: 40, font_size: 15 }, text: "Prev", ref: ref("prev") },
-          { type: "button", key: "play", props: { width: 100, height: 40, font_size: 16, font_weight: 700 }, text: "Play", ref: ref("play") },
-          { type: "button", key: "next", props: { width: 76, height: 40, font_size: 15 }, text: "Next", ref: ref("next") },
-          lbl("now", { grow: 1, height: 40, font_size: 15, padding_l: 12 }),
-          lbl("vl", { width: 40, height: 26, font_size: 13 }, "Vol"),
+        { type: "box", key: "r2", ref: ref("r2"), props: { direction: "row", gap: 8, width: pct, height: 52, align: "center" }, children: [
+          { type: "button", key: "prev", props: { width: 40, height: 40 }, text: "", ref: ref("prev") },
+          { type: "button", key: "play", props: { width: 56, height: 48, border_radius_tl: 24, border_radius_tr: 24, border_radius_bl: 24, border_radius_br: 24 }, text: "", ref: ref("play") },
+          { type: "button", key: "next", props: { width: 40, height: 40 }, text: "", ref: ref("next") },
+          lbl("now", { grow: 1, height: 40, font_size: 15, font_weight: 600, padding_l: 12 }),
+          { type: "button", key: "vol", props: { width: 36, height: 36 }, text: "", ref: ref("vol") },
           { type: "slider", key: "vs", props: { width: 140, height: 26, min_value: 0, max_value: 1, step: 0.01, value: 1 }, ref: ref("vs") },
         ] },
       ],
@@ -172,6 +174,13 @@ const spec = {
 };
 ui.mount(app, window, spec);
 ui.run(app);
+// icon buttons: Fluent icons (painted in the button's text color) + tooltips; prev/next/etc. are "subtle" (see paint)
+const SUBTLE = ["theme", "open", "prev", "next", "vol", "bup", "bhome"];
+for (const [k, ic, tip] of [["theme", "dark-theme", "Dark mode"], ["open", "folder-open", "Open folder"], ["prev", "previous", "Previous"], ["next", "next", "Next"],
+  ["play", "play", "Play"], ["vol", "volume", "Mute"], ["bup", "arrow-up", "Parent folder"], ["bhome", "home", "Home folder"]]) {
+  setIcon(N[k], ic);
+  dg.dg_node_set_tooltip(N[k], tip);
+}
 
 function paint() {
   const p = st.dark ? PAL.dark : PAL.light;
@@ -183,10 +192,12 @@ function paint() {
   bg("top", p.surface); ui.setProp(N.top, "border_color", p.line);
   bg("bar", p.surface); ui.setProp(N.bar, "border_color", p.line);
   for (const l of ["list", "blist"]) { bg(l, p.surface); ui.setProp(N[l], "border_color", p.line); }
-  tx("brand", p.accent); tx("tcur", p.muted); tx("ttot", p.muted); tx("vl", p.muted); tx("now", p.text);
+  for (const k of SUBTLE) { bg(k, "#00000000"); tx(k, p.text); }
+  tx("brand", p.text); tx("tcur", p.muted); tx("ttot", p.muted); tx("now", p.text);
   tx("e1", p.text); tx("e2", p.muted); tx("binfo", p.muted);
   setStatus(statusMsg, statusErr);
-  ui.setText(N.theme, st.dark ? "Light" : "Dark");
+  setIcon(N.theme, st.dark ? "light-theme" : "dark-theme");
+  dg.dg_node_set_tooltip(N.theme, st.dark ? "Light mode" : "Dark mode");
 }
 
 let statusMsg = "", statusErr = false;
@@ -207,10 +218,15 @@ const fmt = (s) => {
 };
 const stem = (n) => (n.includes(".") ? n.slice(0, n.lastIndexOf(".")) : n);
 
+function setPlayIcon() {
+  setVolIcon();
+  setIcon(N.play, st.paused ? "play" : "pause");
+  dg.dg_node_set_tooltip(N.play, st.paused ? "Play" : "Pause");
+}
 function renderTransport() {
   ui.setText(N.tcur, fmt(st.pos));
   ui.setText(N.ttot, fmt(st.duration));
-  ui.setText(N.play, st.paused ? "Play" : "Pause");
+  setPlayIcon();
   const t = st.tracks[st.current];
   ui.setText(N.now, t ? t.title : "Nothing playing");
 }
@@ -221,8 +237,10 @@ function renderList() {
   ui.setProp(N.empty, "visible", !has && !browserOpen);
   ui.setProp(N.browser, "visible", browserOpen);
   if (has) {
-    const texts = st.tracks.map((t, i) => `${String(i + 1).padStart(2, "0")}   ${t.title}${t.sub ? "   ·   " + t.sub : ""}`);
-    ui.check(dg.dg_list_set_items(N.list, texts, 40), "list rows");
+    const texts = st.tracks.map((t, i) => `${String(i + 1).padStart(2, "0")}   ${t.title}`);
+    const subs = st.tracks.map((t) => t.sub || "");
+    const icons = st.tracks.map(() => ICON["music-note"]);
+    ui.check(dg.dg_list_set_rows(N.list, texts, subs, icons, null, null, 44), "list rows");
     if (st.current >= 0) dg.dg_list_set_selected(N.list, st.current);
   } else ui.check(dg.dg_list_set_items(N.list, [], 0), "list clear");
 }
@@ -299,6 +317,17 @@ const seekTo = (frac) => st.duration > 0 && mpv.command(["seek", String(frac * s
 function setVolume(frac) {
   st.volume = Math.round(frac * 100);
   mpv.setProperty("volume", st.volume);
+  setVolIcon();
+}
+function setVolIcon() {
+  const off = st.muted || st.volume === 0;
+  setIcon(N.vol, off ? "mute" : "volume");
+  dg.dg_node_set_tooltip(N.vol, st.muted ? "Unmute" : "Mute");
+}
+function toggleMute() {
+  st.muted = !st.muted;
+  mpv.setProperty("mute", st.muted);
+  setVolIcon();
 }
 
 let lastMpvError = "";
@@ -324,7 +353,7 @@ mpv.onEvent((e) => {
       ui.setText(N.ttot, fmt(st.duration));
     } else if (e.name === "pause") {
       st.paused = e.value === true;
-      ui.setText(N.play, st.paused ? "Play" : "Pause");
+      setPlayIcon();
     }
   } else if (e.event === "end-file" && e.reason === "eof") {
     if (st.current + 1 < st.tracks.length) play(st.current + 1);
@@ -347,7 +376,7 @@ function browse(path) {
   ui.setText(N.bpath, path);
   binfoText = `${n} audio file${n === 1 ? "" : "s"} in this folder  ·  ${bDirs.length} subfolder${bDirs.length === 1 ? "" : "s"}  ·  subfolders are scanned too`;
   ui.setText(N.binfo, binfoText);
-  ui.check(dg.dg_list_set_items(N.blist, bDirs.map((d) => d + "/"), 40), "browser rows");
+  ui.check(dg.dg_list_set_rows(N.blist, bDirs, null, bDirs.map(() => ICON.folderRow), null, null, 40), "browser rows");
   if (!bDirs.length) ui.check(dg.dg_list_set_items(N.blist, [], 0), "browser clear");
   setStatus("Choose a folder, then click “Open this folder”");
   return true;
@@ -436,6 +465,7 @@ ui.on(N.list, "action", (e) => {
 ui.on(N.seek, "slider_changed", () => seekTo(ui.getSlider(N.seek)));
 ui.on(N.vs, "slider_changed", () => setVolume(ui.getSlider(N.vs)));
 ui.on(N.open, "click", openFolder);
+ui.on(N.vol, "click", toggleMute);
 ui.on(N.theme, "click", () => {
   st.dark = !st.dark;
   paint();

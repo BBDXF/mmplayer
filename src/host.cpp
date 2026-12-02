@@ -1,5 +1,5 @@
 // mmplayer host - derived from drawgui's bindings/quickjs/src/host.cpp
-// (v0.3.0-preview.3, MIT, (c) 2026 drawgui contributors), extended with the
+// (v0.3.0-preview.4, MIT, (c) 2026 drawgui contributors), extended with the
 // native modules "mpv", "http" and "sys" (src/modules.h) and their pumps.
 //
 // Original header:

@@ -88,6 +88,10 @@ foreach(f ${_rt})
 endforeach()
 add_custom_command(TARGET mmplayer POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/app" "$<TARGET_FILE_DIR:mmplayer>/app")
+# drawgui theme + Fluent icons, found by app/main.js at <exe dir>/share/drawgui
+add_custom_command(TARGET mmplayer POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_directory "${DRAWGUI_ROOT}/share/drawgui/themes/fluent2" "$<TARGET_FILE_DIR:mmplayer>/share/drawgui/themes/fluent2"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory "${DRAWGUI_ROOT}/share/drawgui/icons/fluent" "$<TARGET_FILE_DIR:mmplayer>/share/drawgui/icons/fluent")
 
 enable_testing()
 add_subdirectory(tests)

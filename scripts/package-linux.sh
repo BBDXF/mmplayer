@@ -21,7 +21,7 @@ find_sdl() {
 SDL="$(find_sdl)" || { echo "libSDL3.so.0 not found; set SDL3_LIB_DIR" >&2; exit 1; }
 
 rm -rf "$OUT" "$OUT.tar.gz"
-mkdir -p "$OUT"/{bin,lib,app,LICENSES}
+mkdir -p "$OUT"/{bin,lib,app,LICENSES,share/drawgui/themes,share/drawgui/icons}
 cp "$B/bin/mmplayer" "$OUT/bin/"
 if command -v patchelf >/dev/null; then
   patchelf --set-rpath '$ORIGIN/../lib' "$OUT/bin/mmplayer"
@@ -34,6 +34,8 @@ cp -a "$MP"/lib/libmpv.so* "$OUT/lib/"
 cp -aL "$SDL/libSDL3.so.0" "$OUT/lib/libSDL3.so.0"
 chmod 755 "$OUT"/lib/*.so.*
 cp -a "$ROOT"/app/. "$OUT/app/"
+cp -a "$DG/share/drawgui/themes/fluent2" "$OUT/share/drawgui/themes/"
+cp -a "$DG/share/drawgui/icons/fluent" "$OUT/share/drawgui/icons/"
 cp -a "$MP"/LICENSES/. "$OUT/LICENSES/"
 cp "$ROOT/LICENSE" "$OUT/LICENSES/mmplayer_LICENSE"
 cp "$DG/LICENSE" "$OUT/LICENSES/drawgui_LICENSE"
