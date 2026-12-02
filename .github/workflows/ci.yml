@@ -1,0 +1,57 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          for i in 1 2 3; do sudo apt-get update && break || sleep 10; done
+          for i in 1 2 3; do
+            sudo apt-get install -y --no-install-recommends ninja-build libsdl3-dev libcurl4-openssl-dev \
+              fonts-noto-cjk libpulse0 libpipewire-0.3-0 libfreetype6 libfontconfig1 python3 && break || sleep 15
+          done
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --timeout 90
+        timeout-minutes: 10
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      VCPKG_DEFAULT_TRIPLET: x64-windows-static-md
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install curl via vcpkg (retry)
+        shell: pwsh
+        run: |
+          $root = $env:VCPKG_INSTALLATION_ROOT
+          for ($i = 1; $i -le 3; $i++) {
+            & "$root\vcpkg.exe" install curl:x64-windows-static-md
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 15
+          }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Configure
+        shell: pwsh
+        run: >
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          -DVCPKG_MANIFEST_MODE=OFF
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --timeout 90
+        timeout-minutes: 10
