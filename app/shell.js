@@ -41,6 +41,8 @@ export function build() {
   navBtn("all", "全部歌曲", "music-note");
   navBtn("artists", "歌手", "person");
   navBtn("albums", "专辑", "album");
+  navBtn("folders", "文件夹", "folder-open");
+  navBtn("now", "正在播放", "play");
   navBtn("queue", "播放队列", "queue-next");
   const plHead = mk(n.side, "", { type: "box", props: { direction: "row", align: "center", width: "100%", height: 36, shrink: 0, margin_t: 8 } });
   mk(plHead, "nav-title", label({ grow: 1, height: 28, padding_l: 12 }, "歌单"));

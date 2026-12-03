@@ -48,7 +48,9 @@ native (mpv/http/sys/tags/media)           unchanged
 | `playerbar.js` | cover + title, transport, seek, time, volume, mode | new |
 | `settings.js` `shortcuts.js` | settings page (folders/rescan/theme), app shortcuts | step 2 (done) |
 | `groups.js` `playlists.js` | artist/album group list; playlist sidebar + name dialog + add menu | step 3 (done) |
-| `now.js` `lyricview.js` | later views | todo |
+| `now.js` | now-playing page (large cover + info) | step 4 (done) |
+| `coverview.js` `covers.js` | async cover binder for recycled nodes / album-keyed bytes LRU | step 4 (done) |
+| `lyricview.js` | lyrics view | todo |
 | `media.js` | MPRIS-SMTC glue | port (todo) |
 | `selftest.js` `bench.js` | verify + bench | rewritten |
 | `main.js` | wiring only | rewritten |
@@ -58,14 +60,14 @@ native (mpv/http/sys/tags/media)           unchanged
 - [x] Library: folder scan (UI: settings page + header add-folder, progress in subtitle/settings) (incremental, time-sliced), tag cache, GBK fix, filename fallback, cover (embedded + folder)
 - [x] Settings: add (native dialog) / remove folders, rescan, scan progress, dark/light toggle (`settings.js`; built-in fallback folder browser still todo)
 - [x] All-songs table: sort (3 columns+), resize, playing row, double-click/Enter plays, state restore of sort
-- [x] Artists / Albums groups → group song list (`groups.js`; folders group view still todo)
+- [x] Artists / Albums groups → group song list (`groups.js`, incl. folders)
 - [x] Playlists: create/rename/delete, add (row button → menu)/remove/reorder tracks, save queue as playlist, sidebar lazy list (`playlists.js`)
 - [x] Queue view: move up/down (lazy `move`)/remove/clear/jump, current mark
 - [x] Player core: play/pause/prev/next, seek, volume, mute (UI: transport/seek/volume done; mute key todo)
 - [ ] Play modes: seq/loop/one/shuffle (core kept; mode button + shuffle-all todo)
 - [x] Search (title/artist/album live filter, Ctrl+F focuses; selftest types via real text input)
 - [ ] State restore: window size/max, view, sort, queue, current track + position, volume/mode (window/sort/queue core ok)
-- [ ] Cover thumbnails in table + bar + now-playing
+- [x] Cover thumbnails in table + group list + bar + now-playing (`covers.js` cache, `coverview.js` binder, `now.js`)
 - [ ] Now-playing page, synced lyrics (lrc/embedded/GBK), click-to-seek, bar lyric line
 - [x] Shortcuts (`shortcuts.js`): Space, Ctrl+←/→, ←/→ seek, Ctrl+↑/↓ vol, M, Ctrl+F (L/lyrics with step 5) — bare keys yield to the search field
 - [ ] MPRIS (Linux) / SMTC (Windows) metadata + commands
@@ -80,7 +82,7 @@ native (mpv/http/sys/tags/media)           unchanged
    theme), search box, native folder dialog + built-in fallback browser (as a `ui.table`-less list), drag-drop.
 3. **Groups + playlists + queue views** (done): artists/albums/folders as lazy list of group rows → songs view; playlist CRUD with
    context actions; queue view with reorder; row actions via row buttons in cells (`build/bind`).
-4. **Covers**: cover cache keyed by album, `dg_node_set_image`-based thumbnails in table cell (visible range via
+4. **Covers** (done): cover cache keyed by album, `dg_node_set_image`-based thumbnails in table cell (visible range via
    `t.range()`), cover in bar; now-playing page.
 5. **Lyrics + now-playing**: port `lyrics.js` into a lazy list view with scrollToRow centering; bar lyric line.
 6. **Shortcuts + MPRIS/SMTC** port (`dg_app_add_shortcut`, `media.js` cover source from covers module), modes UI.
@@ -100,3 +102,15 @@ native (mpv/http/sys/tags/media)           unchanged
   Test text input: click the field first, then `dg_debug_post_text_input`, sleep ~100 ms before Enter.
 * Bench check (step 3): the step 1/2 numbers (1.33 / 0.092 ms) were not trustworthy; bench now asserts rows rebound
   (range moves + provider calls). Real 20k scroll: ~2.2 ms/frame incl. `sleep(0)` timer turn (idle 0.11 ms) on the dummy driver.
+
+## 6. Step 4 notes (covers)
+
+* `covers.js`: key = dir + album (shared by all tracks of an album, negative results cached), LRU bounded by 24 MB / 400 entries.
+  `coverview.js bind(node, track, maxPx)`: hides the node, queues the disk read (2 albums per timer turn), decodes with
+  `dg_node_set_image_data_ex(ASYNC, max_dimension)`, shows on `image_loaded` only if the node still wants that key → no stale image on recycled rows.
+* **ABI gap**: no call to set a *node's* picture from a cached image id (`dg_app_load_image` ids only work for list/table cell icons and
+  buttons). Every node therefore decodes its own copy from the cached bytes. Wanted: `dg_node_set_image_id(node, id)` (shares one decoded bitmap, no per-bind decode).
+* Bench 20k (dummy driver, 4000 albums × 270 KB PNG folder art, `MMPLAYER_BENCH_COVERS=<dir>` with `<dir>/<0..3999>/cover.png`):
+  scroll 3.2 ms/frame with covers vs 1.84 ms without (before covers 2.2); peak RSS 118 MB vs 91 MB (cover cache ≈25 MB).
+* Delete-playlist confirm dialog default button is 删除 (focus on the 2nd button via keys did not work in the selftest); Esc cancels.
+* Now-playing page has no lyrics yet (step 5). Artist/folder groups use the first track's art.

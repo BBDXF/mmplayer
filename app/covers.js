@@ -3,9 +3,26 @@ import * as sys from "sys";
 import * as tags from "tags";
 
 const FOLDER_COVERS = ["cover", "folder", "front", "album", "Cover", "Folder"];
+// Cache key = album (dir + album name): all tracks of an album share one entry (also a negative one: null = no art).
+// Bounded by entry count and by byte budget (LRU via Map order).
+const MAX_BYTES = 24 * 1024 * 1024, MAX_ENTRIES = 400;
 const cache = new Map();
+let bytes = 0;
+export const coverKey = (t) => t.path.slice(0, t.path.lastIndexOf("/")) + "\0" + (t.album || "");
+/** cached result: ArrayBuffer | null (known: no art) | undefined (not loaded yet) */
+export function peek(t) {
+  const k = coverKey(t);
+  if (!cache.has(k)) return undefined;
+  const v = cache.get(k);
+  cache.delete(k);
+  cache.set(k, v);
+  return v;
+}
+export const cacheStats = () => ({ entries: cache.size, bytes });
 export function coverBytes(t) {
-  if (cache.has(t.path)) return cache.get(t.path);
+  const k = coverKey(t);
+  const hit = peek(t);
+  if (hit !== undefined) return hit;
   let data = null;
   if (t.hasCover || !t.tagged) {
     const r = tags.read(t.path, true);
@@ -21,7 +38,12 @@ export function coverBytes(t) {
       if (data) break;
     }
   }
-  cache.set(t.path, data);
-  if (cache.size > 12) cache.delete(cache.keys().next().value);
+  cache.set(k, data);
+  bytes += data ? data.byteLength : 0;
+  while ((bytes > MAX_BYTES || cache.size > MAX_ENTRIES) && cache.size > 1) {
+    const [ok, ov] = cache.entries().next().value;
+    cache.delete(ok);
+    bytes -= ov ? ov.byteLength : 0;
+  }
   return data;
 }

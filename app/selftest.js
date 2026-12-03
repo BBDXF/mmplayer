@@ -59,6 +59,8 @@ export async function verify(A) {
   L.playlists.splice(0, L.playlists.length);
   store.set({ view: { kind: "all", arg: null }, search: "" });
   const root = norm(ui.argv[1] ?? "");
+  // a folder image (cover.png beside the tracks) is the fixture for the cover pipeline
+  sys.writeFile(root + "/cover.png", new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,8,0,0,0,8,8,2,0,0,0,75,109,41,220,0,0,0,17,73,68,65,84,120,156,99,48,152,240,0,43,98,24,90,18,0,119,32,104,1,171,213,235,8,0,0,0,0,73,69,78,68,174,66,96,130]).buffer);
   L.setFolders([root]);
   if (!(await until(() => !L.lib.scanning && L.lib.tracks.length === 3, 8000))) fail(`expected 3 tracks (recursive), got ${L.lib.tracks.length}`);
   const dur = L.lib.tracks.map((t) => Math.round(t.dur)).sort().join();
@@ -75,6 +77,25 @@ export async function verify(A) {
   if (!n.titlebar) fail("no titlebar");
   const widthSum = T.widths().reduce((a, b) => a + b, 0);
   if (Math.abs(widthSum - T.viewportWidth()) > 4) fail(`flex columns do not fill the viewport: ${widthSum} vs ${T.viewportWidth()}`);
+  // --- covers: title-cell thumbnails decode async, hidden placeholder until loaded, recycled rows never keep a stale picture ---
+  {
+    const CVS = await import("./coverview.js"), CO = await import("./covers.js");
+    const imgOf = (r) => T.stateOf(r)?.cells[1]?.img;
+    const rootRows = view.rows().map((t, i) => [t, i]).filter(([t]) => t.path.startsWith(root + "/") && !t.path.slice(root.length + 1).includes("/"));
+    if (!rootRows.length) fail("no root-level tracks for the cover test");
+    const [, ri] = rootRows[0];
+    if (!(await until(() => CVS.stats.loaded > 0, 4000))) fail(`no cover loaded: ${JSON.stringify(CVS.stats)}`);
+    if (!imgOf(ri) || dg.dg_node_get_rect(imgOf(ri)).w < 8) fail("cover image node not laid out");
+    if (CO.cacheStats().entries < 1) fail("cover cache empty");
+    if (CVS.stats.reads > 3) fail("cover read once per album, got " + CVS.stats.reads);
+    // recycle: bind the same node to nothing -> hidden (no stale picture)
+    CVS.bind(imgOf(ri), null);
+    await sleep(30);
+    if (ui.getProp?.(imgOf(ri), "visible") === true) fail("cover node still visible after unbind");
+    view.rebind();
+    await sleep(200);
+    if (!(await until(() => CVS.stats.loaded >= 2, 3000))) fail("cover not re-shown after rebind");
+  }
   store.set({ search: "c_tone" });
   await sleep(100);
   if (view.rows().length !== 1) fail("search filter gave " + view.rows().length);
@@ -217,7 +238,7 @@ export async function verify(A) {
     const { grp, pls } = A;
     const T2 = view.table;
     const cell = (row, name) => { const st = T2.stateOf(row); if (!st) fail("row not materialised " + row); return st.cells[5][name]; };
-    for (const kind of ["artists", "albums"]) {
+    for (const kind of ["artists", "albums", "folders"]) {
       await clickNode(n.nav[kind]);
       if (store.state.view.kind !== kind) fail("nav " + kind);
       await sleep(150);
@@ -235,6 +256,15 @@ export async function verify(A) {
       await click(gr.x + 60, gr.y + 28 + 56 * (gl.length > 1 ? 1 : 0), 2);
       if (!(await until(() => P.current() && gsel.tracks.some((t) => t.path === P.current().path) && pl.queue.length === gsel.tracks.length, 3000))) fail(kind + " double-click on group did not play it");
     }
+    // now-playing page: shows the playing track with its large cover
+    await clickNode(n.nav.now);
+    await sleep(300);
+    if (store.state.view.kind !== "now" || !(rect(A.nowPage.root).w > 300)) fail("now page not shown");
+    {
+      const CVS = await import("./coverview.js");
+      if (!(await until(() => CVS.stats.loaded >= 3, 3000))) fail("now-playing cover not loaded");
+    }
+    await clickNode(n.nav.all);
     // playlists: create via sidebar button + dialog with typed name
     await clickNode(n.plAdd);
     await sleep(200);
@@ -303,7 +333,15 @@ export async function verify(A) {
     store.set({ view: { kind: "playlist", arg: p1.id } });
     await sleep(150);
     await clickNode(n.act[2]);
-    if (L.playlists.length !== 0 || store.state.view.kind !== "all") fail("playlist delete");
+    await sleep(250);
+    if (L.playlists.length !== 1) fail("playlist deleted without confirmation");
+    await key("Escape"); // cancel keeps it
+    await sleep(200);
+    if (L.playlists.length !== 1) fail("confirm cancel deleted the playlist");
+    await clickNode(n.act[2]);
+    await sleep(250);
+    await key("Enter");
+    if (!(await until(() => L.playlists.length === 0 && store.state.view.kind === "all", 2000))) fail("playlist delete after confirm");
     await sleep(150);
   }
   // --- theme ----------------------------------------------------------------------------------------------------------------------

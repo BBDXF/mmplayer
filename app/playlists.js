@@ -28,22 +28,30 @@ export function create(n, { onOpen, onAdded }) {
   ui.on(n.plList, "list_select", (e) => L.playlists[e.x] && onOpen(L.playlists[e.x]));
 
   // --- name prompt: a dialog whose content is a text field ---
-  const field = ui.append(app, n.root, { type: "text_field", props: { width: 280, height: 34, padding_l: 10, padding_r: 10, placeholder: "歌单名称" } });
+  const field = ui.append(app, n.root, { type: "text_field", props: { width: 280, height: 34, padding_l: 10, padding_r: 10, placeholder: "歌单名称", visible: false } });
   dg.dg_node_set_class(field, "search");
   let promptCb = null;
   let menuCtx = null;
   function prompt(title, initial, cb) {
     ui.setText(field, initial);
-    promptCb = cb;
+    promptCb = () => cb(ui.getText(field).trim());
     const id = dg.dg_dialog_open_ex(window, title, "", ["确定", "取消"], 0, -1, field);
     if (id < 0) return console.log("dialog failed: " + dg.dg_last_error());
+    ui.setProp(field, "visible", true);
     dg.dg_node_focus(field);
+  }
+  /** yes/no dialog (no content field); `cb` runs on the first button */
+  function confirm(title, message, okLabel, cb) {
+    promptCb = cb;
+    const id = dg.dg_dialog_open_ex(window, title, message, [okLabel, "取消"], 0, -1, null);
+    if (id < 0) (promptCb = null, console.log("dialog failed: " + dg.dg_last_error()));
   }
   ui.on(window, "dialog_result", (e) => {
     log("dialog_result " + JSON.stringify(e));
     const cb = promptCb;
     promptCb = null;
-    if (cb && e.x === 0) cb(ui.getText(field).trim());
+    if (cb && e.x === 0) cb();
+    ui.setProp(field, "visible", false);
   });
   ui.on(window, "menu_activate", (e) => {
     log("menu_activate " + JSON.stringify(e));
@@ -59,6 +67,7 @@ export function create(n, { onOpen, onAdded }) {
   return {
     list,
     prompt,
+    confirm,
     field,
     refresh() {
       activeId = state.view.kind === "playlist" ? state.view.arg : -1;

@@ -4,13 +4,16 @@ import { dg } from "drawgui";
 import { cfg } from "./config.js";
 import * as L from "./library.js";
 import { window } from "./ctx.js";
+import * as sys from "sys";
 
 export async function bench({ view, n, P }, count) {
   const t0 = Date.now();
   const tr = [];
+  const covDir = ui.env("MMPLAYER_BENCH_COVERS"); // dir/<0..3999>/cover.png: tracks get real folder art
   for (let i = 0; i < count; i++) {
     const artist = "Artist " + ((i * 7919) % 1500), album = "Album " + ((i * 104729) % 4000), title = "Track title number " + ((i * 31337) % count);
-    tr.push({ path: `/fake/${i}.mp3`, root: "/fake", rel: "", title, artist, album, albumArtist: "", trackNo: i % 12, dur: 120 + ((i * 13) % 300), tagged: true, hay: (title + " " + artist + " " + album).toLowerCase() });
+    const ai = (i * 104729) % 4000;
+    tr.push({ path: covDir ? `${covDir}/${ai}/${i}.mp3` : `/fake/${i}.mp3`, root: covDir || "/fake", rel: "", title, artist, album, albumArtist: "", trackNo: i % 12, dur: 120 + ((i * 13) % 300), tagged: true, hay: (title + " " + artist + " " + album).toLowerCase() });
   }
   L.lib.tracks.splice(0, L.lib.tracks.length, ...tr);
   L.lib.version++;
@@ -43,5 +46,10 @@ export async function bench({ view, n, P }, count) {
   await ui.sleep(100);
   const after = await frames(300, (i) => dg.dg_node_scroll_to(list, 0, i * 97 + 1, 0));
   console.log(`BENCH n=${count} gen=${g0 - t0}ms show=${show}ms idle=${idle.toFixed(3)}ms scroll=${scroll.toFixed(3)}ms/frame sorted_scroll=${after.toFixed(3)} sort(title,artist,album,dur)=${out.join(",")}ms nodes=${dg.dg_debug_node_count(window)}`);
+  if (covDir) {
+    const [CV, CO] = [await import("./coverview.js"), await import("./covers.js")];
+    await ui.sleep(500);
+    console.log(`BENCH covers: ${JSON.stringify(CV.stats)} cache=${JSON.stringify(CO.cacheStats())}`);
+  }
   ui.quit(0);
 }

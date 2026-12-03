@@ -18,6 +18,7 @@ import * as playlists from "./playlists.js";
 import * as playerbar from "./playerbar.js";
 import * as L from "./library.js";
 import * as P from "./player.js";
+import * as now from "./now.js";
 import * as settings from "./settings.js";
 import * as shortcuts from "./shortcuts.js";
 import * as media from "./media.js";
@@ -25,8 +26,8 @@ import * as media from "./media.js";
 style.load();
 const n = shell.build();
 const bar = playerbar.create(n);
-const GROUPS = { artists: "歌手", albums: "专辑" };
-const TITLES = { all: "全部歌曲", queue: "播放队列", settings: "设置", ...GROUPS };
+const GROUPS = { artists: "歌手", albums: "专辑", folders: "文件夹" };
+const TITLES = { all: "全部歌曲", queue: "播放队列", settings: "设置", now: "正在播放", ...GROUPS };
 const curPlaylist = () => (state.view.kind === "playlist" ? L.playlists.find((p) => p.id === state.view.arg) : undefined);
 const curGroup = () => (GROUPS[state.view.kind] ? grp.find(state.view.arg) : undefined);
 const grp = groups.create(n.content, {
@@ -45,6 +46,7 @@ const view = songs.create(app, n.content, {
   },
 });
 const page = settings.create(n.page, { onAdd: () => addFolder(), onTheme: () => toggleTheme() });
+const nowPage = now.create(n.page);
 const pls = playlists.create(n, {
   onOpen: (p) => store.set({ view: { kind: "playlist", arg: p.id } }),
   onAdded: (p, count) => ui.setText(n.sub, `已添加 ${count} 首到「${p.name}」`),
@@ -69,7 +71,7 @@ function headerActions() {
   }
   if (k === "playlist") {
     const p = curPlaylist();
-    return [["播放", () => p && p.tracks.length && P.playList(L.playlistTracks(p), 0)], ["重命名", () => p && pls.rename(p)], ["删除", () => p && (L.deletePlaylist(p), store.set({ view: { kind: "all", arg: null } }))]];
+    return [["播放", () => p && p.tracks.length && P.playList(L.playlistTracks(p), 0)], ["重命名", () => p && pls.rename(p)], ["删除", () => p && pls.confirm("删除歌单", `确定删除歌单「${p.name}」吗？此操作不可撤销。`, "删除", () => (L.deletePlaylist(p), store.set({ view: { kind: "all", arg: null } })))]];
   }
   return [];
 }
@@ -81,6 +83,7 @@ ui.on(n.plAdd, "click", () => pls.create());
 function reload() {
   const k = state.view.kind;
   if (k === "settings") return;
+  if (k === "now") return nowPage.refresh();
   if (GROUPS[k]) {
     grp.refresh(k, state.search, state.view.arg);
     if (!curGroup() && grp.groups().length) return store.set({ view: { kind: k, arg: grp.groups()[0].key } }); // reload follows
@@ -118,16 +121,18 @@ if (n.theme) ui.on(n.theme, "click", toggleTheme);
 function applyNav() {
   const k = state.view.kind;
   for (const [key, node] of Object.entries(n.nav)) dg.dg_node_set_class(node, "nav-item" + (k === key ? " active" : ""));
-  const st = k === "settings";
-  ui.setProp(n.content, "visible", !st);
+  const st = k === "settings", nw = k === "now";
+  ui.setProp(n.content, "visible", !st && !nw);
+  nowPage.show(nw);
   grp.show(!!GROUPS[k]);
   page.show(st);
-  ui.setProp(n.search, "visible", !st);
+  ui.setProp(n.search, "visible", !st && !nw);
   ui.setProp(n.addFolder, "visible", k === "all");
   ui.setProp(n.search, "placeholder", GROUPS[k] ? "搜索" + GROUPS[k] : "搜索歌曲、歌手、专辑");
-  if (st) {
+  if (st || nw) {
     n.act.forEach((b) => ui.setProp(b, "visible", false));
-    ui.setText(n.title, "设置");
+    ui.setText(n.title, TITLES[k]);
+    ui.setText(n.sub, "");
   }
   cfg.view = { kind: k === "playlist" ? "all" : k, arg: "" };
   saveConfigSoon();
@@ -193,7 +198,7 @@ L.onLibrary(() => store.set({ lib: L.lib.version }));
 P.onPlayer((ev) => {
   media.onPlayer(ev);
   bar.on(ev);
-  if (ev === "track") store.set({ rev: state.rev + 1 });
+  if (ev === "track") (store.set({ rev: state.rev + 1 }), state.view.kind === "now" && nowPage.refresh());
   if (ev === "queue") store.set({ data: state.data + 1 });
 });
 ui.on(window, "window_closed", () => {
@@ -236,7 +241,7 @@ bar.all();
 if (cfg.folders.length) L.scan();
 media.init();
 
-const A = { page, grp, pls, curPlaylist, run, n, view, store, L, P, pl: P.pl, bar, handleDrop, toggleTheme, media };
+const A = { nowPage, page, grp, pls, curPlaylist, run, n, view, store, L, P, pl: P.pl, bar, handleDrop, toggleTheme, media };
 if (ui.env("MMPLAYER_VERIFY") === "1") import("./selftest.js").then((m) => m.verify(A));
 if (ui.env("MMPLAYER_SHOT")) import("./selftest.js").then((m) => m.shot(A, ui.env("MMPLAYER_SHOT")));
 if (ui.env("MMPLAYER_BENCH")) import("./bench.js").then((m) => m.bench(A, Number(ui.env("MMPLAYER_BENCH"))));

@@ -6,6 +6,7 @@ import { fmt } from "./util.js";
 import * as P from "./player.js";
 import { pl } from "./player.js";
 import { coverBytes } from "./covers.js";
+import * as CV from "./coverview.js";
 
 const MODE_ICON = { seq: "list", loop: "repeat", one: "repeat-one", shuffle: "shuffle" };
 
@@ -27,9 +28,9 @@ export function create(n) {
       ui.setText(n.btitle, t ? t.title : (pl.error ? "" : "未在播放"));
       ui.setText(n.bartist, pl.error ? pl.error : t ? `${t.artist} · ${t.album}` : "");
       const data = t ? coverBytes(t) : null;
-      ui.setProp(n.coverImg, "visible", !!data);
       ui.setProp(n.coverNote, "visible", !data);
-      if (data) dg.dg_node_set_image_data_ex(n.coverImg, data, 0, 160, K.DG_IMAGE_LOAD_ASYNC);
+      CV.bind(n.coverImg, data ? t : null, 112);
+      if (r.onTrack) r.onTrack(t, data);
       r.state();
       r.pos();
     },

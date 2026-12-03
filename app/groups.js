@@ -3,6 +3,7 @@ import * as ui from "drawgui";
 import { dg } from "drawgui";
 import { app } from "./ctx.js";
 import * as L from "./library.js";
+import * as CV from "./coverview.js";
 
 const label = (props, text = "") => ({ type: "label", props: { text_align: "left", ...props }, text });
 
@@ -17,17 +18,22 @@ export function create(parent, { onSelect, onPlay }) {
     types: {
       row: {
         build(r) {
-          const box = ui.append(app, r, { type: "box", props: { direction: "column", justify: "center", width: "100%", height: 56, gap: 2, padding_l: 14, padding_r: 10 } });
+          const row = ui.append(app, r, { type: "box", props: { direction: "row", align: "center", width: "100%", height: 56, gap: 10, padding_l: 10, padding_r: 10 } });
+          const cv = ui.append(app, row, { type: "box", props: { width: 40, height: 40, shrink: 0, overflow: "clip" } });
+          dg.dg_node_set_class(cv, "cover");
+          const img = ui.append(app, cv, { type: "image", props: { width: 40, height: 40, image_fit: "cover", visible: false } });
+          const box = ui.append(app, row, { type: "box", props: { direction: "column", justify: "center", grow: 1, shrink: 1, min_width: 0, height: 56, gap: 2 } });
           const name = ui.append(app, box, label({ width: "100%", height: 20 }));
           const sub = ui.append(app, box, label({ width: "100%", height: 16 }));
           dg.dg_node_set_class(name, "group-name");
           dg.dg_node_set_class(sub, "group-sub");
-          return { name, sub };
+          return { name, sub, img };
         },
         bind(st, row, r) {
           const g = groups[row];
           dg.dg_node_set_class(r, "group-row" + (g && g.key === sel ? " active" : ""));
           ui.setText(st.name, g?.label ?? "");
+          CV.bind(st.img, g ? g.tracks[0] ?? null : null, 80);
           ui.setText(st.sub, g ? `${g.tracks.length} 首${g.sub ? " · " + g.sub : ""}` : "");
         },
       },

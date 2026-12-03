@@ -58,6 +58,9 @@ export const CSS = `
 .cover-note { color: var(--color-on-surface-muted); font-size: 22px; }
 .track-title { font-size: 14px; font-weight: 600; color: var(--color-on-surface); }
 .track-sub { font-size: 12px; color: var(--color-on-surface-muted); }
+.cover-note-big { color: var(--color-on-surface-muted); font-size: 96px; }
+.now-title { font-size: 26px; font-weight: 600; color: var(--color-on-surface); }
+.now-artist { font-size: 16px; color: var(--color-on-surface-muted); }
 .time { font-size: 12px; color: var(--color-on-surface-muted); }
 `;
 

@@ -9,6 +9,7 @@ import { cfg, saveConfigSoon } from "./config.js";
 import * as L from "./library.js";
 import * as P from "./player.js";
 import { state } from "./store.js";
+import * as CV from "./coverview.js";
 
 const KEY = [null, (t) => t.title, (t) => t.artist, (t) => t.album, null];
 
@@ -40,7 +41,20 @@ export function create(app, parent, { onInfo, addTo, source }) {
     count: 0, rowHeight: 40, headerHeight: 34, grow: 1,
     columns: [
       { title: "#", width: 56, min: 40, resizable: false, align: "right", text: (r) => String(r + 1) },
-      { title: "标题", width: 260, min: 100, flex: 3, sortable: true, text: (r) => rows[r]?.title ?? "" },
+      {
+        title: "标题", width: 260, min: 100, flex: 3, sortable: true,
+        build(box) {
+          const cv = ui.append(app, box, { type: "box", props: { width: 32, height: 32, shrink: 0, overflow: "clip", margin_r: 10 } });
+          dg.dg_node_set_class(cv, "cover");
+          const img = ui.append(app, cv, { type: "image", props: { width: 32, height: 32, image_fit: "cover", visible: false } });
+          const text = ui.append(app, box, { type: "label", props: { text_align: "left", grow: 1, shrink: 1, min_width: 0, height: 32 } });
+          return { img, text };
+        },
+        bind(st, r) {
+          ui.setText(st.text, rows[r]?.title ?? "");
+          CV.bind(st.img, rows[r] ?? null, 64);
+        },
+      },
       { title: "歌手", width: 160, min: 80, flex: 2, sortable: true, text: (r) => rows[r]?.artist ?? "" },
       { title: "专辑", width: 160, min: 80, flex: 2, sortable: true, text: (r) => rows[r]?.album ?? "" },
       { title: "时长", width: 70, min: 56, resizable: false, sortable: true, align: "right", text: (r) => (rows[r]?.dur ? fmt(rows[r].dur) : "") },
