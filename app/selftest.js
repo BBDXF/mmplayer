@@ -25,6 +25,23 @@ export async function shot({ L, P, pl, view, store, nowPage }, path) {
     pl.pos = 83; pl.duration = 232;
     P.onPlayer; // eslint: pos shown by next event
   }
+  if (ui.env("MMPLAYER_SHOT_MULTI")) {
+    // MMPLAYER_SHOT=<dir>: one png per main page (all, artists, albums, playlist, queue, now, settings, dark all)
+    const dir = path;
+    sys.mkdir(dir);
+    const pw = L.createPlaylist("Shot list", view.rows().map((t) => t.path));
+    pl.queue.length || P.playList(view.rows(), 0);
+    const pages = [["all"], ["artists"], ["albums"], ["playlist", pw.id], ["queue"], ["now"], ["settings"], ["all", null, true]];
+    for (const [i, [kind, arg, dark]] of pages.entries()) {
+      if (dark) store.set({ dark: true });
+      store.set({ view: { kind, arg: arg ?? null } });
+      await sleep(600);
+      const png = dg.dg_debug_capture_png(window);
+      if (png) sys.writeFile(`${dir}/${i}_${kind}${dark ? "_dark" : ""}.png`, png);
+    }
+    console.log("SHOT DONE " + dir);
+    return ui.quit(0);
+  }
   if (ui.env("MMPLAYER_SHOT_NOW")) {
     store.set({ view: { kind: "now", arg: null } });
     await sleep(300);
@@ -441,6 +458,19 @@ export async function verify(A) {
   P.restore();
   if (pl.queue.length !== 4 || pl.loaded) fail("restore must give the queue, paused");
   if (!/"folders"/.test(sys.readFile(configDir() + "/config.json") ?? "")) fail("config not saved");
+  store.set({ view: { kind: "queue", arg: null } });
+  await sleep(100);
+  cfg.win.x = 40; cfg.win.y = 30; cfg.cols = { 1: 301 };
+  P.setVolume(0.63);
+  P.flush();
+  {
+    const c = JSON.parse(sys.readFile(configDir() + "/config.json"));
+    if (c.view.kind !== "queue" || c.win.x !== 40 || c.cols["1"] !== 301 || c.volume !== 63) fail("state not persisted: " + JSON.stringify([c.view, c.win, c.cols, c.volume]));
+  }
+  store.set({ view: { kind: "all", arg: null } });
+  await sleep(100);
+  cfg.cols = {}; delete cfg.win.x; delete cfg.win.y; cfg.volume = 100; P.setVolume(1);
+  P.flush();
   handleDrop([root + "/sub/c_tone.wav", root + "/a_tone.wav"]);
   if (pl.queue.length !== 2) fail("drop of files gave " + pl.queue.length);
   // lyrics parsing (module kept; UI comes with the lyrics view)

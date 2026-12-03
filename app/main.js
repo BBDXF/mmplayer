@@ -135,7 +135,7 @@ function applyNav() {
     ui.setText(n.title, TITLES[k]);
     ui.setText(n.sub, "");
   }
-  cfg.view = { kind: k === "playlist" ? "all" : k, arg: "" };
+  cfg.view = { kind: k, arg: state.view.arg ?? "" };
   saveConfigSoon();
   page.refresh();
   reload();
@@ -223,12 +223,22 @@ const saveSize = (() => {
       if (!cfg.win.max) {
         const s = dg.dg_window_get_size(window);
         if (s.status >= 0 && s.width > 200) (cfg.win.w = s.width), (cfg.win.h = s.height);
+        const q = dg.dg_window_get_position(window);
+        if (q.status >= 0) (cfg.win.x = q.x), (cfg.win.y = q.y);
       }
       saveConfig();
     }, 600);
   };
 })();
 ui.on(window, "window_resized", saveSize);
+ui.on(window, "window_moved", saveSize);
+// scroll position of the songs table (restored once at startup)
+ui.on(view.table.list, "scroll", () => {
+  cfg.scroll = view.table.scrollOffset();
+  saveConfigSoon();
+});
+// clean shutdown on SIGTERM/SIGINT (stray processes would keep the MPRIS bus name)
+globalThis.__mmOnSignal = () => (media.cleanup(), P.flush(), L.flushPlaylists(), saveConfig(), ui.quit(0));
 
 // --- startup -----------------------------------------------------------------------------------------------------------------------
 P.init();
@@ -240,9 +250,20 @@ applyNav();
   if (arg && sys.isDir(norm(arg)) && !cfg.folders.includes(norm(arg))) cfg.folders.push(norm(arg));
 }
 if (cfg.win.max) dg.dg_window_maximize(window);
+else if (Number.isFinite(cfg.win.x) && Number.isFinite(cfg.win.y)) dg.dg_window_set_position(window, cfg.win.x, cfg.win.y);
 L.loadCached();
 P.restore();
+if (state.view.kind === "playlist" && !curPlaylist()) store.set({ view: { kind: "all", arg: null } });
 reload();
+if (cfg.scroll > 0 && !["settings", "now"].includes(state.view.kind)) {
+  let tries = 30;
+  const t = setInterval(() => {
+    if (--tries < 0 || dg.dg_node_get_rect(view.table.root).h > 0) {
+      clearInterval(t);
+      if (tries >= 0) view.table.setScrollOffset(cfg.scroll);
+    }
+  }, 50);
+}
 bar.all();
 if (cfg.folders.length) L.scan();
 media.init();

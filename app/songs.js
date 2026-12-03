@@ -42,7 +42,7 @@ export function create(app, parent, { onInfo, addTo, source }) {
     columns: [
       { title: "#", width: 56, min: 40, resizable: false, align: "right", text: (r) => String(r + 1) },
       {
-        title: "标题", width: 260, min: 100, flex: 3, sortable: true,
+        title: "标题", width: 100, min: 100, flex: 3, sortable: true,
         build(box) {
           const cv = ui.append(app, box, { type: "box", props: { width: 32, height: 32, shrink: 0, overflow: "clip", margin_r: 10 } });
           dg.dg_node_set_class(cv, "cover");
@@ -55,8 +55,8 @@ export function create(app, parent, { onInfo, addTo, source }) {
           CV.bind(st.img, rows[r] ?? null, 64);
         },
       },
-      { title: "歌手", width: 160, min: 80, flex: 2, sortable: true, text: (r) => rows[r]?.artist ?? "" },
-      { title: "专辑", width: 160, min: 80, flex: 2, sortable: true, text: (r) => rows[r]?.album ?? "" },
+      { title: "歌手", width: 80, min: 80, flex: 2, sortable: true, text: (r) => rows[r]?.artist ?? "" },
+      { title: "专辑", width: 80, min: 80, flex: 2, sortable: true, text: (r) => rows[r]?.album ?? "" },
       { title: "时长", width: 70, min: 56, resizable: false, sortable: true, align: "right", text: (r) => (rows[r]?.dur ? fmt(rows[r].dur) : "") },
       {
         title: "", width: 124, min: 124, resizable: false,
@@ -79,6 +79,10 @@ export function create(app, parent, { onInfo, addTo, source }) {
       },
     ],
     rowClass: (r) => (isCur(r) ? "playing" : ""),
+    onResize(col, w) {
+      cfg.cols = { ...(cfg.cols ?? {}), [col]: w };
+      saveConfigSoon();
+    },
     onSort(col, asc) {
       const k = sortKey();
       if (!k) return table.setSort(-1, true);
@@ -92,6 +96,7 @@ export function create(app, parent, { onInfo, addTo, source }) {
       else P.playList(rows, row);
     },
   });
+  for (const [c, w] of Object.entries(cfg.cols ?? {})) if (Number.isFinite(w)) table.setColumnWidth(Number(c), w);
   function refresh() {
     src = source();
     let r = src.mode === "lib" ? L.filterTracks(src.tracks, state.search) : src.tracks;

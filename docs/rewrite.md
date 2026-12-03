@@ -66,12 +66,12 @@ native (mpv/http/sys/tags/media)           unchanged
 - [x] Player core: play/pause/prev/next, seek, volume, mute (UI: transport/seek/volume done; mute key todo)
 - [x] Play modes: seq/loop/one/shuffle (mode button highlighted when ≠ seq + tooltip, Ctrl+M cycles, 随机播放 header button on all/groups; selftest covers queue behaviour)
 - [x] Search (title/artist/album live filter, Ctrl+F focuses; selftest types via real text input)
-- [ ] State restore: window size/max, view, sort, queue, current track + position, volume/mode (window/sort/queue core ok)
+- [x] State restore: window size/max/position, view (+group/playlist arg), sort, column widths, queue, current track + position (paused), volume/mode/theme, table scroll (selftest checks persistence; selected group list scroll not restored)
 - [x] Cover thumbnails in table + group list + bar + now-playing (`covers.js` cache, `coverview.js` binder, `now.js`)
 - [x] Now-playing page, synced lyrics (lrc/embedded/GBK), plain fallback, no-lyrics state, click-to-seek, `L` toggle / [x] bar lyric line (`playerbar.js`, third line under artist)
 - [x] Shortcuts (`shortcuts.js`): Space, Ctrl+←/→, ←/→ seek, Ctrl+↑/↓ vol, M, Ctrl+F + L (lyrics) + Ctrl+M (mode) — bare keys yield to the search field
 - [x] MPRIS (Linux) / SMTC (Windows) metadata + commands (MPRIS verified with busctl; SMTC compile path untouched except new loop/shuffle fields ignored on Windows, not built here)
-- [ ] Drag & drop folders/files
+- [x] Drag & drop folders/files (`drop_*` events → `handleDrop`; selftest calls handleDrop, real OS drop not testable headless)
 - [x] Titlebar w/ window border, min/max/close, theme button
 - [x] Selftest (shell) / [ ] selftest (all features) / [x] bench (20k)
 
@@ -129,3 +129,10 @@ native (mpv/http/sys/tags/media)           unchanged
 * MPRIS: `LoopStatus` (None/Track/Playlist ↔ seq/one/loop) and `Shuffle` are now read-write (`mod_media.cpp`, commands `setLoop`/`setShuffle`; `media.setState({loop, shuffle})`). Checked with busctl on the session bus: Play/Pause/Next/Seek, Volume set, Metadata (title, length, artUrl, trackid), Position, Loop/Shuffle set + read.
 * Gotcha: leftover `mmplayer` processes ignore SIGTERM; a stale instance keeps the bus name and makes tests look like old code (use `kill -9`).
 * Still open: drag&drop verification, state restore polish (step 7).
+
+## 9. Step 7 notes (restore / polish)
+
+* SIGTERM/SIGINT: `src/main.cpp` handler → `dg_wake` → pump hook calls `globalThis.__mmOnSignal` (JS saves state, `ui.quit`); a third signal `_Exit`s. Verified with `kill -TERM` on a running instance.
+* Window position restored via `dg_window_set_position` (ignored on Wayland). Column widths: `cfg.cols` (only resized widths).
+* Table flex columns only *grow* from their base width, never shrink: base widths = min widths now, otherwise the group-mode table (narrower) got a horizontal scrollbar.
+* Visual check: `MMPLAYER_SHOT=<dir> MMPLAYER_SHOT_MULTI=1` writes one png per page (all, artists, albums, playlist, queue, now, settings, dark).

@@ -5,6 +5,8 @@
 //   mmplayer [--verify] [--app <dir>] [script.js] [args...]
 // A first argument ending in .js runs that script; anything else runs the
 // embedded app pack (or --app/MMPLAYER_APP_DIR dir) with the arguments.
+#include <atomic>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -27,12 +29,34 @@ extern const unsigned long mmplayer_pack_size;
 namespace mm {
 namespace {
 dgjs_t* g_js = nullptr;
+std::atomic<int> g_sig{0};
+std::atomic<int> g_sig_handled{0};
+
+void on_signal(int) {
+  const int n = g_sig.fetch_add(1) + 1;
+  if (n >= 3) std::_Exit(130);  // third signal: the loop is stuck, die
+  if (g_js) dg_wake(dgjs_app(g_js));
+}
+// SIGTERM/SIGINT: let JS save state and quit (globalThis.__mmOnSignal); no handler -> quit right away
+void run_signal(JSContext* ctx) {
+  if (g_sig.load() == 0 || g_sig_handled.exchange(1)) return;
+  JSValue g = JS_GetGlobalObject(ctx);
+  JSValue f = JS_GetPropertyStr(ctx, g, "__mmOnSignal");
+  if (JS_IsFunction(ctx, f)) {
+    JSValue r = JS_Call(ctx, f, JS_UNDEFINED, 0, nullptr);
+    JS_FreeValue(ctx, r);
+  } else if (g_js) {
+    dgjs_quit(g_js, 0);
+  }
+  JS_FreeValue(ctx, f);
+  JS_FreeValue(ctx, g);
+}
 
 int register_all(JSContext* ctx, void*) {
   return mm::register_mpv(ctx) && mm::register_http(ctx) && mm::register_sys(ctx) && mm::register_tags(ctx) && mm::register_media(ctx) ? 0 : -1;
 }
 double hook_deadline(void*) { return mm::mpv_next_deadline(); }
-int hook_pump(JSContext* ctx, void*) { return mm::pump_http(ctx) && mm::pump_mpv(ctx) && mm::pump_media(ctx) ? 1 : 0; }
+int hook_pump(JSContext* ctx, void*) { run_signal(ctx); return mm::pump_http(ctx) && mm::pump_mpv(ctx) && mm::pump_media(ctx) ? 1 : 0; }
 void hook_shutdown(JSContext* ctx, void*) {
   mm::shutdown_media(ctx);
   mm::shutdown_http(ctx);
@@ -81,6 +105,8 @@ int main(int argc, char** argv) {
     return 2;
   }
   mm::g_js = js;
+  std::signal(SIGTERM, mm::on_signal);
+  std::signal(SIGINT, mm::on_signal);
   if (dgjs_register_modules(js, mm::register_all, nullptr) != 0) {
     std::fprintf(stderr, "mmplayer: module registration failed\n");
     dgjs_free(js);
