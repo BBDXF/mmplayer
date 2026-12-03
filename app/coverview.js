@@ -24,9 +24,11 @@ function hide(node) {
   shown.delete(node);
 }
 function show(node, key, e) {
-  dg.dg_node_set_image_id(node, e.id);
-  shown.set(node, key);
-  ui.setProp(node, "visible", true);
+  try {
+    dg.dg_node_set_image_id(node, e.id);
+    ui.setProp(node, "visible", true);
+    shown.set(node, key);
+  } catch (err) { want.delete(node); shown.delete(node); } // node destroyed before the async load finished
 }
 function evict() {
   for (const [k, e] of imgs) {
