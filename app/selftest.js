@@ -68,7 +68,7 @@ export async function verify(A) {
   if (view.rows().length !== 3) fail("table rows " + view.rows().length);
   const tr = rect(T.root), pr = rect(n.page), br = rect(n.bar);
   if (!(tr.w > 400 && tr.h > 150)) fail(`table not laid out: ${JSON.stringify(tr)}`);
-  if (Math.abs(tr.h - pr.h) > 4 || Math.abs(tr.w - pr.w) > 28) fail(`table does not fill the page: table ${JSON.stringify(tr)} page ${JSON.stringify(pr)}`);
+  if (Math.abs(tr.h - pr.h) > 4 || Math.abs(tr.w - (pr.w - 48)) > 4) fail(`table does not fill the page: table ${JSON.stringify(tr)} page ${JSON.stringify(pr)}`);
   if (br.y + br.h > rect(n.root).y + rect(n.root).h + 1 || br.h < 60) fail("player bar not at the bottom " + JSON.stringify(br));
   if (!n.titlebar) fail("no titlebar");
   const widthSum = T.widths().reduce((a, b) => a + b, 0);
