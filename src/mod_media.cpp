@@ -4,7 +4,7 @@
 //   other:   unavailable.
 // JS:  media.init() -> backend name ("mpris" | "smtc") or "" when unavailable
 //      media.setMetadata({title, artist, album, length, artPath})   length in seconds
-//      media.setState({status: "playing"|"paused"|"stopped", position, volume, canNext, canPrev})
+//      media.setState({status: "playing"|"paused"|"stopped", position, volume, canNext, canPrev, loop: 0|1|2, shuffle: 0|1})
 //      media.seeked(sec)       the position jumped (Seeked signal)
 //      media.onCommand(fn)     fn({cmd: "play"|"pause"|"playpause"|"stop"|"next"|"previous"|"seek"|"setPosition"|"setVolume"|"raise"|"quit", value})
 // Platform threads never run JS: they queue commands and call dg_wake(); pump_media() (main thread) delivers them.
@@ -59,6 +59,8 @@ struct Shared {
   double posSec = 0;
   std::chrono::steady_clock::time_point posAt = std::chrono::steady_clock::now();
   bool canNext = false, canPrev = false;
+  int loop = 0; // 0 None, 1 Track, 2 Playlist
+  bool shuffle = false;
   uint64_t trackSerial = 0;
   std::string backend;
   JSContext* ctx = nullptr;
@@ -173,8 +175,8 @@ const char* kIntrospect =
     "<method name=\"SetPosition\"><arg direction=\"in\" type=\"o\"/><arg direction=\"in\" type=\"x\"/></method>"
     "<method name=\"OpenUri\"><arg direction=\"in\" type=\"s\"/></method>"
     "<signal name=\"Seeked\"><arg type=\"x\"/></signal>"
-    "<property name=\"PlaybackStatus\" type=\"s\" access=\"read\"/><property name=\"LoopStatus\" type=\"s\" access=\"read\"/>"
-    "<property name=\"Rate\" type=\"d\" access=\"read\"/><property name=\"Shuffle\" type=\"b\" access=\"read\"/>"
+    "<property name=\"PlaybackStatus\" type=\"s\" access=\"read\"/><property name=\"LoopStatus\" type=\"s\" access=\"readwrite\"/>"
+    "<property name=\"Rate\" type=\"d\" access=\"read\"/><property name=\"Shuffle\" type=\"b\" access=\"readwrite\"/>"
     "<property name=\"Metadata\" type=\"a{sv}\" access=\"read\"/><property name=\"Volume\" type=\"d\" access=\"readwrite\"/>"
     "<property name=\"Position\" type=\"x\" access=\"read\"/><property name=\"MinimumRate\" type=\"d\" access=\"read\"/>"
     "<property name=\"MaximumRate\" type=\"d\" access=\"read\"/><property name=\"CanGoNext\" type=\"b\" access=\"read\"/>"
@@ -256,9 +258,9 @@ bool put_prop(dbus::Iter* parent, const std::string& iface, const std::string& n
   }
   if (iface != "org.mpris.MediaPlayer2.Player") return false;
   if (name == "PlaybackStatus") { const char* s = S.status.c_str(); put_basic_variant(parent, 's', &s); }
-  else if (name == "LoopStatus") { const char* s = "None"; put_basic_variant(parent, 's', &s); }
+  else if (name == "LoopStatus") { const char* s = S.loop == 1 ? "Track" : S.loop == 2 ? "Playlist" : "None"; put_basic_variant(parent, 's', &s); }
   else if (name == "Rate" || name == "MinimumRate" || name == "MaximumRate") put_basic_variant(parent, 'd', &one);
-  else if (name == "Shuffle") put_basic_variant(parent, 'b', &f);
+  else if (name == "Shuffle") { unsigned v = S.shuffle; put_basic_variant(parent, 'b', &v); }
   else if (name == "Metadata") put_metadata_variant(parent);
   else if (name == "Volume") put_basic_variant(parent, 'd', &S.volume);
   else if (name == "Position") { int64_t us = static_cast<int64_t>(current_pos_sec() * 1e6); put_basic_variant(parent, 'x', &us); }
@@ -344,6 +346,23 @@ int handle(dbus::Conn*, dbus::Msg* msg, void*) {
           double v = 1;
           dbus::api.iter_basic(&var, &v);
           push_cmd("setVolume", v < 0 ? 0 : v > 1 ? 1 : v);
+          return ok();
+        }
+      }
+      if (pi == "org.mpris.MediaPlayer2.Player" && (pn == "LoopStatus" || pn == "Shuffle") && dbus::api.iter_next(&it) && dbus::api.iter_type(&it) == 'v') {
+        dbus::Iter var;
+        dbus::api.iter_recurse(&it, &var);
+        if (pn == "LoopStatus" && dbus::api.iter_type(&var) == 's') {
+          const char* v = "";
+          dbus::api.iter_basic(&var, &v);
+          std::string sv = v;
+          push_cmd("setLoop", sv == "Track" ? 1 : sv == "Playlist" ? 2 : 0);
+          return ok();
+        }
+        if (pn == "Shuffle" && dbus::api.iter_type(&var) == 'b') {
+          unsigned v = 0;
+          dbus::api.iter_basic(&var, &v);
+          push_cmd("setShuffle", v ? 1 : 0);
           return ok();
         }
       }
@@ -697,7 +716,9 @@ JSValue media_set_state(JSContext* ctx, JSValueConst, int argc, JSValueConst* ar
   bool bNx = JS_ToBool(ctx, nx) > 0, bPv = JS_ToBool(ctx, pv) > 0;
   JS_FreeValue(ctx, nx);
   JS_FreeValue(ctx, pv);
-  bool chStatus = false, chVol = false, chCaps = false, chLen = false;
+  bool chStatus = false, chVol = false, chCaps = false, chLen = false, chMode = false;
+  double lp = 0, sh = 0;
+  bool hasLp = num_arg(ctx, argv[0], "loop", lp), hasSh = num_arg(ctx, argv[0], "shuffle", sh);
   {
     std::lock_guard<std::mutex> l(S.mu);
     if (!st.empty()) {
@@ -707,17 +728,20 @@ JSValue media_set_state(JSContext* ctx, JSValueConst, int argc, JSValueConst* ar
     if (hasPos) { S.posSec = pos; S.posAt = std::chrono::steady_clock::now(); }
     if (hasVol && std::abs(vol - S.volume) > 1e-4) { S.volume = vol; chVol = true; }
     if (hasLen && static_cast<int64_t>(len * 1e6) != S.lengthUs) { S.lengthUs = static_cast<int64_t>(len * 1e6); chLen = true; }
+    if (hasLp && (int)lp != S.loop) { S.loop = (int)lp; chMode = true; }
+    if (hasSh && (sh != 0) != S.shuffle) { S.shuffle = sh != 0; chMode = true; }
     if (hasNx && bNx != S.canNext) { S.canNext = bNx; chCaps = true; }
     if (hasPv && bPv != S.canPrev) { S.canPrev = bPv; chCaps = true; }
   }
 #if defined(__linux__)
   if (chStatus) mpris_changed({"PlaybackStatus"});
   if (chVol) mpris_changed({"Volume"});
+  if (chMode) mpris_changed({"LoopStatus", "Shuffle"});
   if (chLen) mpris_changed({"Metadata"});
   if (chCaps) mpris_changed({"CanGoNext", "CanGoPrevious"});
 #elif defined(_WIN32)
   if (chStatus || chCaps || chLen || hasPos) smtc_update(chLen);
-  (void)chVol;
+  (void)chVol; (void)chMode;
 #endif
   return JS_UNDEFINED;
 }

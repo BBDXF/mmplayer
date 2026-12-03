@@ -72,6 +72,7 @@ export function build() {
   const info = mk(left, "", { type: "box", props: { direction: "column", grow: 1, shrink: 1, min_width: 0, gap: 2 } });
   n.btitle = mk(info, "track-title", label({ width: "100%", height: 20 }, ""));
   n.bartist = mk(info, "track-sub", label({ width: "100%", height: 16 }, ""));
+  n.blyric = mk(info, "bar-lyric", label({ width: "100%", height: 16 }, ""));
   const mid = mk(n.bar, "", { type: "box", props: { direction: "column", align: "center", grow: 1, shrink: 1, min_width: 0, gap: 6 } });
   const tr = mk(mid, "", { type: "box", props: { direction: "row", align: "center", justify: "center", gap: 10, height: 40 } });
   n.mode = mk(tr, "ghost", { type: "button", props: { width: 36, height: 36 } });

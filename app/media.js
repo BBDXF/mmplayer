@@ -36,7 +36,7 @@ function pushMeta() {
 }
 function pushState(withPos) {
   const hasQ = pl.queue.length > 0;
-  const o = { status: status(), volume: pl.muted ? 0 : pl.volume / 100, canNext: hasQ, canPrev: hasQ };
+  const o = { status: status(), volume: pl.muted ? 0 : pl.volume / 100, canNext: hasQ, canPrev: hasQ, loop: pl.mode === "one" ? 1 : pl.mode === "loop" ? 2 : 0, shuffle: pl.mode === "shuffle" ? 1 : 0 };
   if (withPos) o.position = pl.pos;
   native.setState(o);
 }
@@ -44,7 +44,7 @@ function pushState(withPos) {
 export function onPlayer(ev) {
   if (!M.backend) return;
   if (ev === "track") pushMeta();
-  else if (ev === "state" || ev === "queue") pushState(true);
+  else if (ev === "state" || ev === "queue" || ev === "mode") pushState(true);
   else if (ev === "volume") pushState(false);
   else if (ev === "duration") native.setState({ length: pl.duration });
   else if (ev === "pos") {
@@ -71,6 +71,8 @@ export function init(V) {
       case "seek": P.seekTo(pl.pos + c.value); break;
       case "setPosition": P.seekTo(c.value); break;
       case "setVolume": P.setVolume(c.value); break;
+      case "setLoop": P.setMode(c.value === 1 ? "one" : c.value === 2 ? "loop" : pl.mode === "shuffle" ? "shuffle" : "seq"); break;
+      case "setShuffle": P.setMode(c.value ? "shuffle" : "seq"); break;
       case "raise": dg.dg_window_restore(window); break;
       case "quit": P.flush(); L.flushPlaylists(); ui.quit(0); break;
     }

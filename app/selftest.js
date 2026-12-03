@@ -283,6 +283,9 @@ export async function verify(A) {
       await sleep(100);
       P.seekTo(0.21); // lines are 20 ms apart (fixtures are 1-2 s long)
       if (!(await until(() => np.lyrics().cur >= 3, 3000))) fail("lyrics current line " + np.lyrics().cur);
+      A.bar.track();
+      P.seekTo(0.23);
+      if (!(await until(() => /^line \d+$/.test(A.bar.lyricText()), 3000))) fail("bar lyric line: " + A.bar.lyricText());
       await sleep(800);
       const ci = np.lyrics().cur;
       const rg = np.list.range();
@@ -400,6 +403,30 @@ export async function verify(A) {
   }
   // --- player logic (modes / queue / restore) ------------------------------------------------------------------------------
   const all = view.rows();
+  {
+    // play modes: cycle order, queue behaviour at the ends, shuffle keeps set + restores order
+    P.setMode("seq");
+    P.playList(all, 0);
+    P.jumpTo(all.length - 1);
+    P.next();
+    if (pl.cur !== all.length - 1) fail("seq next at end must stay");
+    P.setMode("loop");
+    P.next();
+    if (pl.cur !== 0) fail("loop next at end must wrap");
+    P.setMode("one");
+    P.next();
+    if (pl.cur !== 1) fail("one: manual next advances");
+    P.setMode("shuffle");
+    if (pl.queue.length !== all.length || new Set(pl.queue).size !== all.length || pl.cur !== pl.queue.indexOf(all[1])) fail("shuffle set/current");
+    P.setMode("seq");
+    if (pl.queue.some((t, i) => t !== all[i])) fail("leaving shuffle must restore order");
+    P.cycleMode(); P.cycleMode(); P.cycleMode(); P.cycleMode();
+    if (pl.mode !== "seq") fail("mode cycle is not 4-periodic");
+    await key("Mod+M");
+    if (!(await until(() => pl.mode === "loop", 1000))) fail("Ctrl+M did not cycle mode");
+    P.setMode("seq");
+    P.stop();
+  }
   P.setMode("shuffle");
   if (pl.queue.length !== 3) fail("shuffle must keep the queue");
   P.setMode("seq");

@@ -57,6 +57,7 @@ export const CSS = `
 .cover { background-color: var(--color-surface-alt); border-radius: 6px; }
 .cover-note { color: var(--color-on-surface-muted); font-size: 22px; }
 .track-title { font-size: 14px; font-weight: 600; color: var(--color-on-surface); }
+.bar-lyric { font-size: 12px; color: var(--color-primary); }
 .track-sub { font-size: 12px; color: var(--color-on-surface-muted); }
 .cover-note-big { color: var(--color-on-surface-muted); font-size: 96px; }
 .now-title { font-size: 26px; font-weight: 600; color: var(--color-on-surface); }

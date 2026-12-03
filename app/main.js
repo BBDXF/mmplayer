@@ -64,7 +64,7 @@ function headerActions() {
   const k = state.view.kind;
   if (GROUPS[k]) {
     const g = curGroup();
-    return [["播放全部", () => g && g.tracks.length && P.playList(g.tracks, 0)], ["加入歌单", () => g && pls.addMenu(g.tracks, n.act[1])]];
+    return [["播放全部", () => g && g.tracks.length && P.playList(g.tracks, 0)], ["加入歌单", () => g && pls.addMenu(g.tracks, n.act[1])], ["随机播放", () => g && P.playShuffled(g.tracks)]];
   }
   if (k === "queue") {
     return [["清空队列", () => P.clearQueue()], ["存为歌单", () => P.pl.queue.length && pls.prompt("存为歌单", L.uniquePlaylistName("播放队列"), (name) => name && store.set({ view: { kind: "playlist", arg: L.createPlaylist(name, P.pl.queue.map((t) => t.path)).id } }))]];
@@ -73,6 +73,7 @@ function headerActions() {
     const p = curPlaylist();
     return [["播放", () => p && p.tracks.length && P.playList(L.playlistTracks(p), 0)], ["重命名", () => p && pls.rename(p)], ["删除", () => p && pls.confirm("删除歌单", `确定删除歌单「${p.name}」吗？此操作不可撤销。`, "删除", () => (L.deletePlaylist(p), store.set({ view: { kind: "all", arg: null } })))]];
   }
+  if (k === "all") return [["随机播放", () => P.playShuffled(view.rows())]];
   return [];
 }
 let actHandlers = [];
