@@ -12,6 +12,14 @@ export const CSS = `
 .nav-item:active { background-color: var(--color-pressed); }
 .nav-item.active { background-color: var(--color-selected); font-weight: 600; }
 
+.pl-list { background-color: transparent; border-width: 0; }
+.group-list { background-color: var(--color-surface); border-color: var(--color-border); border-width: 0 1px 0 0; }
+.group-row { border-radius: var(--radius-md); }
+.group-row:hover { background-color: var(--color-hover); }
+.group-row:selected, .group-row.active { background-color: var(--color-selected); }
+.group-name { font-size: 14px; font-weight: 600; color: var(--color-on-surface); }
+.group-sub { font-size: 12px; color: var(--color-on-surface-muted); }
+
 .main { background-color: var(--color-surface); }
 .page-head { background-color: var(--color-surface); }
 .page-title { font-size: 22px; font-weight: 600; color: var(--color-on-surface); }

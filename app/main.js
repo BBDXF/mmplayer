@@ -13,6 +13,8 @@ import { state } from "./store.js";
 import * as style from "./style.js";
 import * as shell from "./shell.js";
 import * as songs from "./songs.js";
+import * as groups from "./groups.js";
+import * as playlists from "./playlists.js";
 import * as playerbar from "./playerbar.js";
 import * as L from "./library.js";
 import * as P from "./player.js";
@@ -23,12 +25,77 @@ import * as media from "./media.js";
 style.load();
 const n = shell.build();
 const bar = playerbar.create(n);
-const view = songs.create(app, n.page, () => updateSub());
+const GROUPS = { artists: "歌手", albums: "专辑" };
+const TITLES = { all: "全部歌曲", queue: "播放队列", settings: "设置", ...GROUPS };
+const curPlaylist = () => (state.view.kind === "playlist" ? L.playlists.find((p) => p.id === state.view.arg) : undefined);
+const curGroup = () => (GROUPS[state.view.kind] ? grp.find(state.view.arg) : undefined);
+const grp = groups.create(n.content, {
+  onSelect: (g) => store.set({ view: { kind: state.view.kind, arg: g.key } }),
+  onPlay: (g) => g.tracks.length && P.playList(g.tracks, 0),
+});
+const view = songs.create(app, n.content, {
+  onInfo: () => updateSub(),
+  addTo: (tracks, anchor) => pls.addMenu(tracks, anchor),
+  source() {
+    const k = state.view.kind;
+    if (k === "queue") return { mode: "queue", tracks: P.pl.queue };
+    if (k === "playlist") { const p = curPlaylist(); return { mode: "playlist", playlist: p, tracks: p ? L.playlistTracks(p) : [] }; }
+    if (GROUPS[k]) return { mode: "group", tracks: curGroup()?.tracks ?? [] };
+    return { mode: "lib", tracks: L.lib.tracks };
+  },
+});
 const page = settings.create(n.page, { onAdd: () => addFolder(), onTheme: () => toggleTheme() });
+const pls = playlists.create(n, {
+  onOpen: (p) => store.set({ view: { kind: "playlist", arg: p.id } }),
+  onAdded: (p, count) => ui.setText(n.sub, `已添加 ${count} 首到「${p.name}」`),
+});
 function updateSub() {
-  if (state.view.kind === "settings") return ui.setText(n.sub, L.lib.scanning ? `扫描中 ${L.lib.done}/${L.lib.total}` : `${cfg.folders.length} 个文件夹`);
+  const k = state.view.kind;
+  if (k === "settings") return ui.setText(n.sub, L.lib.scanning ? `扫描中 ${L.lib.done}/${L.lib.total}` : `${cfg.folders.length} 个文件夹`);
   const c = view.rows().length;
+  if (GROUPS[k]) return ui.setText(n.sub, `${grp.groups().length} 个${GROUPS[k]} · ${c} 首`);
+  if (k === "queue" || k === "playlist") return ui.setText(n.sub, `${c} 首`);
   ui.setText(n.sub, L.lib.scanning ? `${c} 首 · 扫描中 ${L.lib.done}/${L.lib.total}` : state.search ? `${c} 首匹配` : `${c} 首歌曲`);
+}
+// header buttons per view: [label, handler]
+function headerActions() {
+  const k = state.view.kind;
+  if (GROUPS[k]) {
+    const g = curGroup();
+    return [["播放全部", () => g && g.tracks.length && P.playList(g.tracks, 0)], ["加入歌单", () => g && pls.addMenu(g.tracks, n.act[1])]];
+  }
+  if (k === "queue") {
+    return [["清空队列", () => P.clearQueue()], ["存为歌单", () => P.pl.queue.length && pls.prompt("存为歌单", L.uniquePlaylistName("播放队列"), (name) => name && store.set({ view: { kind: "playlist", arg: L.createPlaylist(name, P.pl.queue.map((t) => t.path)).id } }))]];
+  }
+  if (k === "playlist") {
+    const p = curPlaylist();
+    return [["播放", () => p && p.tracks.length && P.playList(L.playlistTracks(p), 0)], ["重命名", () => p && pls.rename(p)], ["删除", () => p && (L.deletePlaylist(p), store.set({ view: { kind: "all", arg: null } }))]];
+  }
+  return [];
+}
+let actHandlers = [];
+n.act.forEach((b, i) => ui.on(b, "click", () => actHandlers[i] && actHandlers[i]()));
+ui.on(n.plAdd, "click", () => pls.create());
+
+// reload every view piece from the store (cheap; lazy lists only touch visible rows)
+function reload() {
+  const k = state.view.kind;
+  if (k === "settings") return;
+  if (GROUPS[k]) {
+    grp.refresh(k, state.search, state.view.arg);
+    if (!curGroup() && grp.groups().length) return store.set({ view: { kind: k, arg: grp.groups()[0].key } }); // reload follows
+  }
+  view.refresh();
+  pls.refresh();
+  const acts = headerActions();
+  actHandlers = acts.map((a) => a[1]);
+  n.act.forEach((b, i) => {
+    ui.setProp(b, "visible", !!acts[i]);
+    if (acts[i]) ui.setText(b, acts[i][0]);
+  });
+  const p = curPlaylist();
+  ui.setText(n.title, k === "playlist" ? (p ? p.name : "歌单") : TITLES[k]);
+  updateSub();
 }
 
 // --- theme: a variant switch; the stylesheet follows through tokens -----------------------------------------------------------
@@ -52,18 +119,22 @@ function applyNav() {
   const k = state.view.kind;
   for (const [key, node] of Object.entries(n.nav)) dg.dg_node_set_class(node, "nav-item" + (k === key ? " active" : ""));
   const st = k === "settings";
-  ui.setProp(view.table.root, "visible", !st);
+  ui.setProp(n.content, "visible", !st);
+  grp.show(!!GROUPS[k]);
   page.show(st);
   ui.setProp(n.search, "visible", !st);
-  ui.setProp(n.addFolder, "visible", !st);
-  ui.setText(n.title, st ? "设置" : "全部歌曲");
-  cfg.view = { kind: k, arg: "" };
+  ui.setProp(n.addFolder, "visible", k === "all");
+  ui.setProp(n.search, "placeholder", GROUPS[k] ? "搜索" + GROUPS[k] : "搜索歌曲、歌手、专辑");
+  if (st) {
+    n.act.forEach((b) => ui.setProp(b, "visible", false));
+    ui.setText(n.title, "设置");
+  }
+  cfg.view = { kind: k === "playlist" ? "all" : k, arg: "" };
   saveConfigSoon();
   page.refresh();
-  updateSub();
+  reload();
 }
-ui.on(n.nav.all, "click", () => store.set({ view: { kind: "all", arg: null } }));
-ui.on(n.nav.settings, "click", () => store.set({ view: { kind: "settings", arg: null } }));
+for (const k of Object.keys(n.nav)) ui.on(n.nav[k], "click", () => store.set({ view: { kind: k, arg: null } }));
 let searchT = null;
 const goAll = () => state.view.kind !== "all" && store.set({ view: { kind: "all", arg: null } });
 const run = shortcuts.init({ searchNode: n.search, goAll });
@@ -75,9 +146,8 @@ ui.on(n.search, "text_changed", () => {
 store.subscribe((keys) => {
   if (keys.has("dark")) (applyTheme(), page.setDark(state.dark));
   if (keys.has("view")) applyNav();
-  if (keys.has("search") || keys.has("lib")) view.refresh();
+  else if (keys.has("search") || keys.has("lib") || keys.has("data")) (reload(), keys.has("lib") && page.refresh());
   else if (keys.has("rev")) view.rebind();
-  if (keys.has("lib")) (page.refresh(), updateSub());
 });
 
 // --- adding folders: native dialog -------------------------------------------------------------------------------------------------
@@ -118,11 +188,13 @@ export function handleDrop(paths) {
 ui.on(window, "drop_complete", () => handleDrop(dropped.splice(0)));
 
 // --- logic -> store ----------------------------------------------------------------------------------------------------------------
+L.onPlaylists(() => store.set({ data: state.data + 1 }));
 L.onLibrary(() => store.set({ lib: L.lib.version }));
 P.onPlayer((ev) => {
   media.onPlayer(ev);
   bar.on(ev);
   if (ev === "track") store.set({ rev: state.rev + 1 });
+  if (ev === "queue") store.set({ data: state.data + 1 });
 });
 ui.on(window, "window_closed", () => {
   media.cleanup();
@@ -159,12 +231,12 @@ applyNav();
 if (cfg.win.max) dg.dg_window_maximize(window);
 L.loadCached();
 P.restore();
-view.refresh();
+reload();
 bar.all();
 if (cfg.folders.length) L.scan();
 media.init();
 
-const A = { page, run, n, view, store, L, P, pl: P.pl, bar, handleDrop, toggleTheme, media };
+const A = { page, grp, pls, curPlaylist, run, n, view, store, L, P, pl: P.pl, bar, handleDrop, toggleTheme, media };
 if (ui.env("MMPLAYER_VERIFY") === "1") import("./selftest.js").then((m) => m.verify(A));
 if (ui.env("MMPLAYER_SHOT")) import("./selftest.js").then((m) => m.shot(A, ui.env("MMPLAYER_SHOT")));
 if (ui.env("MMPLAYER_BENCH")) import("./bench.js").then((m) => m.bench(A, Number(ui.env("MMPLAYER_BENCH"))));

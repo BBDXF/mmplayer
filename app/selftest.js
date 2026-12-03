@@ -56,6 +56,8 @@ export async function verify(A) {
   const clickNode = (node, times) => { const m = mid(node); return click(m.x, m.y, times); };
   const key = async (k) => { dg.dg_debug_post_key(window, 1, k); dg.dg_debug_post_key(window, 0, k); await sleep(150); };
 
+  L.playlists.splice(0, L.playlists.length);
+  store.set({ view: { kind: "all", arg: null }, search: "" });
   const root = norm(ui.argv[1] ?? "");
   L.setFolders([root]);
   if (!(await until(() => !L.lib.scanning && L.lib.tracks.length === 3, 8000))) fail(`expected 3 tracks (recursive), got ${L.lib.tracks.length}`);
@@ -209,6 +211,100 @@ export async function verify(A) {
     if (view.rows().length !== 0) fail("Space in the search box must type, not toggle; rows " + view.rows().length);
     for (let i = 0; i < 8; i++) dg.dg_debug_post_text_field_key(window, 1, "Backspace", 0), dg.dg_debug_post_text_field_key(window, 0, "Backspace", 0);
     if (!(await until(() => view.rows().length === 3, 2000))) fail("clearing search gave " + view.rows().length);
+  }
+  // --- groups / playlists / queue (real clicks, dialog + menu keys) ----------------------------------------------------
+  {
+    const { grp, pls } = A;
+    const T2 = view.table;
+    const cell = (row, name) => { const st = T2.stateOf(row); if (!st) fail("row not materialised " + row); return st.cells[5][name]; };
+    for (const kind of ["artists", "albums"]) {
+      await clickNode(n.nav[kind]);
+      if (store.state.view.kind !== kind) fail("nav " + kind);
+      await sleep(150);
+      const gl = grp.groups();
+      if (gl.length < 1) fail(kind + " has no groups");
+      const gr = rect(grp.root), tr2 = rect(T2.root);
+      if (!(gr.w > 200 && gr.h > 100) || !(tr2.x >= gr.x + gr.w - 2) || tr2.w < 300) fail(`${kind} layout group ${JSON.stringify(gr)} table ${JSON.stringify(tr2)}`);
+      const total = gl.reduce((a, g) => a + g.tracks.length, 0);
+      if (total !== 3) fail(kind + " groups lose tracks: " + total);
+      const first = grp.list.stateOf(0);
+      if (!first) fail(kind + " group row not materialised");
+      await click(gr.x + 60, gr.y + 28 + 56 * (gl.length > 1 ? 1 : 0));
+      const gsel = gl[gl.length > 1 ? 1 : 0];
+      if (store.state.view.arg !== gsel.key || view.rows().length !== gsel.tracks.length) fail(`${kind} click on group: arg ${store.state.view.arg} rows ${view.rows().length}/${gsel.tracks.length}`);
+      await click(gr.x + 60, gr.y + 28 + 56 * (gl.length > 1 ? 1 : 0), 2);
+      if (!(await until(() => P.current() && gsel.tracks.some((t) => t.path === P.current().path) && pl.queue.length === gsel.tracks.length, 3000))) fail(kind + " double-click on group did not play it");
+    }
+    // playlists: create via sidebar button + dialog with typed name
+    await clickNode(n.plAdd);
+    await sleep(200);
+    await clickNode(pls.field);
+    dg.dg_debug_post_text_input(window, "X");
+    await sleep(100);
+    await key("Enter");
+    if (!(await until(() => L.playlists.length === 1 && store.state.view.kind === "playlist", 2000))) fail(`playlist create: ${L.playlists.length} ${store.state.view.kind}`);
+    const p1 = L.playlists[0];
+    if (!/X$/.test(p1.name)) fail("typed name not in playlist name: " + p1.name);
+    // add a track from the all-songs table: row button -> menu (Enter on the first entry)
+    await clickNode(n.nav.all);
+    await sleep(150);
+    await clickNode(cell(0, "add"));
+    await sleep(150);
+    await key("Enter");
+    if (!(await until(() => p1.tracks.length === 1, 2000))) fail("add-to-playlist menu: " + p1.tracks.length);
+    L.addToPlaylist(p1, view.rows());
+    if (p1.tracks.length !== 3) fail("playlist add tracks " + p1.tracks.length);
+    // playlist view: rows in playlist order, reorder / remove by row buttons
+    store.set({ view: { kind: "playlist", arg: p1.id } });
+    await sleep(200);
+    if (view.mode() !== "playlist" || view.rows().length !== 3) fail("playlist view rows " + view.rows().length);
+    const first3 = view.rows().map((t) => t.path);
+    await clickNode(cell(0, "down"));
+    if (p1.tracks.join() !== [first3[1], first3[0], first3[2]].join()) fail("playlist move down");
+    await sleep(100);
+    await clickNode(cell(1, "up"));
+    if (p1.tracks.join() !== first3.join()) fail("playlist move up");
+    await sleep(100);
+    await clickNode(cell(2, "rm"));
+    if (p1.tracks.length !== 2 || view.rows().length !== 2) fail("playlist remove " + p1.tracks.length);
+    await clickNode(n.act[0]); // 播放
+    if (!(await until(() => pl.queue.length === 2 && P.current()?.path === p1.tracks[0], 3000))) fail("playlist play button");
+    await clickNode(n.act[1]); // 重命名
+    await sleep(200);
+    await clickNode(pls.field);
+    dg.dg_debug_post_text_input(window, "Y");
+    await sleep(100);
+    await key("Enter");
+    if (!(await until(() => /Y$/.test(p1.name), 2000))) fail("playlist rename: " + p1.name);
+    if (!(rect(n.plList).h > 30)) fail("playlist sidebar list not laid out");
+    // queue view: reorder / remove / jump / clear
+    await clickNode(n.nav.queue);
+    await sleep(200);
+    if (view.mode() !== "queue" || view.rows().length !== pl.queue.length) fail("queue view rows");
+    const q0 = pl.queue.map((t) => t.path);
+    const c0 = pl.cur;
+    await clickNode(cell(0, "down"));
+    if (pl.queue[1].path !== q0[0] || pl.cur !== (c0 === 0 ? 1 : c0 === 1 ? 0 : c0)) fail("queue move down: cur " + pl.cur);
+    await sleep(100);
+    await clickNode(cell(1, "up"));
+    if (pl.queue.map((t) => t.path).join() !== q0.join()) fail("queue move up");
+    await sleep(100);
+    const lr2 = rect(T2.list);
+    await click(lr2.x + 200, lr2.y + 20 + 40, 2);
+    if (!(await until(() => pl.cur === 1, 2000))) fail("queue double-click jump: cur " + pl.cur);
+    const len = pl.queue.length;
+    await clickNode(cell(len - 1, "rm"));
+    if (pl.queue.length !== len - 1) fail("queue remove");
+    await sleep(100);
+    await clickNode(n.act[0]); // 清空队列
+    if (pl.queue.length !== 0 || (await sleep(150), view.rows().length !== 0)) fail("queue clear");
+    P.playList(L.lib.tracks.slice(), 0);
+    // delete the playlist from its header button
+    store.set({ view: { kind: "playlist", arg: p1.id } });
+    await sleep(150);
+    await clickNode(n.act[2]);
+    if (L.playlists.length !== 0 || store.state.view.kind !== "all") fail("playlist delete");
+    await sleep(150);
   }
   // --- theme ----------------------------------------------------------------------------------------------------------------------
   {

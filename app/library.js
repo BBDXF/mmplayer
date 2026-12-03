@@ -292,6 +292,13 @@ export function addToPlaylist(p, tracks) {
   return n;
 }
 export const removeFromPlaylist = (p, idx) => (p.tracks.splice(idx, 1), plChanged());
+export function movePlaylistTrack(p, i, d) {
+  const j = i + d;
+  if (i < 0 || j < 0 || i >= p.tracks.length || j >= p.tracks.length) return i;
+  [p.tracks[i], p.tracks[j]] = [p.tracks[j], p.tracks[i]];
+  plChanged();
+  return j;
+}
 export const playlistTracks = (p) => p.tracks.map(ensureTrack);
 export const uniquePlaylistName = (base0) => {
   let n = base0, i = 2;

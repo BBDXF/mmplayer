@@ -34,10 +34,21 @@ export function build() {
   n.side = mk(body, "sidebar", { type: "box", props: { direction: "column", width: 208, height: "100%", shrink: 0, padding_l: 12, padding_r: 12, padding_t: 12, gap: 2 } });
   mk(n.side, "nav-title", label({ width: "100%", height: 28, padding_l: 12 }, "音乐库"));
   n.nav = {};
-  n.nav.all = mk(n.side, "nav-item", { type: "button", props: { width: "100%", height: 38 }, text: "全部歌曲" });
-  dg.dg_node_set_icon(n.nav.all, ICON["music-note"]);
-  n.nav.settings = mk(n.side, "nav-item", { type: "button", props: { width: "100%", height: 38 }, text: "设置" });
-  dg.dg_node_set_icon(n.nav.settings, ICON.settings);
+  const navBtn = (key, text, icon) => {
+    n.nav[key] = mk(n.side, "nav-item", { type: "button", props: { width: "100%", height: 38, shrink: 0 }, text });
+    dg.dg_node_set_icon(n.nav[key], ICON[icon]);
+  };
+  navBtn("all", "全部歌曲", "music-note");
+  navBtn("artists", "歌手", "person");
+  navBtn("albums", "专辑", "album");
+  navBtn("queue", "播放队列", "queue-next");
+  const plHead = mk(n.side, "", { type: "box", props: { direction: "row", align: "center", width: "100%", height: 36, shrink: 0, margin_t: 8 } });
+  mk(plHead, "nav-title", label({ grow: 1, height: 28, padding_l: 12 }, "歌单"));
+  n.plAdd = mk(plHead, "ghost", { type: "button", props: { width: 30, height: 28 } });
+  dg.dg_node_set_icon(n.plAdd, ICON.add);
+  dg.dg_node_set_tooltip(n.plAdd, "新建歌单");
+  n.plList = mk(n.side, "pl-list", { type: "list", props: { width: "100%", grow: 1, shrink: 1, min_height: 0 } });
+  navBtn("settings", "设置", "settings");
   // main
   n.main = mk(body, "main", { type: "box", props: { direction: "column", grow: 1, shrink: 1, height: "100%", min_width: 0 } });
   const head = mk(n.main, "page-head", { type: "box", props: { direction: "row", align: "center", width: "100%", height: 72, padding_l: 24, padding_r: 24, gap: 12, shrink: 0 } });
@@ -45,8 +56,10 @@ export function build() {
   n.title = mk(titles, "page-title", label({ width: "100%", height: 30 }, "全部歌曲"));
   n.sub = mk(titles, "page-sub", label({ width: "100%", height: 18 }, ""));
   n.search = mk(head, "search", { type: "text_field", props: { width: 240, height: 34, placeholder: "搜索歌曲、歌手、专辑", padding_l: 10, padding_r: 10 } });
+  n.act = [0, 1, 2].map(() => mk(head, "btn", { type: "button", props: { width: 96, height: 34, visible: false }, text: "" }));
   n.addFolder = mk(head, "btn", { type: "button", props: { width: 120, height: 34 }, text: "添加文件夹" });
   n.page = mk(n.main, "", { type: "box", props: { direction: "column", width: "100%", grow: 1, shrink: 1, padding_l: 24, padding_r: 24, min_height: 0 } });
+  n.content = mk(n.page, "", { type: "box", props: { direction: "row", width: "100%", grow: 1, shrink: 1, min_height: 0, gap: 12 } });
 
   // player bar
   n.bar = mk(n.root, "playerbar", { type: "box", props: { direction: "row", align: "center", width: "100%", height: 84, shrink: 0, padding_l: 16, padding_r: 16, gap: 16 } });

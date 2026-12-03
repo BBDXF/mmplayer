@@ -1,5 +1,9 @@
-// Songs view: one ui.table over the (filtered + sorted) track list. Playing row = row class "playing" (look in style.js).
+// Songs view: ONE ui.table over a row source. Sources (modes): "lib" (all songs: search + sort), "group" (tracks of the
+// selected artist/album), "playlist" (user order, reorder/remove), "queue" (play queue: reorder/remove/jump).
+// Playing row = row class "playing" (look in style.js). Row buttons (add / up / down / remove) live in the last column.
 import * as ui from "drawgui";
+import { dg } from "drawgui";
+import { ICON } from "./ctx.js";
 import { fmt, cmp } from "./util.js";
 import { cfg, saveConfigSoon } from "./config.js";
 import * as L from "./library.js";
@@ -7,11 +11,31 @@ import * as P from "./player.js";
 import { state } from "./store.js";
 
 const KEY = [null, (t) => t.title, (t) => t.artist, (t) => t.album, null];
-const SORT_KEY = "all";
 
-export function create(app, parent, onInfo) {
+/** hooks: onInfo(count), addTo(tracks, anchorNode), source() -> {mode, tracks, playlist?}. */
+export function create(app, parent, { onInfo, addTo, source }) {
   let rows = [];
-  const sort = () => cfg.sort?.[SORT_KEY];
+  let src = { mode: "lib", tracks: [] };
+  const sortKey = () => (src.mode === "lib" ? "all" : src.mode === "group" ? "group" : null);
+  const sortOf = () => (sortKey() ? cfg.sort?.[sortKey()] : null);
+  const isCur = (r) => (src.mode === "queue" ? r === P.pl.cur : rows[r] && rows[r].path === (P.current()?.path ?? "\0"));
+  const act = (name, row, node) => {
+    if (row < 0 || row >= rows.length) return;
+    if (name === "add") return addTo([rows[row]], node);
+    const d = name === "up" ? -1 : 1;
+    if (name === "rm") {
+      if (src.mode === "queue") P.removeAt(row);
+      else if (src.mode === "playlist") L.removeFromPlaylist(src.playlist, row);
+      else return;
+      table.remove(row, 1);
+    } else {
+      const j = src.mode === "queue" ? P.move(row, d) : src.mode === "playlist" ? L.movePlaylistTrack(src.playlist, row, d) : row;
+      if (j === row) return;
+      table.move(row, 1, j);
+      table.select(j);
+    }
+    refresh();
+  };
   const table = ui.table(app, parent, {
     count: 0, rowHeight: 40, headerHeight: 34, grow: 1,
     columns: [
@@ -19,21 +43,45 @@ export function create(app, parent, onInfo) {
       { title: "标题", width: 260, min: 100, flex: 3, sortable: true, text: (r) => rows[r]?.title ?? "" },
       { title: "歌手", width: 160, min: 80, flex: 2, sortable: true, text: (r) => rows[r]?.artist ?? "" },
       { title: "专辑", width: 160, min: 80, flex: 2, sortable: true, text: (r) => rows[r]?.album ?? "" },
-      { title: "时长", width: 80, min: 56, resizable: false, sortable: true, align: "right", text: (r) => (rows[r]?.dur ? fmt(rows[r].dur) : "") },
+      { title: "时长", width: 70, min: 56, resizable: false, sortable: true, align: "right", text: (r) => (rows[r]?.dur ? fmt(rows[r].dur) : "") },
+      {
+        title: "", width: 124, min: 124, resizable: false,
+        build(box) {
+          const mkb = (name, icon, tip, cls = "ghost") => {
+            const b = ui.append(app, box, { type: "button", props: { width: 32, height: 30 } });
+            dg.dg_node_set_class(b, cls);
+            dg.dg_node_set_icon(b, ICON[icon] ?? 0);
+            dg.dg_node_set_tooltip(b, tip);
+            ui.on(b, "click", (e) => act(name, e.item, b));
+            return b;
+          };
+          return { add: mkb("add", "playlist-add", "添加到歌单"), up: mkb("up", "chevron-up", "上移"), down: mkb("down", "chevron-down", "下移"), rm: mkb("rm", "close", "移除") };
+        },
+        bind(st) {
+          const q = src.mode === "queue" || src.mode === "playlist";
+          ui.setProp(st.add, "visible", !q);
+          for (const k of ["up", "down", "rm"]) ui.setProp(st[k], "visible", q);
+        },
+      },
     ],
-    rowClass: (r) => (rows[r] && rows[r].path === (P.current()?.path ?? "\0") ? "playing" : ""),
+    rowClass: (r) => (isCur(r) ? "playing" : ""),
     onSort(col, asc) {
-      cfg.sort = { ...(cfg.sort ?? {}), [SORT_KEY]: { c: col, asc } };
+      const k = sortKey();
+      if (!k) return table.setSort(-1, true);
+      cfg.sort = { ...(cfg.sort ?? {}), [k]: { c: col, asc } };
       saveConfigSoon();
       refresh();
     },
     onSelect(row, activated) {
-      if (activated && rows[row]) P.playList(rows, row);
+      if (!activated || !rows[row]) return;
+      if (src.mode === "queue") P.jumpTo(row);
+      else P.playList(rows, row);
     },
   });
   function refresh() {
-    let r = L.filterTracks(L.lib.tracks, state.search);
-    const s = sort();
+    src = source();
+    let r = src.mode === "lib" ? L.filterTracks(src.tracks, state.search) : src.tracks;
+    const s = sortOf();
     if (s && s.c > 0) {
       const dir = s.asc ? 1 : -1;
       r = r.slice();
@@ -46,5 +94,5 @@ export function create(app, parent, onInfo) {
     table.setSort(s && s.c > 0 ? s.c : -1, !s || s.asc);
     if (onInfo) onInfo(rows.length);
   }
-  return { table, refresh, rebind: () => table.rebind(), rows: () => rows, indexOf: (path) => rows.findIndex((t) => t.path === path) };
+  return { table, refresh, rebind: () => table.rebind(), rows: () => rows, mode: () => src.mode, indexOf: (path) => rows.findIndex((t) => t.path === path), act };
 }

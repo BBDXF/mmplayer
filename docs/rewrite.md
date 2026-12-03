@@ -47,7 +47,8 @@ native (mpv/http/sys/tags/media)           unchanged
 | `songs.js` | track table view (all/group/playlist/queue source) | new |
 | `playerbar.js` | cover + title, transport, seek, time, volume, mode | new |
 | `settings.js` `shortcuts.js` | settings page (folders/rescan/theme), app shortcuts | step 2 (done) |
-| `groups.js` `now.js` `lyricview.js` | later views | todo |
+| `groups.js` `playlists.js` | artist/album group list; playlist sidebar + name dialog + add menu | step 3 (done) |
+| `now.js` `lyricview.js` | later views | todo |
 | `media.js` | MPRIS-SMTC glue | port (todo) |
 | `selftest.js` `bench.js` | verify + bench | rewritten |
 | `main.js` | wiring only | rewritten |
@@ -57,9 +58,9 @@ native (mpv/http/sys/tags/media)           unchanged
 - [x] Library: folder scan (UI: settings page + header add-folder, progress in subtitle/settings) (incremental, time-sliced), tag cache, GBK fix, filename fallback, cover (embedded + folder)
 - [x] Settings: add (native dialog) / remove folders, rescan, scan progress, dark/light toggle (`settings.js`; built-in fallback folder browser still todo)
 - [x] All-songs table: sort (3 columns+), resize, playing row, double-click/Enter plays, state restore of sort
-- [ ] Artists / Albums / Folders groups → group song list
-- [ ] Playlists: create/rename/delete, add/remove tracks, save queue as playlist, sidebar list
-- [ ] Queue view: move up/down/remove/clear, current mark
+- [x] Artists / Albums groups → group song list (`groups.js`; folders group view still todo)
+- [x] Playlists: create/rename/delete, add (row button → menu)/remove/reorder tracks, save queue as playlist, sidebar lazy list (`playlists.js`)
+- [x] Queue view: move up/down (lazy `move`)/remove/clear/jump, current mark
 - [x] Player core: play/pause/prev/next, seek, volume, mute (UI: transport/seek/volume done; mute key todo)
 - [ ] Play modes: seq/loop/one/shuffle (core kept; mode button + shuffle-all todo)
 - [x] Search (title/artist/album live filter, Ctrl+F focuses; selftest types via real text input)
@@ -77,7 +78,7 @@ native (mpv/http/sys/tags/media)           unchanged
 1. **Shell + songs table + playerbar** (this step; done) — deps bump, store, style, titlebar, sidebar, table, bar, selftest, bench.
 2. **Library plumbing + settings + search**: scan progress in sidebar/header, settings page (folders add/remove/rescan,
    theme), search box, native folder dialog + built-in fallback browser (as a `ui.table`-less list), drag-drop.
-3. **Groups + playlists + queue views**: artists/albums/folders as lazy list of group rows → songs view; playlist CRUD with
+3. **Groups + playlists + queue views** (done): artists/albums/folders as lazy list of group rows → songs view; playlist CRUD with
    context actions; queue view with reorder; row actions via row buttons in cells (`build/bind`).
 4. **Covers**: cover cache keyed by album, `dg_node_set_image`-based thumbnails in table cell (visible range via
    `t.range()`), cover in bar; now-playing page.
@@ -94,3 +95,8 @@ native (mpv/http/sys/tags/media)           unchanged
 * CI (`ci.yml`) only runs on `main` pushes and PRs, so the `rewrite` branch is verified locally until a PR is opened.
 * Debug key chords: `dg_debug_post_key` needs `Mod+Up` (not `Ctrl+Up`); text goes through `dg_debug_post_text_input` after focusing the field.
 * Fixed in player: `pl.paused` went stale after a queue ended (mpv pause property unchanged → no observer event).
+* `dg_dialog_open_ex`/`dg_menu_open` JS bindings derive `count` from the array: do not pass it (shifts the args). Dialog result:
+  button index in `e.x` (`y` = 1 when answered); menu: `e.item`. A dialog `content` must be a live text_field made by `ui.append`.
+  Test text input: click the field first, then `dg_debug_post_text_input`, sleep ~100 ms before Enter.
+* Bench check (step 3): the step 1/2 numbers (1.33 / 0.092 ms) were not trustworthy; bench now asserts rows rebound
+  (range moves + provider calls). Real 20k scroll: ~2.2 ms/frame incl. `sleep(0)` timer turn (idle 0.11 ms) on the dummy driver.

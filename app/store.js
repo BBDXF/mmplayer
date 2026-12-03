@@ -2,10 +2,11 @@
 import { cfg } from "./config.js";
 
 export const state = {
-  view: { kind: cfg.view?.kind === "settings" ? "settings" : "all", arg: null }, // kind: all | settings | (later: artists, albums, playlist, queue, now)
+  view: { kind: ["settings", "artists", "albums", "queue"].includes(cfg.view?.kind) ? cfg.view.kind : "all", arg: null }, // kind: all | artists | albums (arg=group key) | playlist (arg=id) | queue | settings | (later: now)
   search: "",
   dark: cfg.dark === true,
   lib: 0, // library version
+  data: 0, // bumps when the queue / playlists change
   rev: 0, // bumps when the playing track / library changes: songs rebinds rows
 };
 const subs = new Set();

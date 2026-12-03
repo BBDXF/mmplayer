@@ -21,7 +21,18 @@ export async function bench({ view, n, P }, count) {
   const list = view.table.list;
   const frames = async (k, step) => { const s = Date.now(); for (let i = 0; i < k; i++) { step(i); await ui.sleep(0); } return (Date.now() - s) / k; };
   const idle = await frames(300, () => {});
-  const scroll = await frames(600, (i) => dg.dg_node_scroll_to(list, 0, i * 53 + 1, 0));
+  const st0 = view.table.stats();
+  const r0 = view.table.range();
+  let moved = 0, lastFirst = r0.first;
+  const scroll = await frames(600, (i) => {
+    dg.dg_node_scroll_to(list, 0, i * 53 + 1, 0);
+    const f = view.table.range().first;
+    if (f !== lastFirst) (moved++, (lastFirst = f));
+  });
+  const st1 = view.table.stats();
+  const calls = Number(st1.out_provider_calls) - Number(st0.out_provider_calls);
+  console.log(`BENCH scroll check: first row ${r0.first} -> ${lastFirst}, range changed on ${moved}/600 frames, provider calls ${calls}, offset ${view.table.scrollOffset()}`);
+  if (moved < 300 || calls < 600) { console.log("BENCH FAIL: scroll did not rebind rows"); ui.quit(1); return; }
   const out = [];
   for (const c of [1, 2, 3, 4]) {
     const s = Date.now();
