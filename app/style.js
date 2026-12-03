@@ -1,0 +1,52 @@
+// THE app stylesheet (STYLE_LAYER.APP). Colours/radii/spacing come from theme tokens only, so light/dark is a variant switch.
+// Structure sizes (px) are set where the node is built; everything visual is here.
+import * as ui from "drawgui";
+import { app } from "./ctx.js";
+
+export const CSS = `
+.app-root { background-color: var(--color-surface-alt); color: var(--color-on-surface); }
+.sidebar { background-color: var(--color-surface-alt); border-color: var(--color-border); border-width: 0 1px 0 0; }
+.nav-title { color: var(--color-on-surface-muted); font-size: 12px; }
+.nav-item { background-color: transparent; color: var(--color-on-surface); border-width: 0; border-radius: var(--radius-md); justify-content: flex-start; padding: 0 12px; gap: 10px; }
+.nav-item:hover { background-color: var(--color-hover); }
+.nav-item:active { background-color: var(--color-pressed); }
+.nav-item.active { background-color: var(--color-selected); font-weight: 600; }
+
+.main { background-color: var(--color-surface); }
+.page-head { background-color: var(--color-surface); }
+.page-title { font-size: 22px; font-weight: 600; color: var(--color-on-surface); }
+.page-sub { font-size: 13px; color: var(--color-on-surface-muted); }
+.search { background-color: var(--color-control); border-color: var(--color-border-strong); border-width: 1px; border-radius: var(--radius-md); }
+.btn { background-color: var(--color-control); color: var(--color-on-surface); border-color: var(--color-border-strong); border-width: 1px; border-radius: var(--radius-md); }
+.btn:hover { background-color: var(--color-hover); }
+.btn:active { background-color: var(--color-pressed); }
+.ghost { background-color: transparent; color: var(--color-on-surface); border-width: 0; border-radius: var(--radius-md); }
+.ghost:hover { background-color: var(--color-hover); }
+.ghost:active { background-color: var(--color-pressed); }
+.ghost.on { color: var(--color-primary); }
+.accent { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: 20px; }
+.accent:hover { background-color: var(--color-primary-hover); }
+.accent:active { background-color: var(--color-primary-pressed); }
+
+.dg-th-row { background-color: var(--color-surface); border-color: var(--color-border); border-width: 0 0 1px 0; }
+.dg-th-div { background-color: transparent; }
+.dg-th-div:hover, .dg-th-div:active { background-color: var(--color-primary); }
+.dg-th { color: var(--color-on-surface-muted); font-size: 12px; font-weight: 600; }
+.row { color: var(--color-on-surface); font-size: 14px; }
+.row:hover { background-color: var(--color-hover); }
+.row:selected { background-color: var(--color-selected); }
+.row.playing { color: var(--color-primary); font-weight: 600; }
+.row.playing Label { color: var(--color-primary); }
+
+.playerbar { background-color: var(--color-surface); border-color: var(--color-border); border-width: 1px 0 0 0; }
+.cover { background-color: var(--color-surface-alt); border-radius: 6px; }
+.cover-note { color: var(--color-on-surface-muted); font-size: 22px; }
+.track-title { font-size: 14px; font-weight: 600; color: var(--color-on-surface); }
+.track-sub { font-size: 12px; color: var(--color-on-surface-muted); }
+.time { font-size: 12px; color: var(--color-on-surface-muted); }
+`;
+
+export function load() {
+  const r = ui.loadStyle(app, CSS, ui.STYLE_LAYER.APP);
+  if (r < 0) console.log("warning: app stylesheet: status " + r);
+}

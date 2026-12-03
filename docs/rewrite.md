@@ -1,0 +1,93 @@
+# mmplayer UI rewrite (branch `rewrite`)
+
+Full rewrite of the UI layer on drawgui **v0.3.0-preview.11 (ABI 0.14)**. The old UI (`views.js`, `layout.js`,
+`lyricview.js`, `covers.js`, `shortcuts.js`, old `selftest.js`) is *not* a reference for structure; only the feature list is.
+Native modules (`src/mod_*.cpp`) and the non-UI JS logic (`util`, `config`, `library`, `player`, `lyrics`) are kept.
+Merge to `main` when the checklist below is complete.
+
+## 1. Architecture
+
+```
+native (mpv/http/sys/tags/media)           unchanged
+ └─ logic modules (no drawgui imports)     util, config, library, player, lyrics     (kept)
+     └─ store.js    one UI state object + subscribe(); the ONLY thing views read
+         └─ views   each = composition of drawgui primitives, bound to the store
+              shell.js (titlebar + sidebar + main + playerbar), nav.js, songs.js, playerbar.js, ...
+         └─ style.js   ONE app stylesheet, loaded at STYLE_LAYER.APP, colours via theme tokens only
+```
+
+* **Primitives, not controls.** Views are `box / label / image / list(lazy)` + classes; behaviour comes from the
+  node kind (button/slider/table). No per-view colour calls: `setProp(..., "background_color")` is banned except for
+  per-row dynamic data. Look lives in `style.js` (`.nav-item:selected`, `.row.playing`, `.pbar`…).
+* **Theme.** drawgui `fluent2` pack, variants `light` (default) and `dark` via `dg_theme_set_variant`. The app sheet
+  only uses `var(--color-*)`/`var(--radius-*)`/`var(--space-*)` tokens, so a theme switch needs no repaint code.
+  Persisted in `cfg.dark`.
+* **State store** (`store.js`): `{view, search, sort{col,asc}, rows, playingKey, theme}`; `set(patch)` notifies
+  subscribers on a microtask, so many changes → one refresh. Player/library events are translated to store changes in
+  `main.js`; views never talk to each other.
+* **Lists.** Every track list is `ui.table` (lazy, auto-size to parent via `grow`, sort/resize built in);
+  groups/playlists/queue reuse the same `songs` view with a different row source (no copies of table code).
+  Playing row = `rowClass(row) → "playing"`; playing changes call `rebind()` only.
+* **Titlebar.** drawgui borderless window + `dg_titlebar_create` (window border + caption buttons by drawgui);
+  theme toggle lives in its slot.
+* **Selftest.** `selftest.js` drives the real shell through `store`/`dg_debug_*` input and asserts (nav, table
+  sort/resize/dblclick/Enter play, playerbar controls, volume, theme switch). `MMPLAYER_VERIFY=1` + ctest `app_smoke`.
+  `MMPLAYER_BENCH=<n>` fake library scroll bench.
+
+## 2. Module layout (`app/`)
+
+| file | role | status |
+|---|---|---|
+| `util.js config.js library.js player.js lyrics.js` | logic (see above) | kept |
+| `ctx.js` | app, window, fonts, theme load/variant, icons | rewritten |
+| `store.js` | UI state + subscribe | new |
+| `style.js` | the app stylesheet | new |
+| `shell.js` | window root: titlebar, sidebar, main slot, playerbar | new |
+| `nav.js` | sidebar nav (library / playlists / settings) | new |
+| `songs.js` | track table view (all/group/playlist/queue source) | new |
+| `playerbar.js` | cover + title, transport, seek, time, volume, mode | new |
+| `groups.js` `settings.js` `now.js` `lyricview.js` | later views | todo |
+| `shortcuts.js` `media.js` | app shortcuts / MPRIS-SMTC glue | port (todo) |
+| `selftest.js` `bench.js` | verify + bench | rewritten |
+| `main.js` | wiring only | rewritten |
+
+## 3. Feature parity checklist (from the old app)
+
+- [x] Library: folder scan (logic kept; no UI yet beyond table+add-folder) (incremental, time-sliced), tag cache, GBK fix, filename fallback, cover (embedded + folder)
+- [ ] Settings: add/remove folders (native dialog + fallback browser), rescan, scan progress, dark/light toggle
+- [x] All-songs table: sort (3 columns+), resize, playing row, double-click/Enter plays, state restore of sort
+- [ ] Artists / Albums / Folders groups → group song list
+- [ ] Playlists: create/rename/delete, add/remove tracks, save queue as playlist, sidebar list
+- [ ] Queue view: move up/down/remove/clear, current mark
+- [x] Player core: play/pause/prev/next, seek, volume, mute (UI: transport/seek/volume done; mute key todo)
+- [ ] Play modes: seq/loop/one/shuffle (core kept; mode button + shuffle-all todo)
+- [ ] Search (title/artist/album filter, Ctrl+F)
+- [ ] State restore: window size/max, view, sort, queue, current track + position, volume/mode (window/sort/queue core ok)
+- [ ] Cover thumbnails in table + bar + now-playing
+- [ ] Now-playing page, synced lyrics (lrc/embedded/GBK), click-to-seek, bar lyric line
+- [ ] Shortcuts: Space, Ctrl+←/→, ←/→ seek, Ctrl+↑/↓ vol, M, L, Ctrl+F
+- [ ] MPRIS (Linux) / SMTC (Windows) metadata + commands
+- [ ] Drag & drop folders/files
+- [x] Titlebar w/ window border, min/max/close, theme button
+- [x] Selftest (shell) / [ ] selftest (all features) / [x] bench (20k)
+
+## 4. Task list (each ≈ 1–2 h)
+
+1. **Shell + songs table + playerbar** (this step; done) — deps bump, store, style, titlebar, sidebar, table, bar, selftest, bench.
+2. **Library plumbing + settings + search**: scan progress in sidebar/header, settings page (folders add/remove/rescan,
+   theme), search box, native folder dialog + built-in fallback browser (as a `ui.table`-less list), drag-drop.
+3. **Groups + playlists + queue views**: artists/albums/folders as lazy list of group rows → songs view; playlist CRUD with
+   context actions; queue view with reorder; row actions via row buttons in cells (`build/bind`).
+4. **Covers**: cover cache keyed by album, `dg_node_set_image`-based thumbnails in table cell (visible range via
+   `t.range()`), cover in bar; now-playing page.
+5. **Lyrics + now-playing**: port `lyrics.js` into a lazy list view with scrollToRow centering; bar lyric line.
+6. **Shortcuts + MPRIS/SMTC** port (`dg_app_add_shortcut`, `media.js` cover source from covers module), modes UI.
+7. **State restore polish + selftest completion + CI/packaging** (window max/size, view, scroll/selection restore;
+   selftest covers every checklist item; merge to `main`, README/plan.md update).
+
+## 5. Notes / friction found
+
+* `ui.table` has no per-column auto-fit-to-content; flex columns (`flex`) + fixed widths are used ("auto-size" = table
+  fills its parent and flex columns re-fill on `RESIZED`).
+* No `dg_app_set_tokens`: app-specific colours are limited to existing theme tokens (+ `dg_theme_override` if needed).
+* CI (`ci.yml`) only runs on `main` pushes and PRs, so the `rewrite` branch is verified locally until a PR is opened.

@@ -8,7 +8,7 @@ import { join } from "./util.js";
 import * as P from "./player.js";
 import { pl } from "./player.js";
 import * as L from "./library.js";
-import { coverBytes } from "./views.js";
+import { coverBytes } from "./covers.js";
 
 export const M = { backend: "", art: "", serial: 0, lastPos: 0, lastAt: 0, log: [] };
 
