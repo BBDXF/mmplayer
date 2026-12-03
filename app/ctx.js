@@ -38,6 +38,6 @@ for (const [k, argb] of [["brandLight", 0xff0f6cbd], ["brandDark", 0xff479ef5]])
 dg.dg_app_set_image_cache_limit(app, 96n * 1024n * 1024n);
 
 export const window = ui.createWindow(app, {
-  title: "mmplayer", width: cfg.win.w, height: cfg.win.h, minWidth: 880, minHeight: 540,
+  title: "mmplayer", width: 1120, height: 720, minWidth: 880, minHeight: 540,
   background: cfg.dark === true ? 0xff202020 : 0xfff3f3f3, borderless: !SYSTEM_FRAME,
 });

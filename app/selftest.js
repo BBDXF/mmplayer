@@ -132,10 +132,10 @@ export async function verify(A) {
   const titles = () => view.rows().map((t) => t.title).join("|");
   await click(colX(1), hdr.y + hdr.h / 2);
   const asc = [...view.rows()].map((t) => t.title.toLowerCase());
-  if (asc.join() !== [...asc].sort().join() || cfg.sort.all?.c !== 1) fail("header click did not sort ascending: " + titles());
+  if (asc.join() !== [...asc].sort().join() || view.sorts.all?.c !== 1) fail("header click did not sort ascending: " + titles());
   await click(colX(1), hdr.y + hdr.h / 2);
   const desc = view.rows().map((t) => t.title.toLowerCase());
-  if (desc.join() !== [...asc].reverse().join() || cfg.sort.all.asc !== false) fail("second header click did not sort descending: " + titles());
+  if (desc.join() !== [...asc].reverse().join() || view.sorts.all.asc !== false) fail("second header click did not sort descending: " + titles());
   // resize: drag the divider at the right edge of the title column
   {
     const x0 = Math.round(hdr.x + w[0] + w[1] - 3), y = Math.round(hdr.y + hdr.h / 2);
@@ -148,7 +148,7 @@ export async function verify(A) {
     await sleep(120);
     if (!(T.widths()[1] < w[1] - 20)) fail(`column resize by drag failed: ${w[1]} -> ${T.widths()[1]}`);
   }
-  cfg.sort = { all: { c: 0, asc: true } };
+  view.sorts.all = { c: 0, asc: true };
   view.refresh();
 
   // --- play: double-click a row, Enter on the keyboard selection ---------------------------------------------------------
@@ -458,18 +458,14 @@ export async function verify(A) {
   P.restore();
   if (pl.queue.length !== 4 || pl.loaded) fail("restore must give the queue, paused");
   if (!/"folders"/.test(sys.readFile(configDir() + "/config.json") ?? "")) fail("config not saved");
-  store.set({ view: { kind: "queue", arg: null } });
-  await sleep(100);
-  cfg.win.x = 40; cfg.win.y = 30; cfg.cols = { 1: 301 };
   P.setVolume(0.63);
   P.flush();
   {
     const c = JSON.parse(sys.readFile(configDir() + "/config.json"));
-    if (c.view.kind !== "queue" || c.win.x !== 40 || c.cols["1"] !== 301 || c.volume !== 63) fail("state not persisted: " + JSON.stringify([c.view, c.win, c.cols, c.volume]));
+    if (c.volume !== 63) fail("volume not persisted: " + c.volume);
+    for (const k of ["view", "win", "sort", "cols", "scroll"]) if (k in c) fail("config must not persist " + k);
   }
-  store.set({ view: { kind: "all", arg: null } });
-  await sleep(100);
-  cfg.cols = {}; delete cfg.win.x; delete cfg.win.y; cfg.volume = 100; P.setVolume(1);
+  cfg.volume = 100; P.setVolume(1);
   P.flush();
   handleDrop([root + "/sub/c_tone.wav", root + "/a_tone.wav"]);
   if (pl.queue.length !== 2) fail("drop of files gave " + pl.queue.length);

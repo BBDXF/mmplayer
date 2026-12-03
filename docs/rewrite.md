@@ -66,7 +66,7 @@ native (mpv/http/sys/tags/media)           unchanged
 - [x] Player core: play/pause/prev/next, seek, volume, mute (UI: transport/seek/volume done; mute key todo)
 - [x] Play modes: seq/loop/one/shuffle (mode button highlighted when ≠ seq + tooltip, Ctrl+M cycles, 随机播放 header button on all/groups; selftest covers queue behaviour)
 - [x] Search (title/artist/album live filter, Ctrl+F focuses; selftest types via real text input)
-- [x] State restore: window size/max/position, view (+group/playlist arg), sort, column widths, queue, current track + position (paused), volume/mode/theme, table scroll (selftest checks persistence; selected group list scroll not restored)
+- [x] State restore (minimal by decision): current track + position (paused), queue, playlists, volume/mute, play mode, theme, library folders. NOT restored/saved: page/view, scroll, column widths, sort, window size/position (opens at default size). Selftest checks volume persisted and that no layout keys are written
 - [x] Cover thumbnails in table + group list + bar + now-playing (`covers.js` cache, `coverview.js` binder, `now.js`)
 - [x] Now-playing page, synced lyrics (lrc/embedded/GBK), plain fallback, no-lyrics state, click-to-seek, `L` toggle / [x] bar lyric line (`playerbar.js`, third line under artist)
 - [x] Shortcuts (`shortcuts.js`): Space, Ctrl+←/→, ←/→ seek, Ctrl+↑/↓ vol, M, Ctrl+F + L (lyrics) + Ctrl+M (mode) — bare keys yield to the search field
@@ -133,6 +133,6 @@ native (mpv/http/sys/tags/media)           unchanged
 ## 9. Step 7 notes (restore / polish)
 
 * SIGTERM/SIGINT: `src/main.cpp` handler → `dg_wake` → pump hook calls `globalThis.__mmOnSignal` (JS saves state, `ui.quit`); a third signal `_Exit`s. Verified with `kill -TERM` on a running instance.
-* Window position restored via `dg_window_set_position` (ignored on Wayland). Column widths: `cfg.cols` (only resized widths).
+* Layout state (view, scroll, columns, sort, window geometry) is deliberately not persisted; old config keys are dropped on load. Sort lives in memory (`view.sorts`).
 * Table flex columns only *grow* from their base width, never shrink: base widths = min widths now, otherwise the group-mode table (narrower) got a horizontal scrollbar.
 * Visual check: `MMPLAYER_SHOT=<dir> MMPLAYER_SHOT_MULTI=1` writes one png per page (all, artists, albums, playlist, queue, now, settings, dark).

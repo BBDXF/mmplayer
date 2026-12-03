@@ -28,14 +28,13 @@ export function writeJson(path, obj, pretty = false) {
 
 const DEFAULTS = {
   dark: false, folders: [], volume: 100, muted: false, mode: "seq",
-  win: { w: 1120, h: 720, max: false }, view: { kind: "all", arg: "" },
-  sort: {}, current: -1, pos: 0, lastFolder: "",
+  current: -1, pos: 0, lastFolder: "",
 };
 export const cfg = { ...DEFAULTS, ...readJson(configDir() + "/config.json", {}) };
-cfg.win = { ...DEFAULTS.win, ...(cfg.win ?? {}) };
 if (!Array.isArray(cfg.folders)) cfg.folders = [];
 if (cfg.lastFolder && !cfg.folders.length) cfg.folders = [cfg.lastFolder]; // migrate the old single folder
 delete cfg.lastFolder;
+for (const k of ["win", "view", "sort", "cols", "scroll"]) delete cfg[k]; // UI layout is no longer persisted (older config files)
 
 export const saveConfig = () => writeJson(configDir() + "/config.json", cfg, true);
 export const saveConfigSoon = debounce(saveConfig, 800);

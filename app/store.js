@@ -2,7 +2,7 @@
 import { cfg } from "./config.js";
 
 export const state = {
-  view: { kind: ["settings", "artists", "albums", "folders", "queue", "now", "playlist"].includes(cfg.view?.kind) ? cfg.view.kind : "all", arg: cfg.view?.arg || null }, // kind: all | artists | albums (arg=group key) | playlist (arg=id) | queue | settings | (later: now)
+  view: { kind: "all", arg: null }, // kind: all | artists | albums (arg=group key) | playlist (arg=id) | queue | settings | (later: now)
   search: "",
   dark: cfg.dark === true,
   lib: 0, // library version

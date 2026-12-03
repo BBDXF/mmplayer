@@ -39,7 +39,7 @@ export async function bench({ view, n, P }, count) {
   const out = [];
   for (const c of [1, 2, 3, 4]) {
     const s = Date.now();
-    cfg.sort = { all: { c, asc: true } };
+    view.sorts.all = { c, asc: true };
     view.refresh();
     out.push(Date.now() - s);
   }

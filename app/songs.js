@@ -5,7 +5,6 @@ import * as ui from "drawgui";
 import { dg } from "drawgui";
 import { ICON } from "./ctx.js";
 import { fmt, cmp } from "./util.js";
-import { cfg, saveConfigSoon } from "./config.js";
 import * as L from "./library.js";
 import * as P from "./player.js";
 import { state } from "./store.js";
@@ -18,7 +17,8 @@ export function create(app, parent, { onInfo, addTo, source }) {
   let rows = [];
   let src = { mode: "lib", tracks: [] };
   const sortKey = () => (src.mode === "lib" ? "all" : src.mode === "group" ? "group" : null);
-  const sortOf = () => (sortKey() ? cfg.sort?.[sortKey()] : null);
+  const sorts = {}; // per source kind, in memory only
+  const sortOf = () => (sortKey() ? sorts[sortKey()] : null);
   const isCur = (r) => (src.mode === "queue" ? r === P.pl.cur : rows[r] && rows[r].path === (P.current()?.path ?? "\0"));
   const act = (name, row, node) => {
     if (row < 0 || row >= rows.length) return;
@@ -79,15 +79,10 @@ export function create(app, parent, { onInfo, addTo, source }) {
       },
     ],
     rowClass: (r) => (isCur(r) ? "playing" : ""),
-    onResize(col, w) {
-      cfg.cols = { ...(cfg.cols ?? {}), [col]: w };
-      saveConfigSoon();
-    },
     onSort(col, asc) {
       const k = sortKey();
       if (!k) return table.setSort(-1, true);
-      cfg.sort = { ...(cfg.sort ?? {}), [k]: { c: col, asc } };
-      saveConfigSoon();
+      sorts[k] = { c: col, asc };
       refresh();
     },
     onSelect(row, activated) {
@@ -96,7 +91,6 @@ export function create(app, parent, { onInfo, addTo, source }) {
       else P.playList(rows, row);
     },
   });
-  for (const [c, w] of Object.entries(cfg.cols ?? {})) if (Number.isFinite(w)) table.setColumnWidth(Number(c), w);
   function refresh() {
     src = source();
     let r = src.mode === "lib" ? L.filterTracks(src.tracks, state.search) : src.tracks;
@@ -113,5 +107,5 @@ export function create(app, parent, { onInfo, addTo, source }) {
     table.setSort(s && s.c > 0 ? s.c : -1, !s || s.asc);
     if (onInfo) onInfo(rows.length);
   }
-  return { table, refresh, rebind: () => table.rebind(), rows: () => rows, mode: () => src.mode, indexOf: (path) => rows.findIndex((t) => t.path === path), act };
+  return { table, refresh, sorts, rebind: () => table.rebind(), rows: () => rows, mode: () => src.mode, indexOf: (path) => rows.findIndex((t) => t.path === path), act };
 }
