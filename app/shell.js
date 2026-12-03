@@ -35,7 +35,7 @@ export function build() {
   mk(n.side, "nav-title", label({ width: "100%", height: 28, padding_l: 12 }, "音乐库"));
   n.nav = {};
   const navBtn = (key, text, icon) => {
-    n.nav[key] = mk(n.side, "nav-item", { type: "button", props: { width: "100%", height: 38, shrink: 0 }, text });
+    n.nav[key] = mk(n.side, "nav-item", { type: "button", props: { width: "100%", height: 38, shrink: 0, text_align: "left" }, text });
     dg.dg_node_set_icon(n.nav[key], ICON[icon]);
   };
   navBtn("all", "全部歌曲", "music-note");

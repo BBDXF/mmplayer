@@ -61,6 +61,14 @@ export const CSS = `
 .cover-note-big { color: var(--color-on-surface-muted); font-size: 96px; }
 .now-title { font-size: 26px; font-weight: 600; color: var(--color-on-surface); }
 .now-artist { font-size: 16px; color: var(--color-on-surface-muted); }
+.lyr-list { background-color: transparent; border-width: 0; }
+.lyr-empty { font-size: 18px; color: var(--color-on-surface-muted); }
+.lyr-row { background-color: transparent; }
+.lyr-row:hover { background-color: transparent; }
+.lyr-row:selected { background-color: transparent; }
+.lyr-text { font-size: 18px; color: var(--color-on-surface-muted); transition: color 0.25s, font-size 0.25s; }
+.lyr-tr { font-size: 13px; color: var(--color-on-surface-muted); }
+.lyr-row.cur .lyr-text { font-size: 24px; font-weight: 600; color: var(--color-primary); }
 .time { font-size: 12px; color: var(--color-on-surface-muted); }
 `;
 

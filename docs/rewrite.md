@@ -48,9 +48,9 @@ native (mpv/http/sys/tags/media)           unchanged
 | `playerbar.js` | cover + title, transport, seek, time, volume, mode | new |
 | `settings.js` `shortcuts.js` | settings page (folders/rescan/theme), app shortcuts | step 2 (done) |
 | `groups.js` `playlists.js` | artist/album group list; playlist sidebar + name dialog + add menu | step 3 (done) |
-| `now.js` | now-playing page (large cover + info) | step 4 (done) |
+| `now.js` | now-playing page (cover + info + lyrics list) | step 4/5 (done) |
 | `coverview.js` `covers.js` | async cover binder for recycled nodes / album-keyed bytes LRU | step 4 (done) |
-| `lyricview.js` | lyrics view | todo |
+| (lyrics view) | lives in `now.js` (lazy list beside the cover) | step 5 (done) |
 | `media.js` | MPRIS-SMTC glue | port (todo) |
 | `selftest.js` `bench.js` | verify + bench | rewritten |
 | `main.js` | wiring only | rewritten |
@@ -68,8 +68,8 @@ native (mpv/http/sys/tags/media)           unchanged
 - [x] Search (title/artist/album live filter, Ctrl+F focuses; selftest types via real text input)
 - [ ] State restore: window size/max, view, sort, queue, current track + position, volume/mode (window/sort/queue core ok)
 - [x] Cover thumbnails in table + group list + bar + now-playing (`covers.js` cache, `coverview.js` binder, `now.js`)
-- [ ] Now-playing page, synced lyrics (lrc/embedded/GBK), click-to-seek, bar lyric line
-- [x] Shortcuts (`shortcuts.js`): Space, Ctrl+←/→, ←/→ seek, Ctrl+↑/↓ vol, M, Ctrl+F (L/lyrics with step 5) — bare keys yield to the search field
+- [x] Now-playing page, synced lyrics (lrc/embedded/GBK), plain fallback, no-lyrics state, click-to-seek, `L` toggle / [ ] bar lyric line
+- [x] Shortcuts (`shortcuts.js`): Space, Ctrl+←/→, ←/→ seek, Ctrl+↑/↓ vol, M, Ctrl+F + L (lyrics) — bare keys yield to the search field
 - [ ] MPRIS (Linux) / SMTC (Windows) metadata + commands
 - [ ] Drag & drop folders/files
 - [x] Titlebar w/ window border, min/max/close, theme button
@@ -114,3 +114,11 @@ native (mpv/http/sys/tags/media)           unchanged
   scroll 3.2 ms/frame with covers vs 1.84 ms without (before covers 2.2); peak RSS 118 MB vs 91 MB (cover cache ≈25 MB).
 * Delete-playlist confirm dialog default button is 删除 (focus on the 2nd button via keys did not work in the selftest); Esc cancels.
 * Now-playing page has no lyrics yet (step 5). Artist/folder groups use the first track's art.
+
+## 7. Step 5 notes (lyrics)
+
+* Lyrics list lives in `now.js` (right of cover/info, `L` toggles it; `L` from another page opens now-playing with lyrics). Synced lines are a lazy list padded with 5 blank rows each side so the first/last line can be centred; current line = row class `cur` (`.lyr-row.cur .lyr-text`, `transition` in style.js); `pos` events → `lineAt` → `rebind()` + `scrollToRow(i, "center")`.
+* User wheel (`scroll` event) pauses auto-follow for 3 s; clicking a line seeks to it and resumes following. Plain lyrics: unhighlighted list; none: "暂无歌词".
+* **drawgui bug**: `dg_lazy_scroll_to_row` on a list that is not laid out yet (app starts on the now page) SIGSEGVs in `RenderTree::local_bounds`; scrolling is therefore deferred via a timer until the list has a height.
+* Sidebar nav buttons: `text_align: "left"` prop on the button. Bar lyric line still todo (step 6/7).
+* Selftest uses 20 ms-spaced LRC lines (fixtures are 1–2 s), pauses and seeks; `MMPLAYER_SHOT_NOW=1` makes `MMPLAYER_SHOT` capture the now page.

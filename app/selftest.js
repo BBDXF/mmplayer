@@ -15,7 +15,7 @@ const until = async (cond, ms) => {
   return false;
 };
 
-export async function shot({ L, P, pl, view }, path) {
+export async function shot({ L, P, pl, view, store, nowPage }, path) {
   await until(() => !L.lib.scanning && L.lib.tracks.length > 0, 8000);
   await sleep(300);
   if (L.lib.tracks.length) {
@@ -24,6 +24,11 @@ export async function shot({ L, P, pl, view }, path) {
     if (!pl.paused) P.togglePause();
     pl.pos = 83; pl.duration = 232;
     P.onPlayer; // eslint: pos shown by next event
+  }
+  if (ui.env("MMPLAYER_SHOT_NOW")) {
+    store.set({ view: { kind: "now", arg: null } });
+    await sleep(300);
+    pl.pos = 1.0; nowPage.on("pos");
   }
   await sleep(700);
   const png = dg.dg_debug_capture_png(window);
@@ -263,6 +268,45 @@ export async function verify(A) {
     {
       const CVS = await import("./coverview.js");
       if (!(await until(() => CVS.stats.loaded >= 3, 3000))) fail("now-playing cover not loaded");
+    }
+    // lyrics view: synced lazy list, centred current line, click-to-seek, L toggle, no-lyrics state
+    {
+      const np = A.nowPage;
+      const tp = P.current().path;
+      const lrc = tp.replace(/\.[^./]+$/, ".lrc");
+      sys.writeFile(lrc, Array.from({ length: 40 }, (_, i) => `[00:00.${String(i * 2).padStart(2, "0")}]line ${i}`).join("\n"));
+      clearLyricsCache();
+      np.refresh();
+      let ly = np.lyrics();
+      if (!ly.has || !ly.synced || ly.count !== 40 || !ly.shown) fail("lyrics not loaded " + JSON.stringify(ly));
+      if (!pl.paused) P.togglePause();
+      await sleep(100);
+      P.seekTo(0.21); // lines are 20 ms apart (fixtures are 1-2 s long)
+      if (!(await until(() => np.lyrics().cur >= 3, 3000))) fail("lyrics current line " + np.lyrics().cur);
+      await sleep(800);
+      const ci = np.lyrics().cur;
+      const rg = np.list.range();
+      if (!(rg.first <= ci + 5 && rg.last >= ci + 5)) fail("current lyric line not scrolled into view " + JSON.stringify(rg));
+      const vr = rect(np.listNode), mid = vr.y + vr.h / 2;
+      const cr = rect(dg.dg_lazy_row_root(np.listNode, ci + 5).value);
+      if (Math.abs(cr.y + cr.h / 2 - mid) > cr.h * 1.5) fail(`current lyric not centred ${cr.y + cr.h / 2} vs ${mid}`);
+      // click a visible line -> seek to its time
+      const target = np.list.range().last - 1;
+      await clickNode(dg.dg_lazy_row_root(np.listNode, target).value);
+      if (!(await until(() => Math.abs(pl.pos - (target - 5) * 0.02) < 0.15, 3000))) fail(`lyric click seek: pos ${pl.pos} want ${(target - 5) * 0.02}`);
+      await key("L");
+      if (np.lyrics().shown) fail("L did not hide lyrics");
+      await key("L");
+      if (!np.lyrics().shown) fail("L did not show lyrics");
+      sys.writeFile(lrc, "plain one\nplain two\n");
+      clearLyricsCache();
+      np.refresh();
+      ly = np.lyrics();
+      if (!ly.has || ly.synced || ly.count !== 2) fail("plain lyrics " + JSON.stringify(ly));
+      sys.remove(lrc);
+      clearLyricsCache();
+      np.refresh();
+      if (np.lyrics().has) fail("no-lyrics state");
     }
     await clickNode(n.nav.all);
     // playlists: create via sidebar button + dialog with typed name

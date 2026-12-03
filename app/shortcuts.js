@@ -8,12 +8,12 @@ import { pl } from "./player.js";
 const BASE = 32770;
 const KEYS = [
   ["Space", "toggle", true], ["Ctrl+Left", "prev"], ["Ctrl+Right", "next"], ["Left", "back5", true], ["Right", "fwd5", true],
-  ["Ctrl+Up", "volup"], ["Ctrl+Down", "voldown"], ["Ctrl+F", "search"], ["M", "mute", true],
+  ["Ctrl+Up", "volup"], ["Ctrl+Down", "voldown"], ["Ctrl+F", "search"], ["M", "mute", true], ["L", "lyrics", true],
 ];
 export const SHORTCUTS = KEYS.map((k) => k[0]);
 
 /** ctx: {searchNode, goAll()}. Returns run(name) so the selftest can invoke actions. */
-export function init({ searchNode, goAll }) {
+export function init({ searchNode, goAll, toggleLyrics }) {
   const act = {
     toggle: () => P.togglePause(),
     prev: () => P.prev(),
@@ -23,6 +23,7 @@ export function init({ searchNode, goAll }) {
     volup: () => P.setVolume(Math.min(1, (pl.muted ? 0 : pl.volume) / 100 + 0.05)),
     voldown: () => P.setVolume(Math.max(0, pl.volume / 100 - 0.05)),
     mute: () => P.toggleMute(),
+    lyrics: () => toggleLyrics(),
     search: () => (goAll(), dg.dg_node_focus(searchNode)),
   };
   const byId = new Map();

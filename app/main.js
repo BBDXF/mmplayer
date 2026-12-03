@@ -142,7 +142,11 @@ function applyNav() {
 for (const k of Object.keys(n.nav)) ui.on(n.nav[k], "click", () => store.set({ view: { kind: k, arg: null } }));
 let searchT = null;
 const goAll = () => state.view.kind !== "all" && store.set({ view: { kind: "all", arg: null } });
-const run = shortcuts.init({ searchNode: n.search, goAll });
+function toggleLyrics() {
+  if (state.view.kind !== "now") (nowPage.setLyrics(true), store.set({ view: { kind: "now", arg: null } }));
+  else nowPage.setLyrics(!nowPage.isShown());
+}
+const run = shortcuts.init({ searchNode: n.search, goAll, toggleLyrics });
 ui.on(n.search, "text_changed", () => {
   if (searchT !== null) clearTimeout(searchT);
   searchT = setTimeout(() => ((searchT = null), store.set({ search: ui.getText(n.search).trim() })), 150);
@@ -198,6 +202,7 @@ L.onLibrary(() => store.set({ lib: L.lib.version }));
 P.onPlayer((ev) => {
   media.onPlayer(ev);
   bar.on(ev);
+  nowPage.on(ev);
   if (ev === "track") (store.set({ rev: state.rev + 1 }), state.view.kind === "now" && nowPage.refresh());
   if (ev === "queue") store.set({ data: state.data + 1 });
 });
@@ -241,7 +246,7 @@ bar.all();
 if (cfg.folders.length) L.scan();
 media.init();
 
-const A = { nowPage, page, grp, pls, curPlaylist, run, n, view, store, L, P, pl: P.pl, bar, handleDrop, toggleTheme, media };
+const A = { toggleLyrics, nowPage, page, grp, pls, curPlaylist, run, n, view, store, L, P, pl: P.pl, bar, handleDrop, toggleTheme, media };
 if (ui.env("MMPLAYER_VERIFY") === "1") import("./selftest.js").then((m) => m.verify(A));
 if (ui.env("MMPLAYER_SHOT")) import("./selftest.js").then((m) => m.shot(A, ui.env("MMPLAYER_SHOT")));
 if (ui.env("MMPLAYER_BENCH")) import("./bench.js").then((m) => m.bench(A, Number(ui.env("MMPLAYER_BENCH"))));
