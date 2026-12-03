@@ -6,18 +6,18 @@
 
 set(MMPLAYER_DEPS_DIR "${CMAKE_BINARY_DIR}/deps" CACHE PATH "Download/extract cache for pinned deps")
 
-set(DG_VER "0.3.0-preview.11")
-set(DG_TAG "v0.3.0-preview.11")
+set(DG_VER "0.3.0-preview.12")
+set(DG_TAG "v0.3.0-preview.12")
 set(MMPV_TAG "v0.1.0-preview.1")
 
 if(WIN32)
   set(DG_PKG "drawgui-${DG_VER}-windows-x64.zip")
-  set(DG_SHA "e2df4f8855e0c7259ca280929fa53685234daedd63a285792bbea534b4c8e0d5")
+  set(DG_SHA "3ae73bc472187fd1db0eeca9deae10b9e295afcd54466480ccd5ec636250f51e")
   set(MMPV_PKG "libmmpv-music-win-x86_64-net.zip")
   set(MMPV_SHA "f8c77a6374ae7bceeadde440bdb9e0cf8f60e929e02981f2ab01eeab8fa0386e")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(DG_PKG "drawgui-${DG_VER}-linux-x64.tar.gz")
-  set(DG_SHA "6b12e7ac95f8589999738800c859e128f4b076bb1b8e0f5f6b572ef7912e8f2b")
+  set(DG_SHA "2d7afaee15c0bc54f2bbd3497ef91a6d9f718852c5961e05434d2d2ac28b9e9e")
   set(MMPV_PKG "libmmpv-music-linux-x86_64-net.tar.gz")
   set(MMPV_SHA "d34375baf8ae0df7d9dde23c0576673ae75be97f2d9fb4316e31503da6adc692")
 else()
@@ -52,6 +52,15 @@ function(mmplayer_fetch name url sha out_dir)
   endif()
 endfunction()
 
+# Dev override (pins untouched): MMPLAYER_DRAWGUI_LOCAL=<install prefix of a local drawgui build>
+# (cmake option or env var) skips the pinned drawgui download.
+if(NOT MMPLAYER_DRAWGUI_LOCAL AND DEFINED ENV{MMPLAYER_DRAWGUI_LOCAL})
+  set(MMPLAYER_DRAWGUI_LOCAL "$ENV{MMPLAYER_DRAWGUI_LOCAL}")
+endif()
+if(MMPLAYER_DRAWGUI_LOCAL)
+  set(DRAWGUI_ROOT "${MMPLAYER_DRAWGUI_LOCAL}")
+  message(STATUS "mmplayer: using LOCAL drawgui ${DRAWGUI_ROOT}")
+else()
 # --- drawgui binary package (C ABI library + headers + cmake config) -----------
 set(_dg_base "https://github.com/BBDXF/drawgui/releases/download/${DG_TAG}")
 mmplayer_fetch(drawgui "${_dg_base}/${DG_PKG}" "${DG_SHA}" "${MMPLAYER_DEPS_DIR}/drawgui-pkg")
@@ -66,6 +75,8 @@ if(NOT DRAWGUI_ROOT AND EXISTS "${MMPLAYER_DEPS_DIR}/drawgui-pkg/include/drawgui
 endif()
 if(NOT DRAWGUI_ROOT)
   message(FATAL_ERROR "drawgui package layout not recognised under ${MMPLAYER_DEPS_DIR}/drawgui-pkg")
+endif()
+
 endif()
 
 # --- libmmpv (music profile, network) -------------------------------------------

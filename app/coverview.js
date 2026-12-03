@@ -1,41 +1,72 @@
-// Cover thumbnails on image nodes of recycled rows. bind(node, track) is cheap and safe to call on every row bind:
-//  * the node is hidden (placeholder = its parent's background) until its picture is decoded;
-//  * art is read from disk at most `PER_TICK` albums per timer turn (scroll stays smooth), decoded by drawgui on a worker
-//    thread (DG_IMAGE_LOAD_ASYNC, downscaled to `max`), and shown on DG_EVENT_IMAGE_LOADED;
-//  * a recycled node re-bound to another album can never show the old picture: want/loading keys are checked on every step
-//    (a newer request supersedes a pending decode, whose event is then never queued).
-// Gap (drawgui ABI): there is no "set node image from a cached image id" call, so each node decodes its own copy from the
-// shared cached bytes; needed: dg_node_set_image_id(node, id) to share one decoded bitmap across rows.
+// Cover thumbnails on image nodes of recycled rows / player bar / now-playing, via drawgui's shared image API (ABI 0.15):
+//  * one decode per (album, size): dg_app_load_image_ex(bytes, max_dimension, DG_IMAGE_LOAD_ASYNC) -> DG_EVENT_IMAGE_LOADED
+//    (item = image id); every node showing that album then just does dg_node_set_image_id (shared bitmap, no per-node decode);
+//  * bind(node, track) is cheap and safe on every row bind; the node is hidden until its picture is ready;
+//  * art is read from disk at most PER_TICK albums per timer turn (smooth scrolling);
+//  * a recycled node re-bound to another album never shows the old picture (want is checked on every step);
+//  * we hold one caller reference per cached image (LRU of MAX_IMAGES, released on eviction); nodes hold their own.
 import * as ui from "drawgui";
 import { dg } from "drawgui";
 import { K, app } from "./ctx.js";
 import { coverKey, peek, coverBytes } from "./covers.js";
 
-const PER_TICK = 2;
-const want = new Map(); // node -> {key, t, max}
-const loading = new Map(); // node -> key (decode requested)
+const PER_TICK = 2, MAX_IMAGES = 600;
+const want = new Map(); // node -> {key, t, max} | null
 const shown = new Map(); // node -> key currently visible
+const imgs = new Map(); // key -> {id, req, nodes:Set} (id 0 = pending; -1 = failed); Map order = LRU
+const reqs = new Map(); // request id -> key
 const queue = [];
-let timer = null;
+let timer = null, listening = false;
 export const stats = { reads: 0, decodes: 0, loaded: 0 };
 
-function request(node, w, data) {
-  stats.decodes++;
-  const r = dg.dg_node_set_image_data_ex(node, data, 0, w.max, K.DG_IMAGE_LOAD_ASYNC);
-  if (r < 0) hide(node);
-  else loading.set(node, w.key);
-}
 function hide(node) {
   ui.setProp(node, "visible", false);
   shown.delete(node);
-  loading.delete(node);
+}
+function show(node, key, e) {
+  dg.dg_node_set_image_id(node, e.id);
+  shown.set(node, key);
+  ui.setProp(node, "visible", true);
+}
+function evict() {
+  for (const [k, e] of imgs) {
+    if (imgs.size <= MAX_IMAGES) break;
+    if (e.id === 0) continue;
+    imgs.delete(k);
+    if (e.id > 0) dg.dg_app_release_image(app, e.id);
+  }
+}
+function onLoaded(e) {
+  const key = reqs.get(Number(e.item_key));
+  if (key === undefined) return;
+  reqs.delete(Number(e.item_key));
+  const ent = imgs.get(key);
+  if (!ent) return;
+  ent.id = e.x === 0 && e.item > 0 ? e.item : -1;
+  stats.loaded++;
+  const nodes = [...ent.nodes];
+  ent.nodes.clear();
+  if (ent.id > 0) for (const n of nodes) { const w = want.get(n); if (w && w.key === key) show(n, key, ent); }
+  evict();
+}
+function request(node, w, data) {
+  let ent = imgs.get(w.key);
+  if (!ent) {
+    stats.decodes++;
+    const r = dg.dg_app_load_image_ex(app, data, 0, w.max, K.DG_IMAGE_LOAD_ASYNC);
+    ent = { id: r < 0 ? -1 : 0, nodes: new Set() };
+    imgs.set(w.key, ent);
+    if (r > 0) reqs.set(r, w.key);
+  } else { imgs.delete(w.key); imgs.set(w.key, ent); } // touch
+  if (ent.id > 0) show(node, w.key, ent);
+  else if (ent.id === 0) ent.nodes.add(node);
 }
 function pump() {
   timer = null;
   for (let i = 0; i < PER_TICK && queue.length; ) {
     const node = queue.shift();
     const w = want.get(node);
-    if (!w || loading.get(node) === w.key || shown.get(node) === w.key) continue;
+    if (!w || shown.get(node) === w.key) continue;
     const had = peek(w.t) !== undefined;
     const data = coverBytes(w.t);
     if (!had) (stats.reads++, i++);
@@ -43,26 +74,21 @@ function pump() {
   }
   if (queue.length) timer = setTimeout(pump, 0);
 }
-/** `max`: longest side in px to keep (≈2x the shown size). t = null clears the node. */
-export function bind(node, t, max = 96) {
-  if (!want.has(node)) ui.on(node, "image_loaded", (e) => {
-    const w = want.get(node);
-    if (e.x === 0 && w && loading.get(node) === w.key) {
-      loading.delete(node);
-      shown.set(node, w.key);
-      stats.loaded++;
-      ui.setProp(node, "visible", true);
-    }
-  });
+/** `max`: longest side in px to keep (≈2x the shown size; use the same value for the same album to share one decode). t = null clears the node. */
+export function bind(node, t, max = 128) {
+  if (!listening) { listening = true; ui.on(null, "image_loaded", onLoaded); }
   if (!t) { want.set(node, null); return hide(node); }
-  const key = coverKey(t);
+  const key = coverKey(t) + "\0" + max;
   const w = want.get(node);
-  if (w && w.key === key && (shown.get(node) === key || loading.get(node) === key)) return; // unchanged row: keep
+  if (w && w.key === key && shown.get(node) === key) return; // unchanged row: keep
   want.set(node, { key, t, max });
-  hide(node);
+  if (shown.has(node)) hide(node);
+  const ent = imgs.get(key);
+  if (ent && ent.id !== -1) return request(node, want.get(node), null);
   const hit = peek(t);
-  if (hit === null) return; // known: no art
-  if (hit) return request(node, want.get(node), hit); // bytes cached: only the async decode remains
+  if (hit === null || ent) return; // known: no art / failed decode
+  if (hit) return request(node, want.get(node), hit);
   queue.push(node);
   if (timer === null) timer = setTimeout(pump, 0);
 }
+export const isShown = (node) => shown.has(node);

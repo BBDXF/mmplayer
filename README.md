@@ -55,3 +55,14 @@ Third-party components:
 
 ## 功能（A1）
 本地音乐库（多文件夹、标签/封面/时长缓存）、全部歌曲/歌手/专辑/文件夹视图、歌单、播放队列与四种播放模式、搜索、正在播放页、记忆状态。数据位置：配置 `~/.config/mmplayer`（config.json / queue.json / playlists.json），缓存 `~/.cache/mmplayer/library.json`。路线图见 docs/plan.md。
+
+## Building against a local drawgui (dev override)
+
+By default the build downloads the pinned, hash-verified drawgui release (`cmake/Deps.cmake`). To test against a local
+drawgui build/install instead (pins untouched), point `MMPLAYER_DRAWGUI_LOCAL` at its install prefix (the dir holding
+`include/drawgui/abi/drawgui.h` and `lib/cmake/drawgui`), as a cmake option or an env var:
+
+```sh
+cmake -S . -B build -DMMPLAYER_DRAWGUI_LOCAL=$HOME/drawgui/build/install
+MMPLAYER_DRAWGUI_LOCAL=$HOME/drawgui/build/install cmake -S . -B build   # same, via env
+```

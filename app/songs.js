@@ -52,7 +52,7 @@ export function create(app, parent, { onInfo, addTo, source }) {
         },
         bind(st, r) {
           ui.setText(st.text, rows[r]?.title ?? "");
-          CV.bind(st.img, rows[r] ?? null, 64);
+          CV.bind(st.img, rows[r] ?? null, 128);
         },
       },
       { title: "歌手", width: 80, min: 80, flex: 2, sortable: true, text: (r) => rows[r]?.artist ?? "" },

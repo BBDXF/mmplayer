@@ -33,7 +33,7 @@ export function create(parent, { onSelect, onPlay }) {
           const g = groups[row];
           dg.dg_node_set_class(r, "group-row" + (g && g.key === sel ? " active" : ""));
           ui.setText(st.name, g?.label ?? "");
-          CV.bind(st.img, g ? g.tracks[0] ?? null : null, 80);
+          CV.bind(st.img, g ? g.tracks[0] ?? null : null, 128);
           ui.setText(st.sub, g ? `${g.tracks.length} 首${g.sub ? " · " + g.sub : ""}` : "");
         },
       },

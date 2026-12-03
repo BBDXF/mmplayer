@@ -42,7 +42,7 @@ export function create(n) {
       ui.setText(n.bartist, pl.error ? pl.error : t ? `${t.artist} · ${t.album}` : "");
       const data = t ? coverBytes(t) : null;
       ui.setProp(n.coverNote, "visible", !data);
-      CV.bind(n.coverImg, data ? t : null, 112);
+      CV.bind(n.coverImg, data ? t : null, 128);
       if (r.onTrack) r.onTrack(t, data);
       r.state();
       r.pos();

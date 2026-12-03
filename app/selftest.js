@@ -113,10 +113,10 @@ export async function verify(A) {
     // recycle: bind the same node to nothing -> hidden (no stale picture)
     CVS.bind(imgOf(ri), null);
     await sleep(30);
-    if (ui.getProp?.(imgOf(ri), "visible") === true) fail("cover node still visible after unbind");
+    if (CVS.isShown(imgOf(ri))) fail("cover node still visible after unbind");
     view.rebind();
     await sleep(200);
-    if (!(await until(() => CVS.stats.loaded >= 2, 3000))) fail("cover not re-shown after rebind");
+    if (!(await until(() => CVS.isShown(imgOf(ri)), 3000))) fail("cover not re-shown after rebind");
   }
   store.set({ search: "c_tone" });
   await sleep(100);
@@ -284,7 +284,7 @@ export async function verify(A) {
     if (store.state.view.kind !== "now" || !(rect(A.nowPage.root).w > 300)) fail("now page not shown");
     {
       const CVS = await import("./coverview.js");
-      if (!(await until(() => CVS.stats.loaded >= 3, 3000))) fail("now-playing cover not loaded");
+      if (!(await until(() => CVS.stats.loaded >= 2, 3000))) fail("now-playing cover not loaded");
     }
     // lyrics view: synced lazy list, centred current line, click-to-seek, L toggle, no-lyrics state
     {

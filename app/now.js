@@ -74,17 +74,7 @@ export function create(parent) {
     list.rebind();
     if (i >= 0 && (force || Date.now() >= pausedUntil)) scrollSoon(i + PAD);
   };
-  // scrolling a list that has not been laid out yet (startup on this page) crashes drawgui: wait until it has a size
-  let scrollTimer = null;
-  function scrollSoon(row, tries = 20) {
-    if (scrollTimer !== null) clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(() => {
-      scrollTimer = null;
-      const r = dg.dg_node_get_rect(lroot);
-      if (!(r.h > 0)) return tries > 0 ? scrollSoon(row, tries - 1) : undefined;
-      list.scrollToRow(row, "center");
-    }, 30);
-  }
+  const scrollSoon = (row) => list.scrollToRow(row, "center"); // drawgui defers it until the list is laid out
   const apply = () => {
     ui.setProp(info, "visible", true);
     ui.setProp(lbox, "visible", showLyrics);
