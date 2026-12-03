@@ -53,7 +53,7 @@ async function shots(A, o) {
     V.go("settings"); await snap(`${tag}-settings`);
     P.setMode("shuffle");
     V.go("all");
-    dg.dg_table_set_selected(N.table, 2);
+    dg.dg_list_set_selected(V.tableList(), 2);
     await snap(`${tag}-shuffle`);
     P.setMode("seq");
   }
@@ -84,8 +84,8 @@ async function verify(A, o) {
   V.V.query = "c_tone"; V.refreshTable();
   if (V.V.rows.length !== 1) fail("search filter gave " + V.V.rows.length);
   V.V.query = ""; ui.setText(N.search, ""); V.refreshTable();
-  dg.dg_table_set_selected(N.table, 1); V.refreshTable();
-  if (dg.dg_table_get_selected(N.table) !== 1) fail("table selection lost on refresh");
+  dg.dg_list_set_selected(V.tableList(), 1); V.refreshTable();
+  if (dg.dg_list_get_selected(V.tableList()) !== 1) fail("table selection lost on refresh");
   for (const k of ["artists", "albums", "folders"]) { V.go(k); if (!V.V.groupRows.length) fail("no groups in " + k); }
   if (V.V.groupRows.length !== 2) fail("folders view expected 2 groups, got " + V.V.groupRows.length);
   V.go("all");

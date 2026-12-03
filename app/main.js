@@ -163,3 +163,4 @@ media.init(V);
 const A = { V, L, P, lib, pl, N, handleDrop, addFolder, LV, media };
 
 selftest(A, { VERIFY, SHOTS, titlebar });
+if (ui.env("MMPLAYER_BENCH")) import("./bench.js").then((m) => m.bench(Number(ui.env("MMPLAYER_BENCH"))));

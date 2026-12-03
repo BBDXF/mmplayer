@@ -52,6 +52,15 @@ function(mmplayer_fetch name url sha out_dir)
   endif()
 endfunction()
 
+# Dev override (pins untouched): MMPLAYER_DRAWGUI_LOCAL=<install prefix of a local drawgui build>
+# (cmake option or env var) skips the pinned drawgui download.
+if(NOT MMPLAYER_DRAWGUI_LOCAL AND DEFINED ENV{MMPLAYER_DRAWGUI_LOCAL})
+  set(MMPLAYER_DRAWGUI_LOCAL "$ENV{MMPLAYER_DRAWGUI_LOCAL}")
+endif()
+if(MMPLAYER_DRAWGUI_LOCAL)
+  set(DRAWGUI_ROOT "${MMPLAYER_DRAWGUI_LOCAL}")
+  message(STATUS "mmplayer: using LOCAL drawgui ${DRAWGUI_ROOT}")
+else()
 # --- drawgui binary package (C ABI library + headers + cmake config) -----------
 set(_dg_base "https://github.com/BBDXF/drawgui/releases/download/${DG_TAG}")
 mmplayer_fetch(drawgui "${_dg_base}/${DG_PKG}" "${DG_SHA}" "${MMPLAYER_DEPS_DIR}/drawgui-pkg")
@@ -66,6 +75,8 @@ if(NOT DRAWGUI_ROOT AND EXISTS "${MMPLAYER_DEPS_DIR}/drawgui-pkg/include/drawgui
 endif()
 if(NOT DRAWGUI_ROOT)
   message(FATAL_ERROR "drawgui package layout not recognised under ${MMPLAYER_DEPS_DIR}/drawgui-pkg")
+endif()
+
 endif()
 
 # --- libmmpv (music profile, network) -------------------------------------------

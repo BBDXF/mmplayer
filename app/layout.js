@@ -109,7 +109,7 @@ export const spec = col("root", { width: pct, height: pct }, [
       ]),
       col("pages", { width: pct, grow: 1 }, [
         col("pTracks", { width: pct, grow: 1, padding_l: 24, padding_r: 24, padding_b: 12 }, [
-          { type: "table", key: "table", ref: ref("table"), props: { width: pct, grow: 1, ...frame() } },
+          box("table", { direction: "column", width: pct, grow: 1, ...frame() }), // host of ui.table (sized in views.js)
         ]),
         col("pGroups", { width: pct, grow: 1, padding_l: 24, padding_r: 24, padding_b: 12, visible: false }, [
           { type: "list", key: "groups", ref: ref("groups"), props: { width: pct, grow: 1, ...frame() } },

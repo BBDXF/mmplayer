@@ -48,7 +48,7 @@ export function paint(titlebar) {
   for (const k of CLEAR) bg(k, "#00000000");
   bg("side", p.side); setProp("side", "border_color", p.line);
   bg("bar", p.surface); setProp("bar", "border_color", p.line);
-  for (const l of ["table", "qTable", "groups", "blist", "sFolders"]) { bg(l, p.surface); setProp(l, "border_color", p.line); }
+  for (const l of ["qTable", "groups", "blist", "sFolders"]) { bg(l, p.surface); setProp(l, "border_color", p.line); }
   for (const l of ["nav", "plList", "nLyrics"]) { bg(l, "#00000000"); for (const e of ["l", "t", "r", "b"]) setProp(l, "border_width_" + e, 0); }
   for (const k of SUBTLE) { bg(k, "#00000000"); tx(k, p.text); }
   bg("shufAll", p.surface); tx("shufAll", p.text); setProp("shufAll", "border_color", p.line);
@@ -180,12 +180,77 @@ export function renderBar(only) {
 }
 
 // --- tables --------------------------------------------------------------------------------------------------------------
-const colUnits = [K.DG_LENGTH_UNIT_PX, K.DG_LENGTH_UNIT_PERCENT, K.DG_LENGTH_UNIT_PERCENT, K.DG_LENGTH_UNIT_PERCENT, K.DG_LENGTH_UNIT_PX];
+// App stylesheet (loaded after the built-in + ui.table ones): theme tokens, one class for the playing row.
+const APP_CSS = `
+.mm-table-host { background-color: var(--color-surface); border-color: var(--color-border); }
+.mm-cell { color: var(--color-on-surface); }
+.mm-cell.muted { color: var(--color-on-surface-muted); }
+.mm-cell.playing { background-color: var(--color-selected); color: var(--color-primary); font-weight: 600; }
+.dg-th-row { background-color: var(--color-surface-alt); }
+`;
+let tbl = null;
+const TCOL = [
+  { title: "#", width: 64, min: 40, max: 160, align: "right", resizable: true, muted: true },
+  { title: "标题", width: 300, min: 100, max: 900, flex: 3, sortable: true },
+  { title: "歌手", width: 180, min: 80, max: 600, flex: 2, sortable: true },
+  { title: "专辑", width: 200, min: 80, max: 600, flex: 2, sortable: true },
+  { title: "时长", width: 80, min: 56, max: 160, align: "right", sortable: true, muted: true },
+];
+let numbering = null;
+const tableText = (row, c) => {
+  const t = V.rows[row];
+  if (!t) return "";
+  switch (c) {
+    case 0: return String(numbering ? numbering(t, row) : row + 1);
+    case 1: return t.title;
+    case 2: return t.artist;
+    case 3: return t.album;
+    default: return t.dur ? fmt(t.dur) : "";
+  }
+};
+function tableSize() {
+  const r = dg.dg_node_get_rect(N.table);
+  // host has a 1px border; before the first layout the rect is 0 -> estimate from the window
+  if (r.status >= 0 && r.w > 100 && r.h > 100) return [r.w - 2, r.h - 2];
+  const s = dg.dg_window_get_size(window);
+  return [Math.max(300, s.width - 240 - 48 - 2), Math.max(200, s.height - 88 - 80 - 12 - 40 - 2)];
+}
+export function syncTableSize() {
+  if (!tbl) return;
+  const [w, h] = tableSize();
+  tbl.resize(w, h);
+}
 export function initTables() {
-  ui.setProp(N.table, "row_height", CV.ROW_H);
-  CV.init(coverBytes, redrawTable);
-  dg.dg_table_set_columns(N.table, COLS, [64, 36, 22, 26, 76], colUnits, [0, 1, 1, 1, 1]);
+  dg.dg_app_load_stylesheet(app, APP_CSS);
+  dg.dg_node_set_class(N.table, "mm-table-host");
+  const [w, h] = tableSize();
+  tbl = ui.table(app, N.table, {
+    width: w, height: h, count: 0, rowHeight: 40, headerHeight: 36,
+    columns: TCOL.map((c, i) => ({
+      ...c,
+      build: (box) => { dg.dg_node_set_class(box, "mm-cell"); return append(box); },
+      bind: (lab, row, col, box) => {
+        const t = V.rows[row];
+        ui.setText(lab, tableText(row, col));
+        dg.dg_node_set_class(box, t && t === P.current() ? "mm-cell playing" : c.muted ? "mm-cell muted" : "mm-cell");
+      },
+    })),
+    onSort(col, asc) {
+      const key = viewKey();
+      const cur = cfg.sort[key];
+      // old tri-state: asc -> desc -> none
+      if (cur && cur.c === col && !cur.asc) { cfg.sort[key] = { c: 0, asc: true }; tbl.setSort(-1); }
+      else cfg.sort[key] = { c: col, asc: !(cur && cur.c === col && cur.asc) };
+      saveConfigSoon();
+      refreshTable(false);
+    },
+    onSelect(row, activated) { if (activated && V.rows[row]) P.playList(V.rows, row); },
+  });
+  CV.init(coverBytes, () => {});
   dg.dg_table_set_columns(N.qTable, ["#", "标题", "歌手", "时长"], [64, 50, 30, 76], [K.DG_LENGTH_UNIT_PX, K.DG_LENGTH_UNIT_PERCENT, K.DG_LENGTH_UNIT_PERCENT, K.DG_LENGTH_UNIT_PX], null);
+}
+function append(box) {
+  return ui.append(app, box, { type: "label", props: { grow: 1, height: 32, text_align: "left" } });
 }
 function setCells(node, tracks, cols, curTrack, numbering, covers = false) {
   const n = tracks.length, nc = cols;
@@ -228,19 +293,18 @@ function sortRows(rows) {
   return out;
 }
 function redrawTable() {
-  const numbering = V.view.kind === "group" && V.view.arg.from === "albums" ? (t, i) => t.trackNo || i + 1 : null;
-  setCells(N.table, V.rows, 5, P.current(), numbering, true);
-  dg.dg_table_set_row_keys(N.table, V.rows.map((t) => t.id ?? (t.id = ++trackSeq)));
+  numbering = V.view.kind === "group" && V.view.arg.from === "albums" ? (t, i) => t.trackNo || i + 1 : null;
+  tbl.setCount(V.rows.length);
+  tbl.setKeys(V.rows.map((t) => t.id ?? (t.id = ++trackSeq)));
+  tbl.rebind();
 }
 export function refreshTable(keepSel = true) {
   const all = currentTracks();
   const rows = sortRows(L.filterTracks(all, V.query));
   V.rows = rows;
   redrawTable();
-  if (!keepSel) dg.dg_table_set_selected(N.table, -1);
-  CV.setRows(rows);
   const s = cfg.sort?.[viewKey()];
-  dg.dg_table_set_sort_indicator(N.table, s && s.c ? s.c : -1, s && s.asc ? 1 : 0);
+  tbl.setSort(s && s.c ? s.c : -1, !!(s && s.asc));
   renderHeader(all, rows);
   renderPages();
 }
@@ -443,22 +507,14 @@ export function wireViews({ addFolder, titlebar }) {
   }, 120);
   ui.on(N.search, "text_changed", doSearch);
   // table
-  ui.on(N.table, "table_select", (e) => e.clicks >= 2 && V.rows[e.x] && P.playList(V.rows, e.x));
-  ui.on(N.table, "table_sort", (e) => {
-    const key = viewKey();
-    const cur = cfg.sort[key];
-    cfg.sort[key] = cur && cur.c === e.x ? (cur.asc ? { c: e.x, asc: false } : { c: 0, asc: true }) : { c: e.x, asc: true };
-    saveConfigSoon();
-    refreshTable(false);
-  });
-  ui.on(N.table, "context_click", (e) => {
+  // double-click / Enter: tbl.onSelect. context menu: header-less body events carry the row in e.item
+  ui.on(tbl.list, "context_click", (e) => {
     const t = V.rows[e.item];
     if (!t) return;
     const pls = curPlaylist();
     trackMenu(e, [t], { queueFrom: V.rows, index: e.item, removeFromPlaylist: pls && (() => (L.removeFromPlaylist(pls, pls.tracks.indexOf(t.path)), refreshTable(false), refreshPlaylists())) });
   });
-  dg.dg_window_add_shortcut(N.table, "Enter", ACT_PLAY);
-  ui.on(N.table, "action", (e) => { if (e.action_id === ACT_PLAY) { const r = sel(N.table); if (V.rows[r]) P.playList(V.rows, r); } });
+  ui.on(window, "window_resized", syncTableSize);
   // groups
   const openGroup = (r) => {
     const g = V.groupRows[r];
@@ -573,3 +629,6 @@ export function addLibraryFolder(dir) {
   return true;
 }
 export { FORCE_FALLBACK };
+export const tableList = () => tbl.list;
+export const viewKeyOf = () => viewKey();
+export const windowOf = () => window;
