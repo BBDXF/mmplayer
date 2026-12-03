@@ -38,6 +38,13 @@ export const CSS = `
 .row.playing { color: var(--color-primary); font-weight: 600; }
 .row.playing Label { color: var(--color-primary); }
 
+.section-title { font-size: 15px; font-weight: 600; color: var(--color-on-surface); }
+.scan-status { font-size: 13px; color: var(--color-on-surface-muted); }
+.folder-list { background-color: var(--color-surface); border-color: var(--color-border); border-width: 1px; border-radius: var(--radius-md); }
+.folder-row:hover { background-color: var(--color-hover); }
+.folder-row:selected { background-color: var(--color-selected); }
+.folder-path { font-size: 14px; color: var(--color-on-surface); }
+
 .playerbar { background-color: var(--color-surface); border-color: var(--color-border); border-width: 1px 0 0 0; }
 .cover { background-color: var(--color-surface-alt); border-radius: 6px; }
 .cover-note { color: var(--color-on-surface-muted); font-size: 22px; }

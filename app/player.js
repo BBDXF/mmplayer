@@ -94,7 +94,9 @@ export function playIndex(i, startAt = 0) {
   try {
     mpv.command(startAt > 0 ? ["loadfile", t.path, "replace", "-1", "start=" + startAt] : ["loadfile", t.path]);
     mpv.setProperty("pause", false);
+    pl.paused = false; // the pause observer does not fire when mpv's property did not change
     pl.loaded = true;
+    emit("state");
   } catch (err) {
     pl.error = "无法播放 " + t.title + "：" + err.message;
     emit("error");

@@ -148,6 +148,68 @@ export async function verify(A) {
   await clickNode(n.mute);
   if (!pl.muted) fail("mute button");
   await clickNode(n.mute);
+  // --- keyboard shortcuts (real key events through the shortcut router) -------------------------------------------------
+  {
+    P.setMode("one");
+    P.playList(view.rows(), 0);
+    await until(() => pl.loaded, 3000);
+    if (pl.paused) P.togglePause();
+    await until(() => !pl.paused, 2000);
+    dg.dg_node_focus(T.list);
+    const p0 = pl.paused;
+    await key("Space");
+    await sleep(500);
+    if (!(await until(() => pl.paused !== p0, 2000))) fail("Space shortcut did not toggle pause");
+    await key("Space");
+    await key("M");
+    if (!pl.muted) fail("M shortcut did not mute");
+    await key("M");
+    P.setVolume(0.5);
+    await key("Mod+Up");
+    if (!(await until(() => pl.volume > 52, 1500))) fail("Ctrl+Up did not raise volume: " + pl.volume);
+    await key("Mod+Down");
+    const c0 = pl.cur;
+    await key("Mod+Right");
+    if (!(await until(() => pl.cur !== c0, 2000))) fail("Ctrl+Right did not advance");
+    await key("Mod+Left");
+    if (!(await until(() => pl.cur === c0, 2000))) fail("Ctrl+Left did not go back");
+    P.setMode("seq");
+  }
+  // --- settings page: folders list, remove/add, rescan, theme button; search box typed with real input ---------------
+  {
+    await clickNode(n.nav.settings);
+    if (store.state.view.kind !== "settings") fail("settings nav click");
+    if (rect(A.page.root).h < 100 || rect(A.page.root).w < 300) fail("settings page not laid out " + JSON.stringify(rect(A.page.root)));
+    if (A.page.folders.range().last < 0) fail("folder list has no rows");
+    const st = A.page.folders.stateOf(0);
+    if (!st) fail("folder row not materialised");
+    await clickNode(A.page.rescan);
+    if (!(await until(() => !L.lib.scanning && L.lib.tracks.length === 3, 8000))) fail("rescan");
+    await clickNode(st.rm);
+    if (cfg.folders.length !== 0 || L.lib.tracks.length !== 0) fail(`remove folder: ${cfg.folders.length} folders, ${L.lib.tracks.length} tracks`);
+    L.setFolders([root]);
+    await until(() => !L.lib.scanning && L.lib.tracks.length === 3, 8000);
+    if (cfg.folders.length !== 1) fail("re-add folder");
+    const dark0 = store.state.dark;
+    await clickNode(A.page.theme);
+    await sleep(100);
+    if (store.state.dark === dark0) fail("settings theme button");
+    toggleTheme();
+    await sleep(100);
+    // Ctrl+F leaves settings, focuses search; typing filters the table
+    await key("Mod+F");
+    if (store.state.view.kind !== "all") fail("Ctrl+F did not go to the library");
+    await sleep(100);
+    if (dg.dg_window_get_focus(window) !== n.search) fail("Ctrl+F did not focus search");
+    dg.dg_debug_post_text_input(window, "c_tone");
+    if (!(await until(() => view.rows().length === 1, 2000))) fail("typing in search gave " + view.rows().length);
+    await key("Space");
+    dg.dg_debug_post_text_input(window, "x");
+    await sleep(300);
+    if (view.rows().length !== 0) fail("Space in the search box must type, not toggle; rows " + view.rows().length);
+    for (let i = 0; i < 8; i++) dg.dg_debug_post_text_field_key(window, 1, "Backspace", 0), dg.dg_debug_post_text_field_key(window, 0, "Backspace", 0);
+    if (!(await until(() => view.rows().length === 3, 2000))) fail("clearing search gave " + view.rows().length);
+  }
   // --- theme ----------------------------------------------------------------------------------------------------------------------
   {
     const was = store.state.dark;

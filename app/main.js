@@ -16,12 +16,20 @@ import * as songs from "./songs.js";
 import * as playerbar from "./playerbar.js";
 import * as L from "./library.js";
 import * as P from "./player.js";
+import * as settings from "./settings.js";
+import * as shortcuts from "./shortcuts.js";
 import * as media from "./media.js";
 
 style.load();
 const n = shell.build();
 const bar = playerbar.create(n);
-const view = songs.create(app, n.page, (count) => ui.setText(n.sub, L.lib.scanning ? `${count} 首 · 扫描中 ${L.lib.done}/${L.lib.total}` : `${count} 首歌曲`));
+const view = songs.create(app, n.page, () => updateSub());
+const page = settings.create(n.page, { onAdd: () => addFolder(), onTheme: () => toggleTheme() });
+function updateSub() {
+  if (state.view.kind === "settings") return ui.setText(n.sub, L.lib.scanning ? `扫描中 ${L.lib.done}/${L.lib.total}` : `${cfg.folders.length} 个文件夹`);
+  const c = view.rows().length;
+  ui.setText(n.sub, L.lib.scanning ? `${c} 首 · 扫描中 ${L.lib.done}/${L.lib.total}` : state.search ? `${c} 首匹配` : `${c} 首歌曲`);
+}
 
 // --- theme: a variant switch; the stylesheet follows through tokens -----------------------------------------------------------
 function applyTheme() {
@@ -41,20 +49,35 @@ if (n.theme) ui.on(n.theme, "click", toggleTheme);
 
 // --- nav + search ---------------------------------------------------------------------------------------------------------------
 function applyNav() {
-  for (const [k, node] of Object.entries(n.nav)) dg.dg_node_set_class(node, "nav-item" + (state.view.kind === k ? " active" : ""));
+  const k = state.view.kind;
+  for (const [key, node] of Object.entries(n.nav)) dg.dg_node_set_class(node, "nav-item" + (k === key ? " active" : ""));
+  const st = k === "settings";
+  ui.setProp(view.table.root, "visible", !st);
+  page.show(st);
+  ui.setProp(n.search, "visible", !st);
+  ui.setProp(n.addFolder, "visible", !st);
+  ui.setText(n.title, st ? "设置" : "全部歌曲");
+  cfg.view = { kind: k, arg: "" };
+  saveConfigSoon();
+  page.refresh();
+  updateSub();
 }
 ui.on(n.nav.all, "click", () => store.set({ view: { kind: "all", arg: null } }));
+ui.on(n.nav.settings, "click", () => store.set({ view: { kind: "settings", arg: null } }));
 let searchT = null;
+const goAll = () => state.view.kind !== "all" && store.set({ view: { kind: "all", arg: null } });
+const run = shortcuts.init({ searchNode: n.search, goAll });
 ui.on(n.search, "text_changed", () => {
   if (searchT !== null) clearTimeout(searchT);
   searchT = setTimeout(() => ((searchT = null), store.set({ search: ui.getText(n.search).trim() })), 150);
 });
 
 store.subscribe((keys) => {
-  if (keys.has("dark")) applyTheme();
+  if (keys.has("dark")) (applyTheme(), page.setDark(state.dark));
   if (keys.has("view")) applyNav();
   if (keys.has("search") || keys.has("lib")) view.refresh();
   else if (keys.has("rev")) view.rebind();
+  if (keys.has("lib")) (page.refresh(), updateSub());
 });
 
 // --- adding folders: native dialog -------------------------------------------------------------------------------------------------
@@ -127,6 +150,7 @@ ui.on(window, "window_resized", saveSize);
 // --- startup -----------------------------------------------------------------------------------------------------------------------
 P.init();
 applyTheme();
+page.setDark(state.dark);
 applyNav();
 {
   const arg = ui.argv[1];
@@ -140,7 +164,7 @@ bar.all();
 if (cfg.folders.length) L.scan();
 media.init();
 
-const A = { n, view, store, L, P, pl: P.pl, bar, handleDrop, toggleTheme, media };
+const A = { page, run, n, view, store, L, P, pl: P.pl, bar, handleDrop, toggleTheme, media };
 if (ui.env("MMPLAYER_VERIFY") === "1") import("./selftest.js").then((m) => m.verify(A));
 if (ui.env("MMPLAYER_SHOT")) import("./selftest.js").then((m) => m.shot(A, ui.env("MMPLAYER_SHOT")));
 if (ui.env("MMPLAYER_BENCH")) import("./bench.js").then((m) => m.bench(A, Number(ui.env("MMPLAYER_BENCH"))));

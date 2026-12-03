@@ -46,26 +46,27 @@ native (mpv/http/sys/tags/media)           unchanged
 | `nav.js` | sidebar nav (library / playlists / settings) | new |
 | `songs.js` | track table view (all/group/playlist/queue source) | new |
 | `playerbar.js` | cover + title, transport, seek, time, volume, mode | new |
-| `groups.js` `settings.js` `now.js` `lyricview.js` | later views | todo |
-| `shortcuts.js` `media.js` | app shortcuts / MPRIS-SMTC glue | port (todo) |
+| `settings.js` `shortcuts.js` | settings page (folders/rescan/theme), app shortcuts | step 2 (done) |
+| `groups.js` `now.js` `lyricview.js` | later views | todo |
+| `media.js` | MPRIS-SMTC glue | port (todo) |
 | `selftest.js` `bench.js` | verify + bench | rewritten |
 | `main.js` | wiring only | rewritten |
 
 ## 3. Feature parity checklist (from the old app)
 
-- [x] Library: folder scan (logic kept; no UI yet beyond table+add-folder) (incremental, time-sliced), tag cache, GBK fix, filename fallback, cover (embedded + folder)
-- [ ] Settings: add/remove folders (native dialog + fallback browser), rescan, scan progress, dark/light toggle
+- [x] Library: folder scan (UI: settings page + header add-folder, progress in subtitle/settings) (incremental, time-sliced), tag cache, GBK fix, filename fallback, cover (embedded + folder)
+- [x] Settings: add (native dialog) / remove folders, rescan, scan progress, dark/light toggle (`settings.js`; built-in fallback folder browser still todo)
 - [x] All-songs table: sort (3 columns+), resize, playing row, double-click/Enter plays, state restore of sort
 - [ ] Artists / Albums / Folders groups → group song list
 - [ ] Playlists: create/rename/delete, add/remove tracks, save queue as playlist, sidebar list
 - [ ] Queue view: move up/down/remove/clear, current mark
 - [x] Player core: play/pause/prev/next, seek, volume, mute (UI: transport/seek/volume done; mute key todo)
 - [ ] Play modes: seq/loop/one/shuffle (core kept; mode button + shuffle-all todo)
-- [ ] Search (title/artist/album filter, Ctrl+F)
+- [x] Search (title/artist/album live filter, Ctrl+F focuses; selftest types via real text input)
 - [ ] State restore: window size/max, view, sort, queue, current track + position, volume/mode (window/sort/queue core ok)
 - [ ] Cover thumbnails in table + bar + now-playing
 - [ ] Now-playing page, synced lyrics (lrc/embedded/GBK), click-to-seek, bar lyric line
-- [ ] Shortcuts: Space, Ctrl+←/→, ←/→ seek, Ctrl+↑/↓ vol, M, L, Ctrl+F
+- [x] Shortcuts (`shortcuts.js`): Space, Ctrl+←/→, ←/→ seek, Ctrl+↑/↓ vol, M, Ctrl+F (L/lyrics with step 5) — bare keys yield to the search field
 - [ ] MPRIS (Linux) / SMTC (Windows) metadata + commands
 - [ ] Drag & drop folders/files
 - [x] Titlebar w/ window border, min/max/close, theme button
@@ -91,3 +92,5 @@ native (mpv/http/sys/tags/media)           unchanged
   fills its parent and flex columns re-fill on `RESIZED`).
 * No `dg_app_set_tokens`: app-specific colours are limited to existing theme tokens (+ `dg_theme_override` if needed).
 * CI (`ci.yml`) only runs on `main` pushes and PRs, so the `rewrite` branch is verified locally until a PR is opened.
+* Debug key chords: `dg_debug_post_key` needs `Mod+Up` (not `Ctrl+Up`); text goes through `dg_debug_post_text_input` after focusing the field.
+* Fixed in player: `pl.paused` went stale after a queue ended (mpv pause property unchanged → no observer event).

@@ -36,6 +36,8 @@ export function build() {
   n.nav = {};
   n.nav.all = mk(n.side, "nav-item", { type: "button", props: { width: "100%", height: 38 }, text: "全部歌曲" });
   dg.dg_node_set_icon(n.nav.all, ICON["music-note"]);
+  n.nav.settings = mk(n.side, "nav-item", { type: "button", props: { width: "100%", height: 38 }, text: "设置" });
+  dg.dg_node_set_icon(n.nav.settings, ICON.settings);
   // main
   n.main = mk(body, "main", { type: "box", props: { direction: "column", grow: 1, shrink: 1, height: "100%", min_width: 0 } });
   const head = mk(n.main, "page-head", { type: "box", props: { direction: "row", align: "center", width: "100%", height: 72, padding_l: 24, padding_r: 24, gap: 12, shrink: 0 } });
