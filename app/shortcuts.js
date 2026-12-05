@@ -25,7 +25,7 @@ export function init({ searchNode, goAll, toggleLyrics }) {
     mute: () => P.toggleMute(),
     mode: () => P.cycleMode(),
     lyrics: () => toggleLyrics(),
-    search: () => (goAll(), searchNode.call("focus")),
+    search: () => { goAll(); const f = () => searchNode.call("focus"); try { f(); } catch { setTimeout(() => { try { f(); } catch {} }, 0); } },
   };
   const byId = new Map();
   KEYS.forEach(([chord, name, bare], i) => {

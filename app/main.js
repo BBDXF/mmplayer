@@ -77,8 +77,8 @@ function headerActions() {
   return [];
 }
 let actHandlers = [];
-n.act.forEach((b, i) => ui.on(b, "click", () => actHandlers[i] && actHandlers[i]()));
-ui.on(n.plAdd, "click", () => pls.create());
+n.act.forEach((b, i) => ui.on(b, "activate", () => actHandlers[i] && actHandlers[i]()));
+ui.on(n.plAdd, "activate", () => pls.create());
 
 // reload every view piece from the store (cheap; lazy lists only touch visible rows)
 function reload() {
@@ -115,7 +115,7 @@ export function toggleTheme() {
   store.set({ dark: cfg.dark });
   saveConfig();
 }
-if (n.theme) ui.on(n.theme, "click", toggleTheme);
+if (n.theme) ui.on(n.theme, "activate", toggleTheme);
 
 // --- nav + search ---------------------------------------------------------------------------------------------------------------
 function applyNav() {
@@ -137,7 +137,7 @@ function applyNav() {
   page.refresh();
   reload();
 }
-for (const k of Object.keys(n.nav)) ui.on(n.nav[k], "click", () => store.set({ view: { kind: k, arg: null } }));
+for (const k of Object.keys(n.nav)) ui.on(n.nav[k], "activate", () => store.set({ view: { kind: k, arg: null } }));
 let searchT = null;
 const goAll = () => state.view.kind !== "all" && store.set({ view: { kind: "all", arg: null } });
 function toggleLyrics() {
@@ -165,7 +165,7 @@ export function addFolder() {
   if (r.status < 0) return console.log("native folder dialog unavailable: " + dg.dg_last_error());
   pendingDialog = r.out_request_id;
 }
-ui.on(n.addFolder, "click", addFolder);
+ui.on(n.addFolder, "activate", addFolder);
 ui.on(window, "file_dialog", (e) => {
   if (e.x !== pendingDialog && pendingDialog !== -1) return;
   pendingDialog = -1;

@@ -131,8 +131,6 @@ export async function verify(A) {
   const w = T.widths();
   const colX = (c) => hdr.x + w.slice(0, c).reduce((a, b) => a + b, 0) + w[c] / 2;
   const titles = () => view.rows().map((t) => t.title).join("|");
-  ui.on(null, "drag", (e) => console.log("DBG drag " + JSON.stringify([e.node, e.x, e.y, e.clicks])));
-  console.log("DBG tbl " + view.table.handle + " hdr " + T.header.handle + " col " + colX(1));
   await click(colX(1), hdr.y + hdr.h / 2);
   const asc = [...view.rows()].map((t) => t.title.toLowerCase());
   if (asc.join() !== [...asc].sort().join() || view.sorts.all?.c !== 1) fail("header click did not sort ascending: " + titles());

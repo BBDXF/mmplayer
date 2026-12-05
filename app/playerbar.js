@@ -15,11 +15,11 @@ export function create(n) {
   const icon = (node, name) => node.set("icon", ICON[name] || undefined);
   const tip = (node, text) => node.set("tooltip", text);
   tip(n.prev, "上一首"); tip(n.next, "下一首");
-  ui.on(n.play, "click", () => P.togglePause());
-  ui.on(n.prev, "click", () => P.prev());
-  ui.on(n.next, "click", () => P.next());
-  ui.on(n.mode, "click", () => P.cycleMode());
-  ui.on(n.mute, "click", () => P.toggleMute());
+  ui.on(n.play, "activate", () => P.togglePause());
+  ui.on(n.prev, "activate", () => P.prev());
+  ui.on(n.next, "activate", () => P.next());
+  ui.on(n.mode, "activate", () => P.cycleMode());
+  ui.on(n.mute, "activate", () => P.toggleMute());
   n.seek.on("change", (e) => P.seekFrac(e.value));
   n.vol.on("change", (e) => P.setVolume(e.value));
 

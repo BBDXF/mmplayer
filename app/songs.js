@@ -58,7 +58,7 @@ export function create(parent, { onInfo, addTo, source }) {
       st.text = label(cell, {});
     } else if (col === 5) {
       const mkb = (name, icon, tip) => {
-        const b = ui.button(cell, { class: "ghost", width: 32, height: 30, icon: ICON[icon] || undefined, tooltip: tip });
+        const b = ui.button(cell, { class: "ghost", width: 32, height: 30, icon: ICON[icon] || undefined });
         b.on("activate", () => act(name, st.row, b));
         return b;
       };
