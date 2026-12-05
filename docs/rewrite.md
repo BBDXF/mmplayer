@@ -1,6 +1,6 @@
 # mmplayer UI rewrite (branch `rewrite`)
 
-Full rewrite of the UI layer on drawgui **v0.3.0-preview.11 (ABI 0.14)**. The old UI (`views.js`, `layout.js`,
+Full rewrite of the UI layer on drawgui **v0.3.0-preview.13**. The old UI (`views.js`, `layout.js`,
 `lyricview.js`, `covers.js`, `shortcuts.js`, old `selftest.js`) is *not* a reference for structure; only the feature list is.
 Native modules (`src/mod_*.cpp`) and the non-UI JS logic (`util`, `config`, `library`, `player`, `lyrics`) are kept.
 Merge to `main` when the checklist below is complete.
@@ -89,50 +89,27 @@ native (mpv/http/sys/tags/media)           unchanged
 7. **State restore polish + selftest completion + CI/packaging** (window max/size, view, scroll/selection restore;
    selftest covers every checklist item; merge to `main`, README/plan.md update).
 
-## 5. Notes / friction found
+## 5. drawgui API 笔记（v0.3.0-preview.13）
 
-* `ui.table` has no per-column auto-fit-to-content; flex columns (`flex`) + fixed widths are used ("auto-size" = table
-  fills its parent and flex columns re-fill on `RESIZED`).
-* No `dg_app_set_tokens`: app-specific colours are limited to existing theme tokens (+ `dg_theme_override` if needed).
-* CI (`ci.yml`) only runs on `main` pushes and PRs, so the `rewrite` branch is verified locally until a PR is opened.
-* Debug key chords: `dg_debug_post_key` needs `Mod+Up` (not `Ctrl+Up`); text goes through `dg_debug_post_text_input` after focusing the field.
-* Fixed in player: `pl.paused` went stale after a queue ended (mpv pause property unchanged → no observer event).
-* `dg_dialog_open_ex`/`dg_menu_open` JS bindings derive `count` from the array: do not pass it (shifts the args). Dialog result:
-  button index in `e.x` (`y` = 1 when answered); menu: `e.item`. A dialog `content` must be a live text_field made by `ui.append`.
-  Test text input: click the field first, then `dg_debug_post_text_input`, sleep ~100 ms before Enter.
-* Bench check (step 3): the step 1/2 numbers (1.33 / 0.092 ms) were not trustworthy; bench now asserts rows rebound
-  (range moves + provider calls). Real 20k scroll: ~2.2 ms/frame incl. `sleep(0)` timer turn (idle 0.11 ms) on the dummy driver.
+* **统一 uniform API**：`ui.<kind>(parent, props)` 创建节点（`ui.box/label/image/button/table/list/...`），`props` 含样式 class 与属性；事件用 `ui.on(node, "event", fn)`；节点方法用 `node.call("method", ...)`（如 `scroll_to_row`、`sort_by`）。
+* **Providers**：table/list 用 provider（行数 + `build/bind` 回调）懒加载虚拟化；数据变化调用 `rebind()`，不重建节点。
+* **table**：`selected` = 行索引（不是 key）；重排后需自行 select 被移动的行；`sort_by(col, asc)` 设置排序指示，`sort_by(-1)` 清除指示；排序由应用在 `onSort` 中完成，再 `sort_by` 回显（避免 onSort 来回触发）。
+* flex 列只增长不收缩，基础宽度 = 最小宽度；表格无按内容自适应列宽。
+* 无 `dg_app_set_tokens`：应用色只用主题 token；样式集中在 `style.js`。
+* 对话框/菜单：`dg_dialog_open_ex`/`dg_menu_open` 的 `count` 由数组推导，不要传；对话框 `content` 必须是 `ui.append` 创建的 text_field。
+* 未布局的 list 上 `scroll_to_row` 会崩溃，需等有高度后（timer 延迟）再滚动。
+* 封面：节点无法按缓存 image id 设图，每个节点自行异步解码（`covers.js` 按 目录+专辑 缓存字节，LRU 24 MB / 400 项）。
+* 调试：`dg_debug_post_key` 用 `Mod+Up`；文本输入先点击聚焦，再 `dg_debug_post_text_input`，Enter 前 sleep ~100 ms。
+* 残留的 `mmplayer` 进程不响应 SIGTERM，需 `kill -9`。
+* 布局状态（页面、滚动、列宽、排序、窗口位置）有意不持久化；SIGTERM/SIGINT 经 `dg_wake` → `__mmOnSignal` 保存状态后退出。
+* 截图：`MMPLAYER_SHOT=<dir> MMPLAYER_SHOT_MULTI=1` 每页一张 png。
 
-## 6. Step 4 notes (covers)
+## 6. Bench（20k 曲目 + 4000 封面，dummy 驱动）
 
-* `covers.js`: key = dir + album (shared by all tracks of an album, negative results cached), LRU bounded by 24 MB / 400 entries.
-  `coverview.js bind(node, track, maxPx)`: hides the node, queues the disk read (2 albums per timer turn), decodes with
-  `dg_node_set_image_data_ex(ASYNC, max_dimension)`, shows on `image_loaded` only if the node still wants that key → no stale image on recycled rows.
-* **ABI gap**: no call to set a *node's* picture from a cached image id (`dg_app_load_image` ids only work for list/table cell icons and
-  buttons). Every node therefore decodes its own copy from the cached bytes. Wanted: `dg_node_set_image_id(node, id)` (shares one decoded bitmap, no per-bind decode).
-* Bench 20k (dummy driver, 4000 albums × 270 KB PNG folder art, `MMPLAYER_BENCH_COVERS=<dir>` with `<dir>/<0..3999>/cover.png`):
-  scroll 3.2 ms/frame with covers vs 1.84 ms without (before covers 2.2); peak RSS 118 MB vs 91 MB (cover cache ≈25 MB).
-* Delete-playlist confirm dialog default button is 删除 (focus on the 2nd button via keys did not work in the selftest); Esc cancels.
-* Now-playing page has no lyrics yet (step 5). Artist/folder groups use the first track's art.
+| 项 | 结果 |
+|---|---|
+| 滚动 | 2.99 ms/frame |
+| 排序后滚动 | 3.11 ms/frame |
+| RSS | 93 MB |
 
-## 7. Step 5 notes (lyrics)
-
-* Lyrics list lives in `now.js` (right of cover/info, `L` toggles it; `L` from another page opens now-playing with lyrics). Synced lines are a lazy list padded with 5 blank rows each side so the first/last line can be centred; current line = row class `cur` (`.lyr-row.cur .lyr-text`, `transition` in style.js); `pos` events → `lineAt` → `rebind()` + `scrollToRow(i, "center")`.
-* User wheel (`scroll` event) pauses auto-follow for 3 s; clicking a line seeks to it and resumes following. Plain lyrics: unhighlighted list; none: "暂无歌词".
-* **drawgui bug**: `dg_lazy_scroll_to_row` on a list that is not laid out yet (app starts on the now page) SIGSEGVs in `RenderTree::local_bounds`; scrolling is therefore deferred via a timer until the list has a height.
-* Sidebar nav buttons: `text_align: "left"` prop on the button. Bar lyric line still todo (step 6/7).
-* Selftest uses 20 ms-spaced LRC lines (fixtures are 1–2 s), pauses and seeks; `MMPLAYER_SHOT_NOW=1` makes `MMPLAYER_SHOT` capture the now page.
-
-## 8. Step 6 notes (modes / MPRIS / bar lyric)
-
-* Bar lyric line: `playerbar.js` loads lyrics itself on `track` (shared cache) and updates on `pos` via `lineAt` (only when the line changes).
-* MPRIS: `LoopStatus` (None/Track/Playlist ↔ seq/one/loop) and `Shuffle` are now read-write (`mod_media.cpp`, commands `setLoop`/`setShuffle`; `media.setState({loop, shuffle})`). Checked with busctl on the session bus: Play/Pause/Next/Seek, Volume set, Metadata (title, length, artUrl, trackid), Position, Loop/Shuffle set + read.
-* Gotcha: leftover `mmplayer` processes ignore SIGTERM; a stale instance keeps the bus name and makes tests look like old code (use `kill -9`).
-* Still open: drag&drop verification, state restore polish (step 7).
-
-## 9. Step 7 notes (restore / polish)
-
-* SIGTERM/SIGINT: `src/main.cpp` handler → `dg_wake` → pump hook calls `globalThis.__mmOnSignal` (JS saves state, `ui.quit`); a third signal `_Exit`s. Verified with `kill -TERM` on a running instance.
-* Layout state (view, scroll, columns, sort, window geometry) is deliberately not persisted; old config keys are dropped on load. Sort lives in memory (`view.sorts`).
-* Table flex columns only *grow* from their base width, never shrink: base widths = min widths now, otherwise the group-mode table (narrower) got a horizontal scrollbar.
-* Visual check: `MMPLAYER_SHOT=<dir> MMPLAYER_SHOT_MULTI=1` writes one png per page (all, artists, albums, playlist, queue, now, settings, dark).
+`MMPLAYER_BENCH=<n>` 假库；`MMPLAYER_BENCH_COVERS=<dir>`（`<dir>/<0..3999>/cover.png`）。

@@ -1,6 +1,7 @@
 # 跨端音乐播放器方案 v2
 
-> 状态：**P1 进行中**（v2 方案；仓库 BBDXF/mmplayer，Linux 骨架 + CI 构建 Linux/Windows）。
+> 状态：**P1 进行中**；UI 已迁移到新 drawgui API（`drawgui-new-api` 已合入 main）。下一步：① 用户手动验收；② drawgui 支持 TS；③ mmplayer 重构为 TS。
+> 仓库 BBDXF/mmplayer，Linux 骨架 + CI 构建 Linux/Windows。
 > 结论：**桌面**一套共享框架 = drawgui UI + QuickJS 业务核心 + libmpv；**Android** 只复用 libmpv `.so` 与 QuickJS，其余全原生（本质是 andyplayer 把 ExoPlayer 换成 libmpv）。先 Windows + Linux，先只做音乐。
 
 ---
@@ -16,10 +17,7 @@
 ## 2. 现状（已核验）
 
 - **libmmpv**：支持 Linux x86_64/arm64、Windows x86_64/arm64（llvm-mingw，只导入系统 DLL）、Android 4 个 ABI。music 版 gzip 约 2.6–2.7 MB。只导出 C ABI `mpv_*`。
-- **drawgui**：**v0.3.0-preview.9 已基本可用**（ABI 0.8）：HiDPI、LIST 虚拟化、图片引用计数、字体、拖放/文件对话框/剪贴板、无边框窗口 + 内置标题栏（`MMPLAYER_SYSTEM_FRAME=1` 可改回系统边框）；预编译包（Linux 需系统 SDL3 ≥ 3.2；Windows 自带 SDL3.dll）；
-  QuickJS 宿主 `drawgui_qjs`（轮询事件循环，`setTimeout`/Promise/console，模块 `dg` 含全部 136 个 C ABI 函数，辅助模块 `drawgui`：on/once/run/mount/patch）；
-  线程安全的 `dg_wake()` / `dg_post_user_event()`。
-  - 预编译包只带 `drawgui_qjs` 可执行文件，**没有可复用的宿主库**，无法注册额外原生模块 → P1 自建宿主（见 §3.1）。
+- **drawgui**：**v0.3.0-preview.13** 已可用：统一 uniform API（`ui.<kind>(parent, props)`）、HiDPI、LIST/table 虚拟化、图片、字体、拖放/文件对话框/剪贴板、无边框窗口 + 标题栏（`MMPLAYER_SYSTEM_FRAME=1` 改回系统边框）；预编译包（Linux 需系统 SDL3 ≥ 3.2；Windows 自带 SDL3.dll）；可复用 JS 运行时库 `drawgui::js`（P1 自有宿主 `mmplayer` 链接它并注册原生模块）；线程安全 `dg_wake()` / `dg_post_user_event()`。
 - **工具链**：drawgui 用 MSVC，libmmpv 用 mingw，**不能静态链接成一个二进制**。Windows 包 = `app.exe` + `libmpv-2.dll` + `SDL3.dll`（+ curl），只走纯 C ABI 边界，内存用 `mpv_free` 释放。
 - **andyplayer**（`/home/andy/ai_home/learn/andyplayer`）：Kotlin/Compose/ExoPlayer，QuickJS 插件（bili、lyrics_kuwo、lyrics_netease 等）需要 HTTP。
 
@@ -27,14 +25,14 @@
 
 | 依赖 | 版本 | 用途 |
 |---|---|---|
-| drawgui | `v0.3.0-preview.9`（linux-x64.tar.gz / windows-x64.zip） | C ABI 库 `libdrawgui`、JS 运行时库 `drawgui_js`（`drawgui::js`：`dg` 绑定、`drawgui.js`、导出 QuickJS C API） |
+| drawgui | `v0.3.0-preview.13`（linux-x64.tar.gz / windows-x64.zip） | C ABI 库 `libdrawgui`、JS 运行时库 `drawgui_js`（`drawgui::js`：`dg` 绑定、`drawgui.js`、导出 QuickJS C API） |
 | libmmpv | `v0.1.0-preview.1`（music-linux-x86_64-net / music-win-x86_64-net） | libmpv 动态库 + `mpv/client.h` |
 | quickjs-ng | 内置于 `drawgui_js`（`v0.18.0`），mmplayer 不再单独引用 | JS 引擎 |
 | libcurl | Linux 系统 dev 包；Windows vcpkg（`x64-windows-static-md`） | `http.request` |
 
 哈希见 `cmake/Deps.cmake`。
 
-> 截至 2026-12-02 核对：drawgui `v0.3.0-preview.9`、libmmpv `v0.1.0-preview.1` 均为各自最新发布版本。
+> 截至 2026-12-06 核对：drawgui `v0.3.0-preview.13`、libmmpv `v0.1.0-preview.1` 均为各自最新发布版本。
 
 ## 3. 架构
 
@@ -154,10 +152,6 @@ STREAMINFO total_samples 与完整解码输出一致（如 10231200 / 8999900 / 
 - 在线曲目进入同一队列 / 歌单；缓存与错误提示沿用 A1 的结构（Track 增加 `source` 字段）。
 - 在线封面 / 歌词的异步加载走 `dg_node_set_image_data_ex(ASYNC)`。
 
-### drawgui 缺口（A1 记录；preview.8 已解决大部分）
-- 已解决（preview.8）：`DG_ROW_ACCENT` 播放行高亮；`DG_EVENT_SUBMIT/BLUR` 替代 Enter 快捷键；`table_set_cells` 保留选中（并支持行 key）；`dg_node_scroll_to` + `DG_EVENT_SCROLL`；`dg_node_get_rect`；`dg_app_load_image_ex(ASYNC|KEEP_COLORS)`；内置 album / repeat-one 等图标（已删除 `app/icons/`）。
-- 仍存在：表格行图标固定 16 px（封面缩略图只有 16 px）；表格不支持 `dg_node_get_scroll_offset` / `scroll_to`，无法得知可见行，封面按“全部专辑、从上到下、每 tick 一张”后台加载（每专辑一次，缓存上限 600）；列表行没有强调色文字标志，歌词当前行用选中高亮；对话框内文本输入（`dg_dialog_open_ex` content）未采用，歌单重命名仍是标题处内联文本框（现用 SUBMIT/BLUR 确认）。
-
 ### P8 实现记录（2026-12-02）
 - 播放行：`DG_ROW_ACCENT` + 首列小播放图标；封面：`app/covers.js`（按 目录+专辑+专辑歌手 去重，异步解码 ≤64 px，缓存持有一份引用，淘汰时释放；占位用 album 图标）。
 - 歌词页：`nLyrics` 列表 + 前后各 4 个空行，`dg_node_scroll_to` 450 ms 缓动居中，用户滚轮（`DG_EVENT_SCROLL`）后 3 s 内不自动滚动；点行跳转。取代固定行窗口。
@@ -169,7 +163,7 @@ STREAMINFO total_samples 与完整解码输出一致（如 10231200 / 8999900 / 
 - `media` 原生模块（`src/mod_media.cpp` + `app/media.js`）：Linux = MPRIS，运行时 `dlopen("libdbus-1.so.3")`，无链接依赖，无会话总线则静默关闭；封面写临时文件作 `mpris:artUrl`。Windows = SMTC（C++/WinRT + `ISystemMediaTransportControlsInterop`，窗口句柄用 EnumWindows 找本进程顶层窗口），含媒体键。**Windows 部分只通过 MSVC CI 编译，未在真机验证。**
 - 未做：托盘 / 最小化到托盘；SMTC 进度拖动只做了 PlaybackPositionChangeRequested。
 
-## 单 exe 分发（drawgui preview.9 资源包）
+## 单 exe 分发（drawgui 资源包）
 - `app/`（含 `manifest.json`）以 BYTECODE 编译为 pack 并 EMBED 进 `mmplayer`；`main.cpp` 挂载内嵌 pack 后运行 manifest 的 `main`。开发模式：`MMPLAYER_APP_DIR=<dir>` 或 `--app <dir>` 挂载目录（高优先级）。第一个参数为 `.js` 时仍直接运行该脚本（测试用）。
 - 主题/图标走 `dg_theme_load_pack` / `dg_app_load_icon`（内置包已含 fluent2 与所需全部图标，无需额外资源）；不再复制 `share/drawgui`。
 - Linux 包：`bin/mmplayer lib/*.so run.sh LICENSES`（无 `app/`、`share/`）。Windows CI 产出便携 zip 作为 artifact。
