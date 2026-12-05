@@ -312,7 +312,9 @@ export async function verify(A) {
       const cr = rect(np.rowNode(ci + 5));
       if (Math.abs(cr.y + cr.h / 2 - mid) > cr.h * 1.5) fail(`current lyric not centred ${cr.y + cr.h / 2} vs ${mid}`);
       // click a visible line -> seek to its time
-      const target = np.range().last - 1;
+      // built rows include overscan: pick the last row fully inside the list viewport
+      let target = np.range().last;
+      while (target > ci + 5 && rect(np.rowNode(target)).y + rect(np.rowNode(target)).h > vr.y + vr.h) target--;
       await clickNode(np.rowNode(target));
       if (!(await until(() => Math.abs(pl.pos - (target - 5) * 0.02) < 0.15, 3000))) fail(`lyric click seek: pos ${pl.pos} want ${(target - 5) * 0.02}`);
       await key("L");
