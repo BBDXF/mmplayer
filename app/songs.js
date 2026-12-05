@@ -43,6 +43,10 @@ export function create(parent, { onInfo, addTo, source }) {
     } else {
       const j = src.mode === "queue" ? P.move(row, d) : src.mode === "playlist" ? L.movePlaylistTrack(src.playlist, row, d) : row;
       if (j === row) return;
+      refresh();
+      selectedRow = j;
+      table.set("selected", j);
+      return;
     }
     refresh();
   };
