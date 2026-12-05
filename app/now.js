@@ -1,86 +1,75 @@
 // Now-playing page: large cover + track info (lyrics join in step 5). Look: .now-* in style.js.
 import * as ui from "drawgui";
-import { dg } from "drawgui";
-import { app } from "./ctx.js";
 import { coverBytes } from "./covers.js";
 import * as CV from "./coverview.js";
 import * as P from "./player.js";
 import { pl } from "./player.js";
 import { loadLyrics, lineAt } from "./lyrics.js";
 
-const label = (props, text = "") => ({ type: "label", props: { text_align: "left", ...props }, text });
 export const SIZE = 280;
 
 export function create(parent) {
-  const root = ui.append(app, parent, { type: "box", props: { direction: "row", align: "center", justify: "center", width: "100%", grow: 1, shrink: 1, gap: 40, visible: false } });
-  const left = ui.append(app, root, { type: "box", props: { direction: "column", align: "center", justify: "center", width: SIZE, shrink: 0, gap: 16 } });
-  const cv = ui.append(app, left, { type: "box", props: { direction: "column", align: "center", justify: "center", width: SIZE, height: SIZE, shrink: 0, overflow: "clip" } });
-  dg.dg_node_set_class(cv, "cover");
-  const img = ui.append(app, cv, { type: "image", props: { width: SIZE, height: SIZE, image_fit: "cover", visible: false } });
-  const note = ui.append(app, cv, label({ width: SIZE, height: SIZE, text_align: "center" }, "♪"));
-  dg.dg_node_set_class(note, "cover-note-big");
-  const info = ui.append(app, left, { type: "box", props: { direction: "column", justify: "center", width: SIZE, shrink: 1, gap: 6 } });
-  const title = ui.append(app, info, label({ width: "100%", height: 34 }));
-  const artist = ui.append(app, info, label({ width: "100%", height: 22 }));
-  const album = ui.append(app, info, label({ width: "100%", height: 20 }));
-  dg.dg_node_set_class(title, "now-title");
-  dg.dg_node_set_class(artist, "now-artist");
-  dg.dg_node_set_class(album, "page-sub");
-  // --- lyrics: lazy list (synced lines padded with PAD blank rows so the first/last line can sit centred) ---
+  const root = ui.box(parent, { direction: "row", align: "center", justify: "center", width: "100%", grow: 1, shrink: 1, gap: 40, visible: false });
+  const left = ui.box(root, { direction: "column", align: "center", justify: "center", width: SIZE, shrink: 0, gap: 16 });
+  const cv = ui.box(left, { class: "cover", direction: "column", align: "center", justify: "center", width: SIZE, height: SIZE, shrink: 0, overflow: "clip" });
+  const img = ui.image(cv, { width: SIZE, height: SIZE, image_fit: "cover", visible: false });
+  const note = ui.text(cv, { class: "cover-note-big", width: SIZE, text_align: "center", text: "♪" });
+  const info = ui.box(left, { direction: "column", justify: "center", width: SIZE, shrink: 1, gap: 6 });
+  const title = ui.text(info, { class: "now-title", width: "100%" });
+  const artist = ui.text(info, { class: "now-artist", width: "100%" });
+  const album = ui.text(info, { class: "page-sub", width: "100%" });
+  // --- lyrics: list (synced lines padded with PAD blank rows so the first/last line can sit centred) ---
   const PAD = 5, ROW = 56, FOLLOW_PAUSE = 3000;
   let lyr = null, synced = false, cur = -1, pausedUntil = 0, showLyrics = true, lastKey = "";
   const lines = () => (lyr ? lyr.lines : []);
   const pad = () => (synced ? PAD : 0);
-  const lbox = ui.append(app, root, { type: "box", props: { direction: "column", grow: 1, shrink: 1, min_width: 0, height: "100%", visible: false } });
-  const empty = ui.append(app, lbox, label({ width: "100%", height: "100%", text_align: "center", visible: false }, "暂无歌词"));
-  dg.dg_node_set_class(empty, "lyr-empty");
-  const lroot = ui.append(app, lbox, { type: "list", props: { width: "100%", grow: 1, shrink: 1, min_height: 0 } });
-  dg.dg_node_set_class(lroot, "lyr-list");
-  const list = ui.lazyList(app, lroot, {
-    rowHeight: ROW, count: 0,
-    types: {
-      row: {
-        build(r) {
-          const box = ui.append(app, r, { type: "box", props: { direction: "column", justify: "center", width: "100%", height: ROW, padding_l: 16, padding_r: 16, gap: 2 } });
-          const text = ui.append(app, box, label({ width: "100%", height: 26 }));
-          const tr = ui.append(app, box, label({ width: "100%", height: 18 }));
-          dg.dg_node_set_class(text, "lyr-text");
-          dg.dg_node_set_class(tr, "lyr-tr");
-          return { text, tr };
-        },
-        bind(st, row, r) {
-          const i = row - pad();
-          const l = lines()[i];
-          dg.dg_node_set_class(r, "lyr-row" + (synced && i === cur ? " cur" : "") + (synced && l && i < cur ? " past" : ""));
-          ui.setText(st.text, l ? l.text : "");
-          ui.setText(st.tr, l && l.tr ? l.tr : "");
-          ui.setProp(st.tr, "visible", !!(l && l.tr));
-        },
+  let rowCount = 0;
+  const lbox = ui.box(root, { direction: "column", grow: 1, shrink: 1, min_width: 0, height: "100%", visible: false });
+  const empty = ui.text(lbox, { class: "lyr-empty", width: "100%", height: "100%", text_align: "center", visible: false, text: "暂无歌词" });
+  const rowsState = new Map(); // row root handle -> {text, tr}
+  const list = ui.list(lbox, {
+    class: "lyr-list", width: "100%", grow: 1, shrink: 1, min_height: 0, rowHeight: ROW,
+    provider: {
+      count: () => rowCount,
+      key: (i) => i + 1,
+      bind(row, r) {
+        let st = rowsState.get(r.handle);
+        if (!st) {
+          const box = ui.box(r, { direction: "column", justify: "center", width: "100%", height: ROW, padding_l: 16, padding_r: 16, gap: 2 });
+          rowsState.set(r.handle, (st = { root: r, text: ui.text(box, { class: "lyr-text", width: "100%" }), tr: ui.text(box, { class: "lyr-tr", width: "100%" }) }));
+        }
+        st.row = row;
+        const i = row - pad();
+        const l = lines()[i];
+        r.set("class", "lyr-row" + (synced && i === cur ? " cur" : "") + (synced && l && i < cur ? " past" : ""));
+        st.text.set("text", l ? l.text : "");
+        st.tr.set("text", l && l.tr ? l.tr : "");
+        st.tr.set("visible", !!(l && l.tr));
       },
     },
-  });
-  ui.on(lroot, "scroll", () => (pausedUntil = Date.now() + FOLLOW_PAUSE));
-  ui.on(lroot, "list_select", (e) => {
-    const l = synced ? lines()[e.x - PAD] : null;
-    if (!l) return;
-    pausedUntil = 0;
-    if (P.current()) P.seekTo(l.t);
+    onScroll: () => (pausedUntil = Date.now() + FOLLOW_PAUSE),
+    onSelect(e) {
+      const l = synced ? lines()[e.index - PAD] : null;
+      if (!l) return;
+      pausedUntil = 0;
+      if (P.current()) P.seekTo(l.t);
+    },
   });
   const follow = (force) => {
     if (!synced || !showLyrics) return;
     const i = lineAt(lines(), pl.pos);
     if (i === cur && !force) return;
     cur = i;
-    list.rebind();
+    list.call("refresh");
     if (i >= 0 && (force || Date.now() >= pausedUntil)) scrollSoon(i + PAD);
   };
-  const scrollSoon = (row) => list.scrollToRow(row, "center"); // drawgui defers it until the list is laid out
+  const scrollSoon = (row) => list.call("scroll_to", row, 2); // 2 = centre; drawgui defers it until the list is laid out
   const apply = () => {
-    ui.setProp(info, "visible", true);
-    ui.setProp(lbox, "visible", showLyrics);
-    ui.setProp(root, "gap", showLyrics ? 40 : 0);
-    ui.setProp(empty, "visible", showLyrics && !lyr);
-    ui.setProp(lroot, "visible", showLyrics && !!lyr);
+    info.set("visible", true);
+    lbox.set("visible", showLyrics);
+    root.set("gap", showLyrics ? 40 : 0);
+    empty.set("visible", showLyrics && !lyr);
+    list.set("visible", showLyrics && !!lyr);
   };
   const loadFor = (t) => {
     const key = t ? t.path : "";
@@ -91,24 +80,26 @@ export function create(parent) {
     synced = !!(lyr && lyr.synced);
     cur = -1;
     pausedUntil = 0;
-    list.setCount(lyr ? lines().length + 2 * pad() : 0);
-    list.rebind();
+    rowCount = lyr ? lines().length + 2 * pad() : 0;
+    list.call("refresh");
   };
   return {
-    root, img, list, listNode: lroot,
+    root, img, list, listNode: list,
+    rowNode: (i) => [...rowsState.values()].find((st) => st.row === i)?.root,
+    range() { let first = 1e9, last = -1; for (const st of rowsState.values()) if (st.row >= 0) (first = Math.min(first, st.row), (last = Math.max(last, st.row))); return { first: last < 0 ? -1 : first, last }; },
     lyrics: () => ({ shown: showLyrics, synced, cur, count: lines().length, has: !!lyr, pausedUntil }),
     isShown: () => showLyrics,
     setLyrics(v) { showLyrics = v; apply(); this.refresh(); },
     on(ev) { if (ev === "pos") follow(false); },
-    show: (v) => ui.setProp(root, "visible", v),
+    show: (v) => root.set("visible", v),
     refresh() {
       const t = P.current();
       const data = t ? coverBytes(t) : null;
-      ui.setProp(note, "visible", !data);
+      note.set("visible", !data);
       CV.bind(img, data ? t : null, SIZE * 2);
-      ui.setText(title, t ? t.title : "未在播放");
-      ui.setText(artist, t ? t.artist : "");
-      ui.setText(album, t ? t.album : "");
+      title.set("text", t ? t.title : "未在播放");
+      artist.set("text", t ? t.artist : "");
+      album.set("text", t ? t.album : "");
       loadFor(t);
       apply();
       follow(true);

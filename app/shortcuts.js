@@ -25,7 +25,7 @@ export function init({ searchNode, goAll, toggleLyrics }) {
     mute: () => P.toggleMute(),
     mode: () => P.cycleMode(),
     lyrics: () => toggleLyrics(),
-    search: () => (goAll(), dg.dg_node_focus(searchNode)),
+    search: () => (goAll(), searchNode.call("focus")),
   };
   const byId = new Map();
   KEYS.forEach(([chord, name, bare], i) => {
@@ -36,7 +36,7 @@ export function init({ searchNode, goAll, toggleLyrics }) {
     if (ui.env("MMPLAYER_DBG")) console.log("action " + JSON.stringify(e));
     const a = byId.get(e.action_id);
     if (!a) return;
-    if (a.bare && dg.dg_window_get_focus(window) === searchNode) return;
+    if (a.bare && dg.dg_window_get_focus(window) === searchNode.handle) return;
     act[a.name]();
   });
   return (name) => act[name]();

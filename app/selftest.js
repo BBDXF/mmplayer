@@ -63,11 +63,12 @@ export async function verify(A) {
     throw new Error(m);
   };
   setTimeout(() => fail("watchdog 40 s"), 40000);
-  const rect = (node) => dg.dg_node_get_rect(node);
+  const rect = (node) => dg.dg_node_get_rect(ui.unwrap(node));
   const mid = (node) => { const r = rect(node); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
   const click = async (x, y, times = 1) => {
     x = Math.round(x); y = Math.round(y);
     dg.dg_debug_warp_pointer(window, x, y);
+    await sleep(60);
     for (let i = 0; i < times; i++) {
       dg.dg_debug_post_pointer_button_ex(window, 1, x, y, 1, 0);
       dg.dg_debug_post_pointer_button_ex(window, 0, x, y, 1, 0);
@@ -90,9 +91,9 @@ export async function verify(A) {
 
   // --- shell: table fills the page, titlebar, nav, search -------------------------------------------------------------------
   await sleep(300);
-  const T = view.table;
+  const T = view.probe;
   if (view.rows().length !== 3) fail("table rows " + view.rows().length);
-  const tr = rect(T.root), pr = rect(n.page), br = rect(n.bar);
+  const tr = rect(view.table), pr = rect(n.page), br = rect(n.bar);
   if (!(tr.w > 400 && tr.h > 150)) fail(`table not laid out: ${JSON.stringify(tr)}`);
   if (Math.abs(tr.h - pr.h) > 4 || Math.abs(tr.w - (pr.w - 48)) > 4) fail(`table does not fill the page: table ${JSON.stringify(tr)} page ${JSON.stringify(pr)}`);
   if (br.y + br.h > rect(n.root).y + rect(n.root).h + 1 || br.h < 60) fail("player bar not at the bottom " + JSON.stringify(br));
@@ -102,12 +103,12 @@ export async function verify(A) {
   // --- covers: title-cell thumbnails decode async, hidden placeholder until loaded, recycled rows never keep a stale picture ---
   {
     const CVS = await import("./coverview.js"), CO = await import("./covers.js");
-    const imgOf = (r) => T.stateOf(r)?.cells[1]?.img;
+    const imgOf = (r) => T.cell(r, 1)?.img;
     const rootRows = view.rows().map((t, i) => [t, i]).filter(([t]) => t.path.startsWith(root + "/") && !t.path.slice(root.length + 1).includes("/"));
     if (!rootRows.length) fail("no root-level tracks for the cover test");
     const [, ri] = rootRows[0];
     if (!(await until(() => CVS.stats.loaded > 0, 4000))) fail(`no cover loaded: ${JSON.stringify(CVS.stats)}`);
-    if (!imgOf(ri) || dg.dg_node_get_rect(imgOf(ri)).w < 8) fail("cover image node not laid out");
+    if (!imgOf(ri) || rect(imgOf(ri)).w < 8) fail("cover image node not laid out");
     if (CO.cacheStats().entries < 1) fail("cover cache empty");
     if (CVS.stats.reads > 3) fail("cover read once per album, got " + CVS.stats.reads);
     // recycle: bind the same node to nothing -> hidden (no stale picture)
@@ -130,6 +131,8 @@ export async function verify(A) {
   const w = T.widths();
   const colX = (c) => hdr.x + w.slice(0, c).reduce((a, b) => a + b, 0) + w[c] / 2;
   const titles = () => view.rows().map((t) => t.title).join("|");
+  ui.on(null, "drag", (e) => console.log("DBG drag " + JSON.stringify([e.node, e.x, e.y, e.clicks])));
+  console.log("DBG tbl " + view.table.handle + " hdr " + T.header.handle + " col " + colX(1));
   await click(colX(1), hdr.y + hdr.h / 2);
   const asc = [...view.rows()].map((t) => t.title.toLowerCase());
   if (asc.join() !== [...asc].sort().join() || view.sorts.all?.c !== 1) fail("header click did not sort ascending: " + titles());
@@ -153,14 +156,14 @@ export async function verify(A) {
 
   // --- play: double-click a row, Enter on the keyboard selection ---------------------------------------------------------
   P.setMode("seq");
-  const lr = rect(T.list);
+  const lr = rect(T.body);
   await click(lr.x + 200, lr.y + 20, 2);
   if (!(await until(() => P.current() && P.current().path === view.rows()[0].path, 3000))) fail("double-click did not play row 0");
   if (pl.queue.length !== 3) fail("double-click must queue the whole list, got " + pl.queue.length);
   if (!(await until(() => pl.duration > 0.5 && pl.pos > 0.1, 5000))) fail(`no playback progress (dur ${pl.duration} pos ${pl.pos})`);
-  if (!(ui.getSlider(n.seek) > 0)) fail("seek slider did not follow time-pos");
-  if (T.stateOf(0) === undefined) fail("playing row not materialised");
-  dg.dg_node_focus(T.list);
+  if (!(n.seek.get("value") > 0)) fail("seek slider did not follow time-pos");
+  if (!T.cell(0, 1)) fail("playing row not materialised");
+  view.table.call("focus");
   await key("Down");
   await key("Enter");
   if (!(await until(() => pl.cur === 1 || P.current()?.path === view.rows()[T.selected()]?.path, 3000))) fail("Enter did not play the selected row");
@@ -200,7 +203,7 @@ export async function verify(A) {
     await until(() => pl.loaded, 3000);
     if (pl.paused) P.togglePause();
     await until(() => !pl.paused, 2000);
-    dg.dg_node_focus(T.list);
+    view.table.call("focus");
     const p0 = pl.paused;
     await key("Space");
     await sleep(500);
@@ -225,8 +228,8 @@ export async function verify(A) {
     await clickNode(n.nav.settings);
     if (store.state.view.kind !== "settings") fail("settings nav click");
     if (rect(A.page.root).h < 100 || rect(A.page.root).w < 300) fail("settings page not laid out " + JSON.stringify(rect(A.page.root)));
-    if (A.page.folders.range().last < 0) fail("folder list has no rows");
-    const st = A.page.folders.stateOf(0);
+    if (!A.page.rowState(0)) fail("folder list has no rows");
+    const st = A.page.rowState(0);
     if (!st) fail("folder row not materialised");
     await clickNode(A.page.rescan);
     if (!(await until(() => !L.lib.scanning && L.lib.tracks.length === 3, 8000))) fail("rescan");
@@ -245,7 +248,7 @@ export async function verify(A) {
     await key("Mod+F");
     if (store.state.view.kind !== "all") fail("Ctrl+F did not go to the library");
     await sleep(100);
-    if (dg.dg_window_get_focus(window) !== n.search) fail("Ctrl+F did not focus search");
+    if (dg.dg_window_get_focus(window) !== n.search.handle) fail("Ctrl+F did not focus search");
     dg.dg_debug_post_text_input(window, "c_tone");
     if (!(await until(() => view.rows().length === 1, 2000))) fail("typing in search gave " + view.rows().length);
     await key("Space");
@@ -258,19 +261,19 @@ export async function verify(A) {
   // --- groups / playlists / queue (real clicks, dialog + menu keys) ----------------------------------------------------
   {
     const { grp, pls } = A;
-    const T2 = view.table;
-    const cell = (row, name) => { const st = T2.stateOf(row); if (!st) fail("row not materialised " + row); return st.cells[5][name]; };
+    const T2 = view.table, TP = view.probe;
+    const cell = (row, name) => { const st = TP.cell(row, 5); if (!st) fail("row not materialised " + row); return st[name]; };
     for (const kind of ["artists", "albums", "folders"]) {
       await clickNode(n.nav[kind]);
       if (store.state.view.kind !== kind) fail("nav " + kind);
       await sleep(150);
       const gl = grp.groups();
       if (gl.length < 1) fail(kind + " has no groups");
-      const gr = rect(grp.root), tr2 = rect(T2.root);
+      const gr = rect(grp.root), tr2 = rect(T2);
       if (!(gr.w > 200 && gr.h > 100) || !(tr2.x >= gr.x + gr.w - 2) || tr2.w < 300) fail(`${kind} layout group ${JSON.stringify(gr)} table ${JSON.stringify(tr2)}`);
       const total = gl.reduce((a, g) => a + g.tracks.length, 0);
       if (total !== 3) fail(kind + " groups lose tracks: " + total);
-      const first = grp.list.stateOf(0);
+      const first = grp.rowState(0);
       if (!first) fail(kind + " group row not materialised");
       await click(gr.x + 60, gr.y + 28 + 56 * (gl.length > 1 ? 1 : 0));
       const gsel = gl[gl.length > 1 ? 1 : 0];
@@ -305,14 +308,14 @@ export async function verify(A) {
       if (!(await until(() => /^line \d+$/.test(A.bar.lyricText()), 3000))) fail("bar lyric line: " + A.bar.lyricText());
       await sleep(800);
       const ci = np.lyrics().cur;
-      const rg = np.list.range();
+      const rg = np.range();
       if (!(rg.first <= ci + 5 && rg.last >= ci + 5)) fail("current lyric line not scrolled into view " + JSON.stringify(rg));
       const vr = rect(np.listNode), mid = vr.y + vr.h / 2;
-      const cr = rect(dg.dg_lazy_row_root(np.listNode, ci + 5).value);
+      const cr = rect(np.rowNode(ci + 5));
       if (Math.abs(cr.y + cr.h / 2 - mid) > cr.h * 1.5) fail(`current lyric not centred ${cr.y + cr.h / 2} vs ${mid}`);
       // click a visible line -> seek to its time
-      const target = np.list.range().last - 1;
-      await clickNode(dg.dg_lazy_row_root(np.listNode, target).value);
+      const target = np.range().last - 1;
+      await clickNode(np.rowNode(target));
       if (!(await until(() => Math.abs(pl.pos - (target - 5) * 0.02) < 0.15, 3000))) fail(`lyric click seek: pos ${pl.pos} want ${(target - 5) * 0.02}`);
       await key("L");
       if (np.lyrics().shown) fail("L did not hide lyrics");
@@ -383,7 +386,7 @@ export async function verify(A) {
     await clickNode(cell(1, "up"));
     if (pl.queue.map((t) => t.path).join() !== q0.join()) fail("queue move up");
     await sleep(100);
-    const lr2 = rect(T2.list);
+    const lr2 = rect(TP.body);
     await click(lr2.x + 200, lr2.y + 20 + 40, 2);
     if (!(await until(() => pl.cur === 1, 2000))) fail("queue double-click jump: cur " + pl.cur);
     const len = pl.queue.length;

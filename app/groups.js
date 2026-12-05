@@ -1,52 +1,47 @@
-// Group list (artists / albums): a lazy list of group rows on the left of the songs table. Look: .group-row in style.js.
+// Group list (artists / albums): a ui.list of group rows on the left of the songs table. Look: .group-row in style.js.
 import * as ui from "drawgui";
-import { dg } from "drawgui";
-import { app } from "./ctx.js";
 import * as L from "./library.js";
 import * as CV from "./coverview.js";
-
-const label = (props, text = "") => ({ type: "label", props: { text_align: "left", ...props }, text });
 
 export function create(parent, { onSelect, onPlay }) {
   let groups = [];
   let kind = "artists";
   let sel = "";
-  const root = ui.append(app, parent, { type: "list", props: { width: 300, height: "100%", shrink: 0, visible: false } });
-  dg.dg_node_set_class(root, "group-list");
-  const list = ui.lazyList(app, root, {
-    rowHeight: 56, count: 0,
-    types: {
-      row: {
-        build(r) {
-          const row = ui.append(app, r, { type: "box", props: { direction: "row", align: "center", width: "100%", height: 56, gap: 10, padding_l: 10, padding_r: 10 } });
-          const cv = ui.append(app, row, { type: "box", props: { width: 40, height: 40, shrink: 0, overflow: "clip" } });
-          dg.dg_node_set_class(cv, "cover");
-          const img = ui.append(app, cv, { type: "image", props: { width: 40, height: 40, image_fit: "cover", visible: false } });
-          const box = ui.append(app, row, { type: "box", props: { direction: "column", justify: "center", grow: 1, shrink: 1, min_width: 0, height: 56, gap: 2 } });
-          const name = ui.append(app, box, label({ width: "100%", height: 20 }));
-          const sub = ui.append(app, box, label({ width: "100%", height: 16 }));
-          dg.dg_node_set_class(name, "group-name");
-          dg.dg_node_set_class(sub, "group-sub");
-          return { name, sub, img };
-        },
-        bind(st, row, r) {
-          const g = groups[row];
-          dg.dg_node_set_class(r, "group-row" + (g && g.key === sel ? " active" : ""));
-          ui.setText(st.name, g?.label ?? "");
-          CV.bind(st.img, g ? g.tracks[0] ?? null : null, 128);
-          ui.setText(st.sub, g ? `${g.tracks.length} 首${g.sub ? " · " + g.sub : ""}` : "");
-        },
+  const rowsState = new Map(); // row root handle -> {name, sub, img}
+  const root = ui.list(parent, {
+    class: "group-list", width: 300, height: "100%", shrink: 0, visible: false, rowHeight: 56,
+    provider: {
+      count: () => groups.length,
+      key: (i) => i + 1,
+      bind(i, r) {
+        let st = rowsState.get(r.handle);
+        if (!st) {
+          const row = ui.box(r, { direction: "row", align: "center", width: "100%", height: 56, gap: 10, padding_l: 10, padding_r: 10 });
+          const cv = ui.box(row, { class: "cover", width: 40, height: 40, shrink: 0, overflow: "clip" });
+          const img = ui.image(cv, { width: 40, height: 40, image_fit: "cover", visible: false });
+          const box = ui.box(row, { direction: "column", justify: "center", grow: 1, shrink: 1, min_width: 0, gap: 2 });
+          rowsState.set(r.handle, (st = { row: -1, img, name: ui.text(box, { class: "group-name", width: "100%" }), sub: ui.text(box, { class: "group-sub", width: "100%" }) }));
+        }
+        st.row = i;
+        const g = groups[i];
+        r.set("class", "group-row" + (g && g.key === sel ? " active" : ""));
+        st.name.set("text", g?.label ?? "");
+        CV.bind(st.img, g ? g.tracks[0] ?? null : null, 128);
+        st.sub.set("text", g ? `${g.tracks.length} 首${g.sub ? " · " + g.sub : ""}` : "");
       },
     },
-  });
-  ui.on(root, "list_select", (e) => {
-    const g = groups[e.x];
-    if (!g) return;
-    onSelect(g);
-    if (e.clicks === 2) onPlay(g);
+    onSelect(e) {
+      const g = groups[e.index];
+      if (g) onSelect(g);
+    },
+    onActivate(e) {
+      const g = groups[e.index];
+      if (g) onPlay(g);
+    },
   });
   return {
-    root, list,
+    root, list: root,
+    rowState: (i) => [...rowsState.values()].find((st) => st.row === i),
     groups: () => groups,
     find: (key) => groups.find((g) => g.key === key),
     /** reload the groups of `k` (filtered by `q` on the label); `selKey` is the highlighted group */
@@ -56,9 +51,8 @@ export function create(parent, { onSelect, onPlay }) {
       const all = L.groupsOf(kind);
       const w = q.toLowerCase();
       groups = w ? all.filter((g) => g.label.toLowerCase().includes(w)) : all;
-      list.setCount(groups.length);
-      list.rebind();
+      root.call("refresh");
     },
-    show: (v) => ui.setProp(root, "visible", v),
+    show: (v) => root.set("visible", v),
   };
 }

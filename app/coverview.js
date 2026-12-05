@@ -25,7 +25,7 @@ function hide(node) {
 }
 function show(node, key, e) {
   try {
-    dg.dg_node_set_image_id(node, e.id);
+    dg.dg_node_set_image_id(ui.unwrap(node), e.id);
     ui.setProp(node, "visible", true);
     shown.set(node, key);
   } catch (err) { want.delete(node); shown.delete(node); } // node destroyed before the async load finished
@@ -78,6 +78,7 @@ function pump() {
 }
 /** `max`: longest side in px to keep (≈2x the shown size; use the same value for the same album to share one decode). t = null clears the node. */
 export function bind(node, t, max = 128) {
+  node = ui.unwrap(node); // key the maps by the raw handle
   if (!listening) { listening = true; ui.on(null, "image_loaded", onLoaded); }
   if (!t) { want.set(node, null); return hide(node); }
   const key = coverKey(t) + "\0" + max;
@@ -93,4 +94,4 @@ export function bind(node, t, max = 128) {
   queue.push(node);
   if (timer === null) timer = setTimeout(pump, 0);
 }
-export const isShown = (node) => shown.has(node);
+export const isShown = (node) => shown.has(ui.unwrap(node));

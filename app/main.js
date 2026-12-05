@@ -34,7 +34,7 @@ const grp = groups.create(n.content, {
   onSelect: (g) => store.set({ view: { kind: state.view.kind, arg: g.key } }),
   onPlay: (g) => g.tracks.length && P.playList(g.tracks, 0),
 });
-const view = songs.create(app, n.content, {
+const view = songs.create(n.content, {
   onInfo: () => updateSub(),
   addTo: (tracks, anchor) => pls.addMenu(tracks, anchor),
   source() {
@@ -105,10 +105,9 @@ function reload() {
 // --- theme: a variant switch; the stylesheet follows through tokens -----------------------------------------------------------
 function applyTheme() {
   setVariant(state.dark);
-  if (n.titlebar) dg.dg_titlebar_set_icon(n.titlebar, state.dark ? ICON.brandDark : ICON.brandLight);
+  if (n.titlebar) dg.dg_titlebar_set_icon(n.titlebar.handle, state.dark ? ICON.brandDark : ICON.brandLight);
   if (n.theme) {
-    dg.dg_node_set_icon(n.theme, ICON[state.dark ? "light-theme" : "dark-theme"]);
-    dg.dg_node_set_tooltip(n.theme, state.dark ? "浅色模式" : "深色模式");
+    n.theme.set({ icon: ICON[state.dark ? "light-theme" : "dark-theme"] || undefined, tooltip: state.dark ? "浅色模式" : "深色模式" });
   }
 }
 export function toggleTheme() {
@@ -121,7 +120,7 @@ if (n.theme) ui.on(n.theme, "click", toggleTheme);
 // --- nav + search ---------------------------------------------------------------------------------------------------------------
 function applyNav() {
   const k = state.view.kind;
-  for (const [key, node] of Object.entries(n.nav)) dg.dg_node_set_class(node, "nav-item" + (k === key ? " active" : ""));
+  for (const [key, node] of Object.entries(n.nav)) node.set("class", "nav-item" + (k === key ? " active" : ""));
   const st = k === "settings", nw = k === "now";
   ui.setProp(n.content, "visible", !st && !nw);
   nowPage.show(nw);
@@ -129,7 +128,7 @@ function applyNav() {
   page.show(st);
   ui.setProp(n.search, "visible", !st && !nw);
   ui.setProp(n.addFolder, "visible", k === "all");
-  ui.setProp(n.search, "placeholder", GROUPS[k] ? "搜索" + GROUPS[k] : "搜索歌曲、歌手、专辑");
+  n.search.set("placeholder", GROUPS[k] ? "搜索" + GROUPS[k] : "搜索歌曲、歌手、专辑");
   if (st || nw) {
     n.act.forEach((b) => ui.setProp(b, "visible", false));
     ui.setText(n.title, TITLES[k]);

@@ -36,15 +36,13 @@ export const CSS = `
 .accent:hover { background-color: var(--color-primary-hover); }
 .accent:active { background-color: var(--color-primary-pressed); }
 
-.dg-th-row { background-color: var(--color-surface); border-color: var(--color-border); border-width: 0 0 1px 0; }
-.dg-th-div { background-color: transparent; }
-.dg-th-div:hover, .dg-th-div:active { background-color: var(--color-primary); }
-.dg-th { color: var(--color-on-surface-muted); font-size: 12px; font-weight: 600; }
-.row { color: var(--color-on-surface); font-size: 14px; }
-.row:hover { background-color: var(--color-hover); }
-.row:selected { background-color: var(--color-selected); }
-.row.playing { color: var(--color-primary); font-weight: 600; }
-.row.playing Label { color: var(--color-primary); }
+.header { background-color: var(--color-surface); border-color: var(--color-border); border-width: 0 0 1px 0; }
+.header .cell { color: var(--color-on-surface-muted); font-size: 12px; font-weight: 600; }
+.tc { color: var(--color-on-surface); font-size: 14px; }
+.tc.playing, .tc.playing Label { color: var(--color-primary); font-weight: 600; }
+.accent-btn { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: var(--radius-md); }
+.accent-btn:hover { background-color: var(--color-primary-hover); }
+.dlg-title { font-size: 16px; font-weight: 600; color: var(--color-on-surface); }
 
 .section-title { font-size: 15px; font-weight: 600; color: var(--color-on-surface); }
 .scan-status { font-size: 13px; color: var(--color-on-surface-muted); }

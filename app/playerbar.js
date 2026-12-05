@@ -12,16 +12,16 @@ import * as CV from "./coverview.js";
 const MODE_ICON = { seq: "list", loop: "repeat", one: "repeat-one", shuffle: "shuffle" };
 
 export function create(n) {
-  const icon = (node, name) => dg.dg_node_set_icon(node, ICON[name] ?? 0);
-  const tip = (node, text) => dg.dg_node_set_tooltip(node, text);
+  const icon = (node, name) => node.set("icon", ICON[name] || undefined);
+  const tip = (node, text) => node.set("tooltip", text);
   tip(n.prev, "上一首"); tip(n.next, "下一首");
   ui.on(n.play, "click", () => P.togglePause());
   ui.on(n.prev, "click", () => P.prev());
   ui.on(n.next, "click", () => P.next());
   ui.on(n.mode, "click", () => P.cycleMode());
   ui.on(n.mute, "click", () => P.toggleMute());
-  ui.on(n.seek, "slider_changed", () => P.seekFrac(ui.getSlider(n.seek)));
-  ui.on(n.vol, "slider_changed", () => P.setVolume(ui.getSlider(n.vol)));
+  n.seek.on("change", (e) => P.seekFrac(e.value));
+  n.vol.on("change", (e) => P.setVolume(e.value));
 
   let lyr = null, lyrCur = -2, lyrText = "";
   const setLyric = (txt) => txt !== lyrText && ui.setText(n.blyric, (lyrText = txt));
@@ -54,17 +54,17 @@ export function create(n) {
     pos() {
       ui.setText(n.tcur, fmt(pl.pos));
       ui.setText(n.ttot, pl.duration > 0 ? fmt(pl.duration) : "0:00");
-      ui.setProp(n.seek, "value", pl.duration > 0 ? Math.min(1, pl.pos / pl.duration) : 0);
+      n.seek.set("value", pl.duration > 0 ? Math.min(1, pl.pos / pl.duration) : 0);
       lyric();
     },
     volume() {
       icon(n.mute, pl.muted || pl.volume === 0 ? "mute" : "volume");
-      ui.setProp(n.vol, "value", pl.muted ? 0 : pl.volume / 100);
+      n.vol.set("value", pl.muted ? 0 : pl.volume / 100);
     },
     mode() {
       icon(n.mode, MODE_ICON[pl.mode]);
       tip(n.mode, P.MODE_NAME[pl.mode] + "（Ctrl+M 切换）");
-      dg.dg_node_set_class(n.mode, pl.mode === "seq" ? "ghost" : "ghost on");
+      n.mode.set("class", pl.mode === "seq" ? "ghost" : "ghost on");
     },
     all() { r.track(); r.volume(); r.mode(); },
     on(ev) {
