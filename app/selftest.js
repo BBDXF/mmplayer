@@ -356,6 +356,7 @@ export async function verify(A) {
     await sleep(200);
     if (view.mode() !== "playlist" || view.rows().length !== 3) fail("playlist view rows " + view.rows().length);
     const first3 = view.rows().map((t) => t.path);
+    console.log("DIAG down " + JSON.stringify(rect(cell(0, "down"))) + " body " + JSON.stringify(rect(TP.body)) + " win " + JSON.stringify(rect(n.root)));
     await clickNode(cell(0, "down"));
     if (p1.tracks.join() !== [first3[1], first3[0], first3[2]].join()) fail("playlist move down");
     await sleep(100);
