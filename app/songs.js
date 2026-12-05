@@ -30,6 +30,7 @@ export function create(parent, { onInfo, addTo, source }) {
   const sortOf = () => (sortKey() ? sorts[sortKey()] : null);
   let selectedRow = -1;
   let binds = 0; // provider cell calls (bench / tests)
+  const echoes = []; // sort_by calls whose echo event is still pending
   let shown = null; // sort indicator currently painted: {c, asc} | null
   const isCur = (r) => (src.mode === "queue" ? r === P.pl.cur : rows[r] && rows[r].path === (P.current()?.path ?? "\0"));
   const act = (name, row, node) => {
@@ -100,7 +101,9 @@ export function create(parent, { onInfo, addTo, source }) {
     provider: { count: () => rows.length, key: (i) => i + 1, cell },
     onSort(e) {
       if (!sortKey()) return clearIndicator();
-      if (shown && shown.c === e.index && shown.asc === (e.value !== 0)) return; // our own sort_by echo
+      const k = echoes.findIndex((x) => x.c === e.index && x.asc === (e.value !== 0));
+      if (k >= 0) return void echoes.splice(0, k + 1); // our own (possibly late) sort_by echo
+      echoes.length = 0;
       sorts[sortKey()] = { c: e.index, asc: e.value !== 0 };
       refresh();
     },
@@ -132,6 +135,7 @@ export function create(parent, { onInfo, addTo, source }) {
     if (!want && shown) clearIndicator();
     else if (want && (!shown || shown.c !== want.c || shown.asc !== want.asc)) {
       shown = { c: want.c, asc: want.asc };
+      echoes.push({ c: want.c, asc: want.asc });
       table.sort_by(want.c, want.asc);
     }
     table.call("refresh");

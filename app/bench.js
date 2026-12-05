@@ -6,6 +6,13 @@ import * as L from "./library.js";
 import { window } from "./ctx.js";
 import * as sys from "sys";
 
+function rssMB() {
+  try {
+    const m = /VmRSS:\s+(\d+) kB/.exec(String(sys.readFile("/proc/self/status")));
+    return m ? Math.round(Number(m[1]) / 1024) : -1;
+  } catch { return -1; }
+}
+
 export async function bench({ view, n, P }, count) {
   const t0 = Date.now();
   const tr = [];
@@ -45,7 +52,7 @@ export async function bench({ view, n, P }, count) {
   }
   await ui.sleep(100);
   const after = await frames(300, (i) => dg.dg_node_scroll_to(list, 0, i * 97 + 1, 0));
-  console.log(`BENCH n=${count} gen=${g0 - t0}ms show=${show}ms idle=${idle.toFixed(3)}ms scroll=${scroll.toFixed(3)}ms/frame sorted_scroll=${after.toFixed(3)} sort(title,artist,album,dur)=${out.join(",")}ms nodes=${dg.dg_debug_node_count(window)}`);
+  console.log(`BENCH n=${count} gen=${g0 - t0}ms show=${show}ms idle=${idle.toFixed(3)}ms scroll=${scroll.toFixed(3)}ms/frame sorted_scroll=${after.toFixed(3)} sort(title,artist,album,dur)=${out.join(",")}ms nodes=${dg.dg_debug_node_count(window)} rss=${rssMB()}MB`);
   if (covDir) {
     const [CV, CO] = [await import("./coverview.js"), await import("./covers.js")];
     await ui.sleep(500);
