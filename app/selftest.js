@@ -381,10 +381,10 @@ export async function verify(A) {
     const q0 = pl.queue.map((t) => t.path);
     const c0 = pl.cur;
     await clickNode(cell(0, "down"));
-    if (pl.queue[1].path !== q0[0] || pl.cur !== (c0 === 0 ? 1 : c0 === 1 ? 0 : c0)) fail("queue move down: cur " + pl.cur);
+    if (!(await until(() => pl.queue[1].path === q0[0], 2000)) || pl.cur !== (c0 === 0 ? 1 : c0 === 1 ? 0 : c0)) fail("queue move down: cur " + pl.cur);
     await sleep(100);
     await clickNode(cell(1, "up"));
-    if (pl.queue.map((t) => t.path).join() !== q0.join()) fail("queue move up");
+    if (!(await until(() => pl.queue.map((t) => t.path).join() === q0.join(), 2000))) fail("queue move up");
     await sleep(100);
     const lr2 = rect(TP.body);
     await click(lr2.x + 200, lr2.y + 20 + 40, 2);
