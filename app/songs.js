@@ -108,11 +108,10 @@ export function create(parent, { onInfo, addTo, source }) {
       else P.playList(rows, row);
     },
   });
-  // drawgui has no "no sort" call: re-applying the column spec clears the indicator (and the rows, so rebind after)
+  // table.sort_by(-1) clears the sort indicator
   function clearIndicator() {
-    table.set("columns", COLUMNS);
+    table.sort_by(-1);
     shown = null;
-    table.call("refresh");
   }
   function refresh() {
     src = source();
