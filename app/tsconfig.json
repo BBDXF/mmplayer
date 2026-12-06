@@ -1,4 +1,5 @@
 {
+  "extends": "./tsconfig.paths.json",
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
@@ -8,14 +9,7 @@
     "skipLibCheck": true,
     "allowJs": false,
     "jsx": "react-jsx",
-    "jsxImportSource": "drawgui",
-    "paths": {
-      "drawgui": ["./types/drawgui.d.ts"],
-      "drawgui/jsx-runtime": ["./types/jsx-runtime.d.ts"],
-      "drawgui/jsx": ["./types/jsx-runtime.d.ts"],
-      "drawgui/reactive": ["./types/reactive.d.ts"],
-      "dg": ["./types/dg.d.ts"]
-    }
+    "jsxImportSource": "drawgui"
   },
   "include": ["*.ts", "*.tsx", "types/host.d.ts"]
 }

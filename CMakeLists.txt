@@ -13,6 +13,11 @@ endforeach()
 include(cmake/Deps.cmake)
 
 list(PREPEND CMAKE_PREFIX_PATH "${DRAWGUI_ROOT}")
+
+# TS types come from the drawgui package; write app/tsconfig.paths.json (gitignored) for tsc / VS Code.
+set(_dgt "${DRAWGUI_ROOT}/share/drawgui/types")
+file(WRITE "${CMAKE_CURRENT_SOURCE_DIR}/app/tsconfig.paths.json"
+"{\"compilerOptions\":{\"paths\":{\"drawgui\":[\"${_dgt}/drawgui.d.ts\"],\"drawgui/jsx-runtime\":[\"${_dgt}/jsx-runtime.d.ts\"],\"drawgui/jsx\":[\"${_dgt}/jsx-runtime.d.ts\"],\"drawgui/reactive\":[\"${_dgt}/reactive.d.ts\"],\"dg\":[\"${_dgt}/dg.d.ts\"]}}}\n")
 find_package(drawgui CONFIG REQUIRED COMPONENTS js)
 find_package(CURL REQUIRED)
 if(UNIX)
