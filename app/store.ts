@@ -8,6 +8,8 @@ import type { Playlist, PlayMode, Track, View } from "./model.js";
 /** kind: all | artists | albums | folders (arg = group key) | playlist (arg = id) | queue | settings | now */
 export const view = signal<View>({ kind: "all", arg: null });
 export const search = signal("");
+/** library folders (mirrors cfg.folders; library.setFolders keeps both in step) */
+export const folders = signal<string[]>(cfg.folders);
 export const dark = signal(cfg.dark === true);
 
 // --- player slices (player.ts owns the writes; `pl` there is a facade over these) ---

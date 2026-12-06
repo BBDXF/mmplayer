@@ -1,11 +1,13 @@
 // View model: everything the views derive from the store + data modules (UI-free, signal based).
 import { computed, signal } from "drawgui/reactive";
+import { coverBytes } from "./covers.js";
+import { loadLyrics, lineAt } from "./lyrics.js";
 import * as S from "./store.js";
 import * as L from "./library.js";
 import * as PD from "./playlistdata.js";
 import * as P from "./player.js";
 import { cmp } from "./util.js";
-import type { Group, GroupKind, Playlist, Track } from "./model.js";
+import type { FoundLyrics, Group, GroupKind, Playlist, Track } from "./model.js";
 
 export const GROUPS: Record<GroupKind, string> = { artists: "歌手", albums: "专辑", folders: "文件夹" };
 export const TITLES: Record<string, string> = { all: "全部歌曲", queue: "播放队列", settings: "设置", now: "正在播放", ...GROUPS };
@@ -77,3 +79,15 @@ export const sub = computed(() => {
   S.libRev();
   return L.lib.scanning ? `${c} 首 · 扫描中 ${L.lib.done}/${L.lib.total}` : S.search() ? `${c} 首匹配` : `${c} 首歌曲`;
 });
+
+// --- the playing track, its cover and lyrics (player bar + now-playing page) ---
+/** the playing Track (changes only when it is another one) */
+export const track = computed<Track | null>(() => (S.trackRev(), P.current()));
+export const hasCover = computed(() => { const t = track(); return !!(t && coverBytes(t)); });
+const lyricsRev = signal(0);
+/** re-read the lyrics of the playing track (after the .lrc file changed) */
+export const reloadLyrics = () => lyricsRev.update((v) => v + 1);
+export const lyr = computed<FoundLyrics | null>(() => { lyricsRev(); const t = track(); try { return t ? loadLyrics(t) : null; } catch { return null; } });
+/** index of the current synced lyric line (-1: none); only notifies when the line changes */
+export const lyricLine = computed(() => { const l = lyr(); return l && l.synced ? lineAt(l.lines, S.pos()) : -1; });
+export const lyricText = computed(() => { const l = lyr(), i = lyricLine(); return l && i >= 0 ? l.lines[i].text : ""; });

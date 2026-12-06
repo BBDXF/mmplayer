@@ -1,28 +1,17 @@
 // Bottom player bar: cover + title, transport, seek, time, volume. JSX with reactive props over the player signals; actions go to player.ts.
 import * as ui from "drawgui";
-import { computed, effect, signal } from "drawgui/reactive";
+import { effect } from "drawgui/reactive";
 import { ICON } from "./ctx.js";
 import { fmt } from "./util.js";
 import * as P from "./player.js";
 import * as S from "./store.js";
-import { coverBytes } from "./covers.js";
-import { loadLyrics, lineAt } from "./lyrics.js";
+import * as VM from "./vm.js";
 import * as CV from "./coverview.js";
 
 const MODE_ICON: Record<string, string> = { seq: "list", loop: "repeat", one: "repeat-one", shuffle: "shuffle" };
 const ico = (name: string) => ICON[name] || undefined;
 
-const track = computed(() => (S.trackRev(), P.current())); // the playing Track (changes only when it is another one)
-const hasCover = computed(() => { const t = track(); return !!(t && coverBytes(t)); });
-/** bump to re-read the lyrics of the playing track (after the .lrc file changed) */
-const lyricsRev = signal(0);
-const lyr = computed(() => { lyricsRev(); const t = track(); try { return t ? loadLyrics(t) : null; } catch { return null; } });
-export const lyricText = computed(() => {
-  const l = lyr();
-  const i = l && l.synced ? lineAt(l.lines, S.pos()) : -1;
-  return l && i >= 0 ? l.lines[i].text : "";
-});
-export const reloadLyrics = () => lyricsRev.update((v) => v + 1);
+const { track, hasCover, lyricText } = VM;
 
 export function PlayerBar({ n }: { n: any }) {
   return (

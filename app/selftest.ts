@@ -46,7 +46,7 @@ export async function shot({ L, P, pl, view, store, nowPage }, path) {
   if (ui.env("MMPLAYER_SHOT_NOW")) {
     store.set({ view: { kind: "now", arg: null } });
     await sleep(300);
-    pl.pos = 1.0; nowPage.on("pos");
+    pl.pos = 1.0;
   }
   await sleep(700);
   const png = dg.dg_debug_capture_png(window);
@@ -294,7 +294,7 @@ export async function verify(A) {
       const lrc = tp.replace(/\.[^./]+$/, ".lrc");
       sys.writeFile(lrc, Array.from({ length: 40 }, (_, i) => `[00:00.${String(i * 2).padStart(2, "0")}]line ${i}`).join("\n"));
       clearLyricsCache();
-      np.refresh();
+      A.bar.reloadLyrics();
       let ly = np.lyrics();
       if (!ly.has || !ly.synced || ly.count !== 40 || !ly.shown) fail("lyrics not loaded " + JSON.stringify(ly));
       if (!pl.paused) P.togglePause();
@@ -323,12 +323,12 @@ export async function verify(A) {
       if (!np.lyrics().shown) fail("L did not show lyrics");
       sys.writeFile(lrc, "plain one\nplain two\n");
       clearLyricsCache();
-      np.refresh();
+      A.bar.reloadLyrics();
       ly = np.lyrics();
       if (!ly.has || ly.synced || ly.count !== 2) fail("plain lyrics " + JSON.stringify(ly));
       sys.remove(lrc);
       clearLyricsCache();
-      np.refresh();
+      A.bar.reloadLyrics();
       if (np.lyrics().has) fail("no-lyrics state");
     }
     await clickNode(n.nav.all);

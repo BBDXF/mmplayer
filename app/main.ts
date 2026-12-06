@@ -17,7 +17,6 @@ import * as shell from "./shell.js";
 import * as songs from "./songs.js";
 import * as groups from "./groups.js";
 import * as playlists from "./playlists.js";
-import * as playerbar from "./playerbar.js";
 import * as L from "./library.js";
 import * as PD from "./playlistdata.js";
 import * as P from "./player.js";
@@ -28,7 +27,7 @@ import * as media from "./media.js";
 
 style.load();
 const n = shell.build();
-const bar = { lyricText: playerbar.lyricText, reloadLyrics: playerbar.reloadLyrics };
+const bar = { lyricText: VM.lyricText, reloadLyrics: VM.reloadLyrics };
 const grp = groups.create(n.content, {
   onSelect: (g) => store.set({ view: { kind: S.view.peek().kind, arg: g.key } }),
   onPlay: (g) => g.tracks.length && P.playList(g.tracks, 0),
@@ -71,11 +70,6 @@ effect(() => {
   const gk = VM.groupKind(), g = VM.groups();
   if (gk && g.length && !VM.curGroup()) untrack(() => store.set({ view: { kind: gk, arg: g[0].key } }));
 });
-bind(page.root, { visible: () => S.view().kind === "settings" });
-bind(nowPage.root, { visible: () => S.view().kind === "now" });
-effect(() => { S.libRev(); S.view(); cfg.folders.length; untrack(() => page.refresh()); });
-effect(() => { S.trackRev(); S.cur(); S.queue(); S.view(); untrack(() => S.view.peek().kind === "now" && nowPage.refresh()); });
-effect(() => { S.pos(); untrack(() => nowPage.on("pos")); });
 
 // --- theme: a variant switch; the stylesheet follows through tokens -----------------------------------------------------------
 effect(() => {
@@ -83,7 +77,6 @@ effect(() => {
   setVariant(d);
   if (n.titlebar) dg.dg_titlebar_set_icon(n.titlebar.handle, d ? ICON.brandDark : ICON.brandLight);
   if (n.theme) n.theme.set({ icon: ICON[d ? "light-theme" : "dark-theme"] || undefined, tooltip: d ? "浅色模式" : "深色模式" });
-  page.setDark(d);
 });
 export function toggleTheme() {
   cfg.dark = !S.dark.peek();
@@ -155,7 +148,7 @@ globalThis.__mmOnSignal = () => (media.cleanup(), P.flush(), PD.flushPlaylists()
 P.init();
 {
   const arg = ui.argv[1];
-  if (arg && sys.isDir(norm(arg)) && !cfg.folders.includes(norm(arg))) cfg.folders.push(norm(arg));
+  if (arg && sys.isDir(norm(arg)) && !cfg.folders.includes(norm(arg))) S.folders.mutate((f) => f.push(norm(arg)));
 }
 L.loadCached();
 P.restore();

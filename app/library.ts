@@ -3,6 +3,7 @@ import * as sys from "sys";
 import * as tags from "tags";
 import { norm, base, stem, join, isAudio, cmp, dbg, debounce } from "./util.js";
 import type { Track, LibraryState, Group, GroupKind } from "./model.js";
+import * as S from "./store.js";
 import { libRev } from "./store.js";
 import { cfg, cacheDir, configDir, readJson, writeJson } from "./config.js";
 
@@ -216,6 +217,7 @@ export const cancelScan = () => {
 };
 export function setFolders(list: string[]) {
   cfg.folders = list;
+  S.folders.set(list);
   setTracks(lib.tracks.filter((t) => rootOf(t.path)));
   for (const t of lib.tracks) {
     t.root = rootOf(t.path);
