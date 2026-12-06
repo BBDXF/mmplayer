@@ -51,16 +51,6 @@ foreach(f ${_rt})
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${f}" "$<TARGET_FILE_DIR:mmplayer>")
 endforeach()
 # JS app (+ manifest) as bytecode, embedded into the exe; theme/icons come from drawgui's builtin pack
-# Workaround: drawgui v0.3.0-preview.14's drawgui_add_pack does not parse ENTRY/EXTERNAL
-# (cmake_parse_arguments lacks them). Re-define it from a patched copy until upstream fixes it.
-find_file(_dg_packcmake DrawguiPack.cmake PATHS "${DRAWGUI_ROOT}/lib/cmake/drawgui" NO_DEFAULT_PATH)
-file(READ "${_dg_packcmake}" _dg_pack_src)
-string(REPLACE "\"BYTECODE;EMBED\" \"DIR;OUTPUT\" \"\"" "\"BYTECODE;EMBED\" \"DIR;OUTPUT;ENTRY\" \"EXTERNAL\"" _dg_pack_src "${_dg_pack_src}")
-string(REPLACE "CMAKE_CURRENT_LIST_DIR" "_DG_PACK_ORIG_DIR" _dg_pack_src "${_dg_pack_src}")
-get_filename_component(_DG_PACK_ORIG_DIR "${_dg_packcmake}" DIRECTORY)
-string(REGEX REPLACE "string\\(REPLACE \";\"[^\n]*_ext[^\n]*\\)" [=[set(_ext "${P_EXTERNAL}")]=] _dg_pack_src "${_dg_pack_src}")
-file(WRITE "${CMAKE_BINARY_DIR}/DrawguiPackPatched.cmake" "${_dg_pack_src}")
-include("${CMAKE_BINARY_DIR}/DrawguiPackPatched.cmake")
 drawgui_add_pack(mmplayer DIR "${CMAKE_SOURCE_DIR}/app" BYTECODE EMBED EXTERNAL mpv http sys tags media)
 
 enable_testing()
