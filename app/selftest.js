@@ -356,7 +356,6 @@ export async function verify(A) {
     await sleep(200);
     if (view.mode() !== "playlist" || view.rows().length !== 3) fail("playlist view rows " + view.rows().length);
     const first3 = view.rows().map((t) => t.path);
-    console.log("DIAG down " + JSON.stringify(rect(cell(0, "down"))) + " body " + JSON.stringify(rect(TP.body)) + " win " + JSON.stringify(rect(n.root)));
     await clickNode(cell(0, "down"));
     if (p1.tracks.join() !== [first3[1], first3[0], first3[2]].join()) fail("playlist move down");
     await sleep(100);
@@ -379,10 +378,13 @@ export async function verify(A) {
     await clickNode(n.nav.queue);
     await sleep(200);
     if (view.mode() !== "queue" || view.rows().length !== pl.queue.length) fail("queue view rows");
+    // fixtures are 1-2 s long: pause so a track ending (list loop) cannot move `cur` mid-check
+    if (!pl.paused) P.togglePause();
+    await sleep(100);
     const q0 = pl.queue.map((t) => t.path);
     const c0 = pl.cur;
     await clickNode(cell(0, "down"));
-    if (!(await until(() => pl.queue[1].path === q0[0], 2000)) || pl.cur !== (c0 === 0 ? 1 : c0 === 1 ? 0 : c0)) fail("queue move down: cur " + pl.cur + " c0 " + c0 + " q0 " + JSON.stringify(q0.slice(0, 3)) + " now " + JSON.stringify(pl.queue.slice(0, 3).map((t) => t.path)));
+    if (!(await until(() => pl.queue[1].path === q0[0], 2000)) || pl.cur !== (c0 === 0 ? 1 : c0 === 1 ? 0 : c0)) fail("queue move down: cur " + pl.cur);
     await sleep(100);
     await clickNode(cell(1, "up"));
     if (!(await until(() => pl.queue.map((t) => t.path).join() === q0.join(), 2000))) fail("queue move up");
