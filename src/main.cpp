@@ -2,7 +2,7 @@
 // Registers the native modules "mpv", "http" and "sys" (src/modules.h) on the
 // shared QuickJS engine and runs app/main.js.
 //
-//   mmplayer [--verify] [--app <dir>] [script.js] [args...]
+//   mmplayer [--app <dir>] [script.js] [args...]
 // A first argument ending in .js runs that script; anything else runs the
 // embedded app pack (or --app/MMPLAYER_APP_DIR dir) with the arguments.
 #include <atomic>
@@ -70,13 +70,8 @@ double now_ms() { return dgjs_now_ms(); }
 
 int main(int argc, char** argv) {
   std::vector<std::string> rest;
-  bool verify = false;
   for (int i = 1; i < argc; ++i) {
-    if (std::strcmp(argv[i], "--verify") == 0 && rest.empty()) {
-      verify = true;
-    } else {
-      rest.emplace_back(argv[i]);
-    }
+    rest.emplace_back(argv[i]);
   }
   // dev mode: --app <dir> / MMPLAYER_APP_DIR mounts a directory (with manifest.json) instead of the embedded pack
   std::string app_dir;
@@ -87,15 +82,6 @@ int main(int argc, char** argv) {
   }
   const bool script_mode = !rest.empty() && rest[0].size() >= 3 && rest[0].compare(rest[0].size() - 3, 3, ".js") == 0;
   if (!script_mode) rest.insert(rest.begin(), "mmplayer");
-  if (verify) {
-#ifdef _WIN32
-    _putenv_s("DG_VERIFY", "1");
-    if (!std::getenv("SDL_VIDEODRIVER")) _putenv_s("SDL_VIDEODRIVER", "dummy");
-#else
-    setenv("DG_VERIFY", "1", 1);
-    setenv("SDL_VIDEODRIVER", "dummy", 0);
-#endif
-  }
   std::vector<const char*> av;
   for (const std::string& s : rest) av.push_back(s.c_str());
 

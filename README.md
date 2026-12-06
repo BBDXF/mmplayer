@@ -12,7 +12,7 @@ License: MIT (see [License](#license)).
 - `http` (libcurl worker threads, Promise + cancel),
 - `sys` (readdir/writeFile/cpuMs helpers).
 
-`app/main.js` is the player: light theme (dark toggle, remembered), recursive folder scan, transport bar. "Open folder" tries the native dialog first and falls back to a built-in folder browser (no portal/zenity needed, e.g. WSL); drag & drop of folders/audio files works too. Last folder and theme are stored in `~/.config/mmplayer/config.json`. Env: `MMPLAYER_FORCE_FALLBACK=1` always uses the built-in browser.
+`app/` (TypeScript + JSX) is the player: light theme (dark toggle, remembered), recursive folder scan, transport bar. "Open folder" tries the native dialog first and falls back to a built-in folder browser (no portal/zenity needed, e.g. WSL); drag & drop of folders/audio files works too. Last folder and theme are stored in `~/.config/mmplayer/config.json`. Env: `MMPLAYER_FORCE_FALLBACK=1` always uses the built-in browser.
 
 ## Build (Linux)
 Needs: cmake ≥ 3.20, ninja/make, g++ (C++20), libcurl dev (`libcurl4-openssl-dev`), python3, system SDL3 ≥ 3.2 at runtime
@@ -20,7 +20,6 @@ Needs: cmake ≥ 3.20, ninja/make, g++ (C++20), libcurl dev (`libcurl4-openssl-d
 ```
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-SDL_VIDEODRIVER=dummy ctest --test-dir build --output-on-failure
 build/bin/mmplayer ~/Music          # run the player on a folder
 ```
 Dependencies (drawgui, libmmpv, quickjs-ng) are downloaded into `build/deps` with SHA256 verification.
@@ -33,12 +32,8 @@ Dependencies (drawgui, libmmpv, quickjs-ng) are downloaded into `build/deps` wit
 vcpkg install curl:x64-windows-static-md
 cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
 cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
 ```
 `libmpv-2.dll` (mingw) is loaded at runtime via `LoadLibrary`, so no import library is needed.
-
-## Tests
-`fixture_media` (generated WAVs), `mpv_playback`, `http_request` (local python server), `idle_cpu` (prints `IDLE_CPU_PERCENT`), `app_smoke` (runs the embedded app pack in verify mode).
 
 ## License
 mmplayer's own code is MIT-licensed (see `LICENSE`, © 2026 BBDXF). The JS runtime comes from drawgui's `drawgui_js` library (MIT, includes quickjs-ng, MIT).
