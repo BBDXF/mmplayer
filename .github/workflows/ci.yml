@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, ts-refactor]
+    branches: [main]
   pull_request:
 
 jobs:
