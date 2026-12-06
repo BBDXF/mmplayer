@@ -50,7 +50,6 @@ export interface PlayerState {
   errors: number;
   startAt: number;
 }
-export type PlayerEvent = "pos" | "duration" | "state" | "error" | "track" | "queue" | "mode" | "volume";
 
 /** config.json */
 export interface Config {
@@ -83,11 +82,3 @@ export interface LibraryState {
 
 export type ViewKind = "all" | "artists" | "albums" | "folders" | "playlist" | "queue" | "settings" | "now";
 export interface View { kind: ViewKind | (string & {}); arg: any }
-export interface UiState {
-  view: View;
-  search: string;
-  dark: boolean;
-  lib: number;
-  data: number;
-  rev: number;
-}

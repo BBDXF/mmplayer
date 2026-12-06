@@ -1,0 +1,129 @@
+// Songs view: ONE <table> over the rows computed in vm.ts (all songs / group / playlist / queue).
+// Virtualized: a provider paints only the visible rows; an effect calls table.refresh when rows / the playing track change.
+// Playing row = cell class "playing" (look in style.ts). Row buttons (add / up / down / remove) live in the last column.
+import * as ui from "drawgui";
+import { dg } from "drawgui";
+import { render } from "drawgui/jsx";
+import { effect, untrack } from "drawgui/reactive";
+import { ICON } from "./ctx.js";
+import { fmt } from "./util.js";
+import * as PD from "./playlistdata.js";
+import * as P from "./player.js";
+import * as S from "./store.js";
+import * as VM from "./vm.js";
+import * as CV from "./coverview.js";
+import type { Track } from "./model.js";
+
+const COLUMNS = [
+  { title: "#", width: 56, min: 40, resizable: false, align: "right" as const },
+  { title: "标题", width: 100, min: 100, flex: 3, sortable: true },
+  { title: "歌手", width: 80, min: 80, flex: 2, sortable: true },
+  { title: "专辑", width: 80, min: 80, flex: 2, sortable: true },
+  { title: "时长", width: 70, min: 56, resizable: false, sortable: true, align: "right" as const },
+  { title: "", width: 124, min: 124, resizable: false },
+];
+
+interface Cell { row: number; col: number; img?: ui.Image; text?: ui.Text; add?: ui.Button; up?: ui.Button; down?: ui.Button; rm?: ui.Button }
+
+/** hooks: addTo(tracks, anchorNode) opens the "add to playlist" menu. */
+export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[], anchor: ui.Node) => void }) {
+  let selectedRow = -1;
+  let binds = 0; // provider cell calls (bench / tests)
+  const rows = () => VM.rows.peek();
+  const isCur = (r: number) => (VM.source.peek().mode === "queue" ? r === P.pl.cur : rows()[r]?.path === (P.current()?.path ?? "\0"));
+  let table!: ui.Table;
+  const act = (name: string, row: number, node: ui.Node) => {
+    const src = VM.source.peek(), r = rows();
+    if (row < 0 || row >= r.length) return;
+    if (name === "add") return addTo([r[row]], node);
+    const d = name === "up" ? -1 : 1;
+    if (name === "rm") {
+      if (src.mode === "queue") P.removeAt(row);
+      else if (src.mode === "playlist" && src.playlist) PD.removeFromPlaylist(src.playlist, row);
+      return; // the data signals refresh the table
+    }
+    const j = src.mode === "queue" ? P.move(row, d) : src.mode === "playlist" && src.playlist ? PD.movePlaylistTrack(src.playlist, row, d) : row;
+    if (j === row) return;
+    selectedRow = j;
+    table.set("selected", j);
+  };
+
+  // --- cells: built once per recycled cell box (state kept per handle), rebound on every row bind ---
+  const cells = new Map<number, Cell>();
+  const label = (cell: ui.Node, props: ui.TextProps) => ui.text(cell, { grow: 1, shrink: 1, min_width: 0, ...props });
+  function build(col: number, cell: ui.Node): Cell {
+    const st: Cell = { row: -1, col };
+    if (col === 1) {
+      const cv = ui.box(cell, { class: "cover", width: 32, height: 32, shrink: 0, overflow: "clip", margin_r: 10 });
+      st.img = ui.image(cv, { width: 32, height: 32, image_fit: "cover", visible: false });
+      st.text = label(cell, {});
+    } else if (col === 5) {
+      const mkb = (name: string, icon: string) => {
+        const b = ui.button(cell, { class: "ghost", width: 32, height: 30, icon: ICON[icon] || undefined });
+        b.on("activate", () => act(name, st.row, b));
+        return b;
+      };
+      st.add = mkb("add", "playlist-add");
+      st.up = mkb("up", "chevron-up");
+      st.down = mkb("down", "chevron-down");
+      st.rm = mkb("rm", "close");
+    } else {
+      st.text = label(cell, col === 0 || col === 4 ? { text_align: "right" } : {});
+    }
+    return st;
+  }
+  const textOf = (col: number, r: number) => {
+    const t = rows()[r];
+    return col === 0 ? String(r + 1) : col === 2 ? t?.artist ?? "" : col === 3 ? t?.album ?? "" : col === 4 ? (t?.dur ? fmt(t.dur) : "") : t?.title ?? "";
+  };
+  const cell = (r: number, col: number, node: ui.Node) => {
+    let st = cells.get(node.handle);
+    if (!st) cells.set(node.handle, (st = build(col, node)));
+    st.row = r;
+    binds++;
+    node.set("class", isCur(r) ? "tc playing" : "tc");
+    if (col === 5) {
+      const m = VM.source.peek().mode, q = m === "queue" || m === "playlist";
+      st.add!.set("visible", !q);
+      for (const k of ["up", "down", "rm"] as const) st[k]!.set("visible", q);
+      return;
+    }
+    st.text!.set("text", textOf(col, r));
+    if (col === 1) CV.bind(st.img!, rows()[r] ?? null, 128);
+  };
+
+  render(() => (
+    <table rowHeight={40} headerHeight={34} grow={1} columns={COLUMNS} ref={(n) => { table = n; }}
+      provider={{ count: () => rows().length, key: (i: number) => i + 1, cell }}
+      onSort={(e) => VM.sortKey.peek() && VM.setSort({ c: e.index, asc: e.value !== 0 })}
+      onSelect={(e) => { selectedRow = e.index; }}
+      onActivate={(e) => {
+        const r = rows();
+        if (!r[e.index]) return;
+        if (VM.source.peek().mode === "queue") P.jumpTo(e.index);
+        else P.playList(r, e.index);
+      }} />
+  ), parent);
+
+  // reactive: new rows / playing track -> repaint the visible rows
+  effect(() => { VM.rows(); S.cur(); S.trackRev(); untrack(() => table.call("refresh")); });
+  // sort indicator follows the sort state (programmatic sort_by emits no event)
+  effect(() => {
+    const s = VM.sortKey() ? VM.sortOf() : null;
+    untrack(() => (s && s.c > 0 ? table.sort_by(s.c, s.asc) : table.sort_by(-1)));
+  });
+
+  const body = table.part("body");
+  /** test/bench probe: the table's live state through public calls only */
+  const probe = {
+    body, header: table.part("header"),
+    selected: () => selectedRow,
+    binds: () => binds,
+    widths() { const t = dg.dg_get_columns(table.handle).text.split("\t"); return t.slice(3).map(Number); },
+    viewportWidth: () => Number(dg.dg_get_columns(table.handle).text.split("\t")[0]),
+    scrollOffset: () => dg.dg_node_get_scroll_offset(body.handle).y,
+    range() { let first = 1e9, last = -1; for (const st of cells.values()) if (st.col === 0 && st.row >= 0) (first = Math.min(first, st.row), (last = Math.max(last, st.row))); return { first: last < 0 ? -1 : first, last }; },
+    cell(row: number, col: number) { let r: Cell | null = null; for (const st of cells.values()) if (st.col === col && st.row === row) r = st; return r; },
+  };
+  return { table, probe, rows: VM.rows, mode: () => VM.source.peek().mode, indexOf: (path: string) => rows().findIndex((t) => t.path === path), act };
+}

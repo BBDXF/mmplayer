@@ -8,10 +8,15 @@
     "noEmit": true,
     "skipLibCheck": true,
     "allowJs": false,
+    "jsx": "react-jsx",
+    "jsxImportSource": "drawgui",
     "paths": {
       "drawgui": ["./types/drawgui.d.ts"],
+      "drawgui/jsx-runtime": ["./types/jsx-runtime.d.ts"],
+      "drawgui/jsx": ["./types/jsx-runtime.d.ts"],
+      "drawgui/reactive": ["./types/reactive.d.ts"],
       "dg": ["./types/dg.d.ts"]
     }
   },
-  "include": ["*.ts", "types/host.d.ts"]
+  "include": ["*.ts", "*.tsx", "types/host.d.ts"]
 }

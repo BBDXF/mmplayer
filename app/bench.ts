@@ -3,6 +3,8 @@ import * as ui from "drawgui";
 import { dg } from "drawgui";
 import { cfg } from "./config.js";
 import * as L from "./library.js";
+import * as VM from "./vm.js";
+import { libRev } from "./store.js";
 import { window } from "./ctx.js";
 import * as sys from "sys";
 
@@ -24,8 +26,8 @@ export async function bench({ view, n, P }, count) {
   }
   L.lib.tracks.splice(0, L.lib.tracks.length, ...tr);
   L.lib.version++;
+  libRev.set(L.lib.version);
   const g0 = Date.now();
-  view.refresh();
   await ui.sleep(100);
   const show = Date.now() - g0;
   const list = view.probe.body.handle;
@@ -46,8 +48,8 @@ export async function bench({ view, n, P }, count) {
   const out = [];
   for (const c of [1, 2, 3, 4]) {
     const s = Date.now();
-    view.sorts.all = { c, asc: true };
-    view.refresh();
+    VM.sorts.update((o) => ({ ...o, all: { c, asc: true } }));
+    VM.rows();
     out.push(Date.now() - s);
   }
   await ui.sleep(100);

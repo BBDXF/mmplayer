@@ -1,0 +1,69 @@
+// The window shell: titlebar + sidebar + main (header + page slot) + player bar. Structure only; look = style.ts, behaviour = views.
+// JSX + signals: nav / header / search bindings are reactive props over the store + vm; refs collect the named nodes in `n`.
+import * as ui from "drawgui";
+import { dg } from "drawgui";
+import { render } from "drawgui/jsx";
+import { app, window, ICON, SYSTEM_FRAME } from "./ctx.js";
+import * as S from "./store.js";
+import * as VM from "./vm.js";
+import * as PB from "./playerbar.js";
+
+const NAV: [string, string, string][] = [
+  ["all", "全部歌曲", "music-note"], ["artists", "歌手", "person"], ["albums", "专辑", "album"], ["folders", "文件夹", "folder-open"],
+  ["now", "正在播放", "play"], ["queue", "播放队列", "queue-next"], ["settings", "设置", "settings"],
+];
+const plain = () => { const k = S.view().kind; return k !== "settings" && k !== "now"; };
+
+/** Builds the tree under the window root; returns the named nodes. */
+export function build() {
+  const n: any = { nav: {}, act: [] };
+  const rootHandle = dg.dg_node_create(app, dg.constants.DG_NODE_TYPE_BOX)!;
+  ui.check(dg.dg_window_set_root(window, rootHandle), "window root");
+  n.root = ui.wrap(rootHandle);
+  n.root.set({ direction: "column", width: "100%", height: "100%", class: "app-root" });
+  const NavBtn = (p: { k: string; label: string; icon: string }) => (
+    <button class={() => "nav-item" + (S.view().kind === p.k ? " active" : "")} width="100%" height={38} shrink={0} text={p.label} icon={ICON[p.icon] || undefined}
+      ref={(b) => { n.nav[p.k] = b; }} onActivate={() => S.set({ view: { kind: p.k, arg: null } })} />
+  );
+  const nav = (k: string) => { const [, label, icon] = NAV.find((x) => x[0] === k)!; return <NavBtn k={k} label={label} icon={icon} />; };
+  render(() => (
+    <>
+      {SYSTEM_FRAME ? null : <titlebar title="mmplayer" ref={(t) => { n.titlebar = t; }} />}
+      <box direction="row" width="100%" grow={1} shrink={1}>
+        <box class="sidebar" direction="column" width={208} height="100%" shrink={0} padding_l={12} padding_r={12} padding_t={12} gap={2}>
+          <text class="nav-title" width="100%" padding_l={12} text="音乐库" />
+          {nav("all")}{nav("artists")}{nav("albums")}{nav("folders")}{nav("now")}{nav("queue")}
+          <box direction="row" align="center" width="100%" height={36} shrink={0} margin_t={8}>
+            <text class="nav-title" grow={1} padding_l={12} text="歌单" />
+            <button class="ghost" width={30} height={28} icon={ICON.add || undefined} tooltip="新建歌单" ref={(b) => { n.plAdd = b; }} />
+          </box>
+          <list class="pl-list" width="100%" grow={1} shrink={1} min_height={0} ref={(l) => { n.plList = l; }} />
+          {nav("settings")}
+        </box>
+        <box class="main" direction="column" grow={1} shrink={1} height="100%" min_width={0} ref={(m) => { n.main = m; }}>
+          <box class="page-head" direction="row" align="center" width="100%" height={72} padding_l={24} padding_r={24} gap={12} shrink={0}>
+            <box direction="column" grow={1} shrink={1} min_width={0} gap={2}>
+              <text class="page-title" width="100%" text={VM.title} ref={(t) => { n.title = t; }} />
+              <text class="page-sub" width="100%" text={VM.sub} ref={(t) => { n.sub = t; }} />
+            </box>
+            <text_field class="search" width={240} height={34} visible={plain} placeholder={() => { const g = VM.groupKind(); return g ? "搜索" + VM.GROUPS[g] : "搜索歌曲、歌手、专辑"; }}
+              ref={(t) => { n.search = t; }} />
+            {[0, 1, 2].map((i) => <button class="btn" width={96} height={34} visible={false} ref={(b) => { n.act[i] = b; }} />)}
+            <button class="btn" width={120} height={34} text="添加文件夹" visible={() => S.view().kind === "all"} ref={(b) => { n.addFolder = b; }} />
+          </box>
+          <box direction="column" width="100%" grow={1} shrink={1} padding_l={24} padding_r={24} min_height={0} ref={(p) => { n.page = p; }}>
+            <box direction="row" width="100%" grow={1} shrink={1} min_height={0} gap={12} visible={plain} ref={(c) => { n.content = c; }} />
+          </box>
+        </box>
+      </box>
+      <PB.PlayerBar n={n} />
+    </>
+  ), n.root);
+  if (n.titlebar) {
+    dg.dg_titlebar_set_icon(n.titlebar.handle, ICON.brandLight);
+    n.theme = ui.button(n.titlebar.part("slot"), { class: "ghost", width: 36, height: 28 });
+  }
+  PB.wire(n);
+  ui.run(app);
+  return n;
+}

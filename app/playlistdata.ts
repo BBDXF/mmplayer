@@ -2,14 +2,13 @@
 import type { Playlist, Track } from "./model.js";
 import { debounce } from "./util.js";
 import { configDir, readJson, writeJson } from "./config.js";
+import { playlistsRev } from "./store.js";
 import { ensureTrack } from "./library.js";
 
 const plPath = () => configDir() + "/playlists.json";
 export const playlists = readJson<Playlist[]>(plPath(), []).filter((p) => p && typeof p.name === "string" && Array.isArray(p.tracks));
-const plListeners = new Set<() => void>();
-export const onPlaylists = (fn: () => void) => plListeners.add(fn);
 const savePl = debounce(() => writeJson(plPath(), playlists, true), 300);
-const plChanged = () => (savePl(), plListeners.forEach((f) => f()));
+const plChanged = () => (savePl(), playlistsRev.update((n) => n + 1));
 export const flushPlaylists = () => savePl.flush();
 let nextId = playlists.reduce((m, p) => Math.max(m, p.id ?? 0), 0) + 1;
 export function createPlaylist(name: string, paths: string[] = []) {

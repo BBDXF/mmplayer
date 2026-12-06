@@ -6,6 +6,7 @@ import * as mpv from "mpv";
 import * as tags from "tags";
 import { window } from "./ctx.js";
 import * as PD from "./playlistdata.js";
+import * as VM from "./vm.js";
 import { norm } from "./util.js";
 import { cfg, configDir } from "./config.js";
 import { parseLrc, lineAt, loadLyrics, clearLyricsCache } from "./lyrics.js";
@@ -24,7 +25,6 @@ export async function shot({ L, P, pl, view, store, nowPage }, path) {
     await sleep(700);
     if (!pl.paused) P.togglePause();
     pl.pos = 83; pl.duration = 232;
-    P.onPlayer; // eslint: pos shown by next event
   }
   if (ui.env("MMPLAYER_SHOT_MULTI")) {
     // MMPLAYER_SHOT=<dir>: one png per main page (all, artists, albums, playlist, queue, now, settings, dark all)
@@ -116,7 +116,7 @@ export async function verify(A) {
     CVS.bind(imgOf(ri), null);
     await sleep(30);
     if (CVS.isShown(imgOf(ri))) fail("cover node still visible after unbind");
-    view.rebind();
+    view.table.call("refresh");
     await sleep(200);
     if (!(await until(() => CVS.isShown(imgOf(ri)), 3000))) fail("cover not re-shown after rebind");
   }
@@ -134,10 +134,10 @@ export async function verify(A) {
   const titles = () => view.rows().map((t) => t.title).join("|");
   await click(colX(1), hdr.y + hdr.h / 2);
   const asc = [...view.rows()].map((t) => t.title.toLowerCase());
-  if (asc.join() !== [...asc].sort().join() || view.sorts.all?.c !== 1) fail("header click did not sort ascending: " + titles());
+  if (asc.join() !== [...asc].sort().join() || VM.sorts().all?.c !== 1) fail("header click did not sort ascending: " + titles());
   await click(colX(1), hdr.y + hdr.h / 2);
   const desc = view.rows().map((t) => t.title.toLowerCase());
-  if (desc.join() !== [...asc].reverse().join() || view.sorts.all.asc !== false) fail("second header click did not sort descending: " + titles());
+  if (desc.join() !== [...asc].reverse().join() || VM.sorts().all?.asc !== false) fail("second header click did not sort descending: " + titles());
   // resize: drag the divider at the right edge of the title column
   {
     const x0 = Math.round(hdr.x + w[0] + w[1] - 3), y = Math.round(hdr.y + hdr.h / 2);
@@ -150,8 +150,7 @@ export async function verify(A) {
     await sleep(120);
     if (!(T.widths()[1] < w[1] - 20)) fail(`column resize by drag failed: ${w[1]} -> ${T.widths()[1]}`);
   }
-  view.sorts.all = { c: 0, asc: true };
-  view.refresh();
+  VM.sorts.update((o) => ({ ...o, all: { c: 0, asc: true } }));
 
   // --- play: double-click a row, Enter on the keyboard selection ---------------------------------------------------------
   P.setMode("seq");
@@ -225,7 +224,7 @@ export async function verify(A) {
   // --- settings page: folders list, remove/add, rescan, theme button; search box typed with real input ---------------
   {
     await clickNode(n.nav.settings);
-    if (store.state.view.kind !== "settings") fail("settings nav click");
+    if (store.view().kind !== "settings") fail("settings nav click");
     if (rect(A.page.root).h < 100 || rect(A.page.root).w < 300) fail("settings page not laid out " + JSON.stringify(rect(A.page.root)));
     if (!A.page.rowState(0)) fail("folder list has no rows");
     const st = A.page.rowState(0);
@@ -237,15 +236,15 @@ export async function verify(A) {
     L.setFolders([root]);
     await until(() => !L.lib.scanning && L.lib.tracks.length === 3, 8000);
     if (cfg.folders.length !== 1) fail("re-add folder");
-    const dark0 = store.state.dark;
+    const dark0 = store.dark();
     await clickNode(A.page.theme);
     await sleep(100);
-    if (store.state.dark === dark0) fail("settings theme button");
+    if (store.dark() === dark0) fail("settings theme button");
     toggleTheme();
     await sleep(100);
     // Ctrl+F leaves settings, focuses search; typing filters the table
     await key("Mod+F");
-    if (store.state.view.kind !== "all") fail("Ctrl+F did not go to the library");
+    if (store.view().kind !== "all") fail("Ctrl+F did not go to the library");
     await sleep(100);
     if (dg.dg_window_get_focus(window) !== n.search.handle) fail("Ctrl+F did not focus search");
     dg.dg_debug_post_text_input(window, "c_tone");
@@ -264,7 +263,7 @@ export async function verify(A) {
     const cell = (row, name) => { const st = TP.cell(row, 5); if (!st) fail("row not materialised " + row); return st[name]; };
     for (const kind of ["artists", "albums", "folders"]) {
       await clickNode(n.nav[kind]);
-      if (store.state.view.kind !== kind) fail("nav " + kind);
+      if (store.view().kind !== kind) fail("nav " + kind);
       await sleep(150);
       const gl = grp.groups();
       if (gl.length < 1) fail(kind + " has no groups");
@@ -276,14 +275,14 @@ export async function verify(A) {
       if (!first) fail(kind + " group row not materialised");
       await click(gr.x + 60, gr.y + 28 + 56 * (gl.length > 1 ? 1 : 0));
       const gsel = gl[gl.length > 1 ? 1 : 0];
-      if (store.state.view.arg !== gsel.key || view.rows().length !== gsel.tracks.length) fail(`${kind} click on group: arg ${store.state.view.arg} rows ${view.rows().length}/${gsel.tracks.length}`);
+      if (store.view().arg !== gsel.key || view.rows().length !== gsel.tracks.length) fail(`${kind} click on group: arg ${store.view().arg} rows ${view.rows().length}/${gsel.tracks.length}`);
       await click(gr.x + 60, gr.y + 28 + 56 * (gl.length > 1 ? 1 : 0), 2);
       if (!(await until(() => P.current() && gsel.tracks.some((t) => t.path === P.current().path) && pl.queue.length === gsel.tracks.length, 3000))) fail(kind + " double-click on group did not play it");
     }
     // now-playing page: shows the playing track with its large cover
     await clickNode(n.nav.now);
     await sleep(300);
-    if (store.state.view.kind !== "now" || !(rect(A.nowPage.root).w > 300)) fail("now page not shown");
+    if (store.view().kind !== "now" || !(rect(A.nowPage.root).w > 300)) fail("now page not shown");
     {
       const CVS = await import("./coverview.js");
       if (!(await until(() => CVS.stats.loaded >= 2, 3000))) fail("now-playing cover not loaded");
@@ -302,7 +301,7 @@ export async function verify(A) {
       await sleep(100);
       P.seekTo(0.21); // lines are 20 ms apart (fixtures are 1-2 s long)
       if (!(await until(() => np.lyrics().cur >= 3, 3000))) fail("lyrics current line " + np.lyrics().cur);
-      A.bar.track();
+      A.bar.reloadLyrics();
       P.seekTo(0.23);
       if (!(await until(() => /^line \d+$/.test(A.bar.lyricText()), 3000))) fail("bar lyric line: " + A.bar.lyricText());
       await sleep(800);
@@ -340,7 +339,7 @@ export async function verify(A) {
     dg.dg_debug_post_text_input(window, "X");
     await sleep(100);
     await key("Enter");
-    if (!(await until(() => PD.playlists.length === 1 && store.state.view.kind === "playlist", 2000))) fail(`playlist create: ${PD.playlists.length} ${store.state.view.kind}`);
+    if (!(await until(() => PD.playlists.length === 1 && store.view().kind === "playlist", 2000))) fail(`playlist create: ${PD.playlists.length} ${store.view().kind}`);
     const p1 = PD.playlists[0];
     if (!/X$/.test(p1.name)) fail("typed name not in playlist name: " + p1.name);
     // add a track from the all-songs table: row button -> menu (Enter on the first entry)
@@ -412,18 +411,18 @@ export async function verify(A) {
     await clickNode(n.act[2]);
     await sleep(250);
     await key("Enter");
-    if (!(await until(() => PD.playlists.length === 0 && store.state.view.kind === "all", 2000))) fail("playlist delete after confirm");
+    if (!(await until(() => PD.playlists.length === 0 && store.view().kind === "all", 2000))) fail("playlist delete after confirm");
     await sleep(150);
   }
   // --- theme ----------------------------------------------------------------------------------------------------------------------
   {
-    const was = store.state.dark;
+    const was = store.dark();
     await clickNode(n.theme);
     await sleep(100);
-    if (store.state.dark === was || cfg.dark === was) fail("theme button did not switch");
+    if (store.dark() === was || cfg.dark === was) fail("theme button did not switch");
     toggleTheme();
     await sleep(100);
-    if (store.state.dark !== was) fail("theme did not switch back");
+    if (store.dark() !== was) fail("theme did not switch back");
   }
   // --- player logic (modes / queue / restore) ------------------------------------------------------------------------------
   const all = view.rows();

@@ -2,27 +2,37 @@
 import * as ui from "drawgui";
 import * as mpv from "mpv";
 import { dbg, DEBUG, base, shuffleInPlace } from "./util.js";
-import type { PlayerState, PlayerEvent, PlayMode, Track } from "./model.js";
+import type { PlayerState, PlayMode, Track } from "./model.js";
 import { cfg, saveConfigSoon, loadQueue, saveQueueSoon, saveConfig, saveQueue } from "./config.js";
 import { ensureTrack } from "./library.js";
+import * as S from "./store.js";
+import { batch } from "drawgui/reactive";
 
 export const MODES: PlayMode[] = ["seq", "loop", "one", "shuffle"];
 export const MODE_NAME: Record<PlayMode, string> = { seq: "顺序播放", loop: "列表循环", one: "单曲循环", shuffle: "随机播放" };
 
-export const pl: PlayerState = {
-  queue: [] as Track[], // Track[] - in play order (shuffled when mode === "shuffle")
+// `pl` is a facade: scalar fields are backed by signals (S.*), so reads inside effects / JSX getters track them.
+// queue edits are in place; every edit calls touchQueue() (S.queueRev).
+S.mode.set(MODES.includes(cfg.mode) ? cfg.mode : "seq");
+S.volume.set(cfg.volume ?? 100);
+S.muted.set(!!cfg.muted);
+const plPlain = {
   orig: null as Track[] | null, // queue order before shuffle (restored when leaving shuffle)
-  cur: -1, // index in queue
-  mode: MODES.includes(cfg.mode) ? cfg.mode : "seq",
-  paused: true, loaded: false, // loaded: mpv has the current file
-  pos: 0, duration: 0,
-  volume: cfg.volume ?? 100, muted: !!cfg.muted,
-  error: "", errors: 0,
+  errors: 0,
   startAt: 0, // restore position applied on the first play after a restart
 };
-const subs = new Set<(ev: PlayerEvent) => void>();
-export const onPlayer = (fn: (ev: PlayerEvent) => void) => subs.add(fn);
-const emit = (ev: PlayerEvent) => subs.forEach((f) => f(ev));
+export const pl = plPlain as unknown as PlayerState;
+const sigs: Record<string, S.Sig> = { cur: S.cur, paused: S.paused, loaded: S.loaded, pos: S.pos, duration: S.duration, volume: S.volume, muted: S.muted, mode: S.mode, error: S.error, queue: S.queue };
+for (const k of Object.keys(sigs)) {
+  const sg = sigs[k];
+  Object.defineProperty(pl, k, {
+    enumerable: true,
+    get: () => (k === "queue" ? (S.queueRev(), sg()) : sg()),
+    set: (v) => { if (k === "queue") S.queueRev.update((n) => n + 1); sg.set(v); },
+  });
+}
+const touchQueue = () => S.queueRev.update((n) => n + 1);
+const touchTrack = () => S.trackRev.update((n) => n + 1);
 export const current = () => pl.queue[pl.cur] ?? null;
 
 let lastMpvError = "";
@@ -44,16 +54,13 @@ function onMpv(e: any) {
   if (e.event === "property-change") {
     if (e.name === "time-pos" && e.value !== null) {
       pl.pos = e.value;
-      emit("pos");
       posSaveTick();
     } else if (e.name === "duration" && e.value !== null) {
       pl.duration = e.value;
       const t = current();
       if (t && !t.dur) t.dur = e.value;
-      emit("duration");
     } else if (e.name === "pause") {
       pl.paused = e.value === true;
-      emit("state");
     }
   } else if (e.event === "end-file" && e.reason === "eof") {
     onEnded();
@@ -62,7 +69,6 @@ function onMpv(e: any) {
     pl.error = "无法播放 " + (t ? t.title : "") + "：" + (e.error ?? "error") + (lastMpvError ? " (" + lastMpvError + ")" : "");
     pl.errors++;
     pl.loaded = false;
-    emit("error");
     if (pl.errors < 3 && pl.cur + 1 < pl.queue.length) setTimeout(() => next(true), 300); // skip broken files, but not forever
   }
 }
@@ -78,12 +84,10 @@ function onEnded() {
   pl.paused = true;
   pl.loaded = false;
   pl.pos = 0;
-  emit("state");
-  emit("pos");
 }
 
 // --- playing --------------------------------------------------------------------------------------------
-export function playIndex(i: number, startAt = 0) {
+function playIndex0(i: number, startAt = 0) {
   if (i < 0 || i >= pl.queue.length) return;
   pl.cur = i;
   pl.pos = startAt;
@@ -97,13 +101,10 @@ export function playIndex(i: number, startAt = 0) {
     mpv.setProperty("pause", false);
     pl.paused = false; // the pause observer does not fire when mpv's property did not change
     pl.loaded = true;
-    emit("state");
   } catch (err) {
     pl.error = "无法播放 " + t.title + "：" + (err as Error).message;
-    emit("error");
   }
-  emit("track");
-  emit("pos");
+  touchTrack();
   persist();
 }
 
@@ -118,7 +119,7 @@ export function playList(tracks: Track[], index = 0) {
     shuffleKeep(first);
     index = 0;
   }
-  emit("queue");
+  touchQueue();
   playIndex(index);
 }
 export function playShuffled(tracks: Track[]) {
@@ -139,7 +140,7 @@ function reshuffle(keepCurrent: boolean) {
     shuffleInPlace(pl.queue);
     pl.cur = -1;
   }
-  emit("queue");
+  touchQueue();
 }
 
 export function togglePause() {
@@ -154,7 +155,6 @@ export function next(auto = false) {
     if (pl.mode === "shuffle" && pl.queue.length > 1) reshuffle(false);
     return playIndex(0);
   }
-  if (!auto) emit("state");
 }
 export function prev() {
   if (!pl.queue.length) return;
@@ -166,7 +166,7 @@ export function seekTo(sec: number) {
   if (!pl.loaded) {
     pl.startAt = sec;
     pl.pos = sec;
-    return emit("pos");
+    return;
   }
   mpv.command(["seek", String(sec), "absolute"]);
 }
@@ -176,18 +176,16 @@ export function setVolume(frac: number) {
   mpv.setProperty("volume", pl.volume);
   cfg.volume = pl.volume;
   saveConfigSoon();
-  emit("volume");
 }
 export function toggleMute() {
   pl.muted = !pl.muted;
   mpv.setProperty("mute", pl.muted);
   cfg.muted = pl.muted;
   saveConfigSoon();
-  emit("volume");
 }
 
 // --- modes ---------------------------------------------------------------------------------------------------
-export function setMode(m: PlayMode) {
+function setMode0(m: PlayMode) {
   if (m === pl.mode) return;
   const was = pl.mode;
   pl.mode = m;
@@ -206,13 +204,12 @@ export function setMode(m: PlayMode) {
   cfg.mode = m;
   saveConfigSoon();
   persist();
-  emit("mode");
-  emit("queue");
+  touchQueue();
 }
 export const cycleMode = () => setMode(MODES[(MODES.indexOf(pl.mode) + 1) % MODES.length]);
 
 // --- queue editing ---------------------------------------------------------------------------------------------
-const changed = () => (persist(), emit("queue"));
+const changed = () => (persist(), touchQueue());
 export function enqueue(tracks: Track[]) {
   if (!tracks.length) return;
   pl.queue.push(...tracks);
@@ -255,16 +252,14 @@ export function clearQueue() {
   pl.orig = null;
   pl.cur = -1;
   changed();
-  emit("track");
+  touchTrack();
 }
-export function stop() {
+function stop0() {
   try { mpv.command(["stop"]); } catch (e) {}
   pl.loaded = false;
   pl.paused = true;
   pl.pos = 0;
   pl.duration = 0;
-  emit("state");
-  emit("pos");
 }
 export function jumpTo(i: number) {
   playIndex(i);
@@ -293,7 +288,7 @@ export function flush() {
   saveQueue(queueDoc());
 }
 // restore the saved queue paused: nothing is loaded into mpv until the user presses play
-export function restore() {
+function restore0() {
   const q = loadQueue();
   pl.queue = (q.items ?? []).map(ensureTrack);
   pl.orig = pl.mode === "shuffle" && q.orig ? q.orig.map(ensureTrack) : null;
@@ -303,7 +298,14 @@ export function restore() {
   pl.startAt = pl.pos;
   pl.duration = current()?.dur || 0;
   pl.loaded = false;
-  emit("queue");
-  emit("track");
-  emit("pos");
+  touchQueue();
+  touchTrack();
 }
+
+export const playIndex = (i: number, startAt = 0) => batch(() => playIndex0(i, startAt));
+
+export const setMode = (m: PlayMode) => batch(() => setMode0(m));
+
+export const stop = () => batch(() => stop0());
+
+export const restore = () => batch(() => restore0());

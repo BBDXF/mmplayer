@@ -5,7 +5,8 @@ import { join } from "./util.js";
 import * as P from "./player.js";
 import { pl } from "./player.js";
 import * as L from "./library.js";
-import type { PlayerEvent } from "./model.js";
+import * as S from "./store.js";
+import { effect, untrack } from "drawgui/reactive";
 import { coverBytes } from "./covers.js";
 
 export const M = { backend: "", art: "", serial: 0, lastPos: 0, lastAt: 0, log: [] as string[] };
@@ -39,19 +40,22 @@ function pushState(withPos: boolean) {
   native.setState(o);
 }
 
-export function onPlayer(ev: PlayerEvent) {
-  if (!M.backend) return;
-  if (ev === "track") pushMeta();
-  else if (ev === "state" || ev === "queue" || ev === "mode") pushState(true);
-  else if (ev === "volume") pushState(false);
-  else if (ev === "duration") native.setState({ length: pl.duration });
-  else if (ev === "pos") {
-    const now = Date.now();
-    const expect = M.lastPos + (status() === "playing" ? (now - M.lastAt) / 1000 : 0);
-    if (Math.abs(pl.pos - expect) > 1.5 && M.lastAt) native.seeked(pl.pos);
-    M.lastPos = pl.pos;
-    M.lastAt = now;
-  }
+/** Mirrors the player signals into the OS media session (effects live while the backend exists). */
+function bridge() {
+  effect(() => { S.trackRev(); S.queueRev(); S.cur(); untrack(pushMeta); });
+  effect(() => { S.paused(); S.loaded(); S.queueRev(); S.mode(); untrack(() => pushState(true)); });
+  effect(() => { S.volume(); S.muted(); untrack(() => pushState(false)); });
+  effect(() => { const d = S.duration(); untrack(() => native.setState({ length: d })); });
+  effect(() => {
+    const p = S.pos();
+    untrack(() => {
+      const now = Date.now();
+      const expect = M.lastPos + (status() === "playing" ? (now - M.lastAt) / 1000 : 0);
+      if (Math.abs(p - expect) > 1.5 && M.lastAt) native.seeked(p);
+      M.lastPos = p;
+      M.lastAt = now;
+    });
+  });
 }
 
 /** Host hooks keep this module UI-free: `raise` shows the window, `quit` flushes persisted data and exits. */
@@ -77,7 +81,7 @@ export function init(hooks: MediaHooks) {
       case "quit": hooks.quit(); break;
     }
   });
-  pushMeta();
+  bridge();
 }
 export function cleanup() {
   if (M.art) sys.remove(M.art);

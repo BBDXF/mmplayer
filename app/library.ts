@@ -3,6 +3,7 @@ import * as sys from "sys";
 import * as tags from "tags";
 import { norm, base, stem, join, isAudio, cmp, dbg, debounce } from "./util.js";
 import type { Track, LibraryState, Group, GroupKind } from "./model.js";
+import { libRev } from "./store.js";
 import { cfg, cacheDir, configDir, readJson, writeJson } from "./config.js";
 
 export const lib: LibraryState = {
@@ -13,14 +14,12 @@ export const lib: LibraryState = {
   done: 0, total: 0,
   version: 0, // bumps whenever tracks/tags change (views cache on it)
 };
-const listeners = new Set<() => void>();
-export const onLibrary = (fn: () => void) => (listeners.add(fn), () => listeners.delete(fn));
 let notifyT: ReturnType<typeof setTimeout> | null = null;
 function notify(now = false) {
   lib.version++;
-  if (now) return void listeners.forEach((f) => f());
+  if (now) return void libRev.set(lib.version);
   if (notifyT !== null) return;
-  notifyT = setTimeout(() => ((notifyT = null), listeners.forEach((f) => f())), 250);
+  notifyT = setTimeout(() => ((notifyT = null), libRev.set(lib.version)), 250);
 }
 
 const UNKNOWN_ARTIST = "未知歌手", UNKNOWN_ALBUM = "未知专辑";
