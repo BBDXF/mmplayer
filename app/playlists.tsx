@@ -7,7 +7,7 @@ import * as PD from "./playlistdata.js";
 import * as S from "./store.js";
 import type { Playlist, Track } from "./model.js";
 
-const log = (...a) => ui.env("MMPLAYER_DBG") && console.log(...a);
+const log = (...a: unknown[]) => ui.env("MMPLAYER_DBG") && console.log(...a);
 
 export function create(n: any, { onOpen, onAdded }: { onOpen: (p: Playlist) => void; onAdded: (p: Playlist, count: number) => void }) {
   const rowsState = new Map<number, ui.Text>(); // row root handle -> label node

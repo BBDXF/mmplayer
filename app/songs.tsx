@@ -121,7 +121,7 @@ export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[]
     binds: () => binds,
     widths() { const t = dg.dg_get_columns(table.handle).text.split("\t"); return t.slice(3).map(Number); },
     viewportWidth: () => Number(dg.dg_get_columns(table.handle).text.split("\t")[0]),
-    scrollOffset: () => dg.dg_node_get_scroll_offset(body.handle).y,
+    scrollOffset: () => dg.dg_node_get_scroll_offset(body!.handle).y,
     range() { let first = 1e9, last = -1; for (const st of cells.values()) if (st.col === 0 && st.row >= 0) (first = Math.min(first, st.row), (last = Math.max(last, st.row))); return { first: last < 0 ? -1 : first, last }; },
     cell(row: number, col: number) { let r: Cell | null = null; for (const st of cells.values()) if (st.col === col && st.row === row) r = st; return r; },
   };

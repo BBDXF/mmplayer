@@ -18,7 +18,7 @@ export const theme = dg.dg_theme_load_pack(app, "fluent2");
 if (theme.value === null) console.log("warning: fluent2 theme failed: " + theme.err.status);
 else dg.dg_app_set_theme(app, theme.value);
 /** light (default) | dark: a variant switch of the theme; the app sheet follows through tokens. */
-export function setVariant(dark) {
+export function setVariant(dark: boolean) {
   if (theme.value !== null) dg.dg_theme_set_variant(theme.value, dark ? "dark" : "light");
 }
 setVariant(cfg.dark === true);

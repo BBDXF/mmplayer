@@ -1,3 +1,4 @@
+import type { Track } from "./model.js";
 // MMPLAYER_VERIFY=1 scripted self-check of the real shell (ctest app_smoke) and MMPLAYER_SHOT=<png> single screenshot.
 import * as ui from "drawgui";
 import { dg } from "drawgui";
@@ -11,13 +12,13 @@ import { norm } from "./util.js";
 import { cfg, configDir } from "./config.js";
 import { parseLrc, lineAt, loadLyrics, clearLyricsCache } from "./lyrics.js";
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (cond, ms) => {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const until = async (cond: () => unknown, ms: number) => {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(20)) if (cond()) return true;
   return false;
 };
 
-export async function shot({ L, P, pl, view, store, nowPage }, path) {
+export async function shot({ L, P, pl, view, store, nowPage }: any, path: string) {
   await until(() => !L.lib.scanning && L.lib.tracks.length > 0, 8000);
   await sleep(300);
   if (L.lib.tracks.length) {
@@ -30,7 +31,7 @@ export async function shot({ L, P, pl, view, store, nowPage }, path) {
     // MMPLAYER_SHOT=<dir>: one png per main page (all, artists, albums, playlist, queue, now, settings, dark all)
     const dir = path;
     sys.mkdir(dir);
-    const pw = PD.createPlaylist("Shot list", view.rows().map((t) => t.path));
+    const pw = PD.createPlaylist("Shot list", view.rows().map((t: Track) => t.path));
     pl.queue.length || P.playList(view.rows(), 0);
     const pages = [["all"], ["artists"], ["albums"], ["playlist", pw.id], ["queue"], ["now"], ["settings"], ["all", null, true]];
     for (const [i, [kind, arg, dark]] of pages.entries()) {
@@ -56,17 +57,17 @@ export async function shot({ L, P, pl, view, store, nowPage }, path) {
   ui.quit(0);
 }
 
-export async function verify(A) {
+export async function verify(A: any) {
   const { n, view, store, L, P, pl, handleDrop, toggleTheme } = A;
-  const fail = (m) => {
+  const fail = (m: string) => {
     console.log("VERIFY FAIL: " + m);
     ui.quit(1);
     throw new Error(m);
   };
   setTimeout(() => fail("watchdog 40 s"), 40000);
-  const rect = (node) => dg.dg_node_get_rect(ui.unwrap(node));
-  const mid = (node) => { const r = rect(node); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
-  const click = async (x, y, times = 1) => {
+  const rect = (node: any) => dg.dg_node_get_rect(ui.unwrap(node));
+  const mid = (node: any) => { const r = rect(node); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
+  const click = async (x: number, y: number, times = 1) => {
     x = Math.round(x); y = Math.round(y);
     dg.dg_debug_warp_pointer(window, x, y);
     await sleep(60);
@@ -77,8 +78,8 @@ export async function verify(A) {
     }
     await sleep(120);
   };
-  const clickNode = (node, times?) => { const m = mid(node); return click(m.x, m.y, times); };
-  const key = async (k) => { dg.dg_debug_post_key(window, 1, k); dg.dg_debug_post_key(window, 0, k); await sleep(150); };
+  const clickNode = (node: any, times?: number) => { const m = mid(node); return click(m.x, m.y, times); };
+  const key = async (k: string) => { dg.dg_debug_post_key(window, 1, k); dg.dg_debug_post_key(window, 0, k); await sleep(150); };
 
   PD.playlists.mutate((a) => a.splice(0));
   store.set({ view: { kind: "all", arg: null }, search: "" });
@@ -87,7 +88,7 @@ export async function verify(A) {
   sys.writeFile(root + "/cover.png", new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,8,0,0,0,8,8,2,0,0,0,75,109,41,220,0,0,0,17,73,68,65,84,120,156,99,48,152,240,0,43,98,24,90,18,0,119,32,104,1,171,213,235,8,0,0,0,0,73,69,78,68,174,66,96,130]).buffer);
   L.setFolders([root]);
   if (!(await until(() => !L.lib.scanning && L.lib.tracks.length === 3, 8000))) fail(`expected 3 tracks (recursive), got ${L.lib.tracks.length}`);
-  const dur = L.lib.tracks.map((t) => Math.round(t.dur)).sort().join();
+  const dur = L.lib.tracks.map((t: Track) => Math.round(t.dur)).sort().join();
   if (dur !== "1,1,2") fail("durations from tags: " + dur);
 
   // --- shell: table fills the page, titlebar, nav, search -------------------------------------------------------------------
@@ -99,13 +100,13 @@ export async function verify(A) {
   if (Math.abs(tr.h - pr.h) > 4 || Math.abs(tr.w - (pr.w - 48)) > 4) fail(`table does not fill the page: table ${JSON.stringify(tr)} page ${JSON.stringify(pr)}`);
   if (br.y + br.h > rect(n.root).y + rect(n.root).h + 1 || br.h < 60) fail("player bar not at the bottom " + JSON.stringify(br));
   if (!n.titlebar) fail("no titlebar");
-  const widthSum = T.widths().reduce((a, b) => a + b, 0);
+  const widthSum = T.widths().reduce((a: number, b: number) => a + b, 0);
   if (Math.abs(widthSum - T.viewportWidth()) > 4) fail(`flex columns do not fill the viewport: ${widthSum} vs ${T.viewportWidth()}`);
   // --- covers: title-cell thumbnails decode async, hidden placeholder until loaded, recycled rows never keep a stale picture ---
   {
     const CVS = await import("./coverview.js"), CO = await import("./covers.js");
-    const imgOf = (r) => T.cell(r, 1)?.img;
-    const rootRows = view.rows().map((t, i) => [t, i]).filter(([t]) => t.path.startsWith(root + "/") && !t.path.slice(root.length + 1).includes("/"));
+    const imgOf = (r: number) => T.cell(r, 1)?.img;
+    const rootRows = view.rows().map((t: Track, i: number) => [t, i]).filter(([t]: [Track, number]) => t.path.startsWith(root + "/") && !t.path.slice(root.length + 1).includes("/"));
     if (!rootRows.length) fail("no root-level tracks for the cover test");
     const [, ri] = rootRows[0];
     if (!(await until(() => CVS.stats.loaded > 0, 4000))) fail(`no cover loaded: ${JSON.stringify(CVS.stats)}`);
@@ -130,13 +131,13 @@ export async function verify(A) {
   // --- sort by header click ----------------------------------------------------------------------------------------------------
   const hdr = rect(T.header);
   const w = T.widths();
-  const colX = (c) => hdr.x + w.slice(0, c).reduce((a, b) => a + b, 0) + w[c] / 2;
-  const titles = () => view.rows().map((t) => t.title).join("|");
+  const colX = (c: number) => hdr.x + w.slice(0, c).reduce((a: number, b: number) => a + b, 0) + w[c] / 2;
+  const titles = () => view.rows().map((t: Track) => t.title).join("|");
   await click(colX(1), hdr.y + hdr.h / 2);
-  const asc = [...view.rows()].map((t) => t.title.toLowerCase());
+  const asc = [...view.rows()].map((t: Track) => t.title.toLowerCase());
   if (asc.join() !== [...asc].sort().join() || VM.sorts().all?.c !== 1) fail("header click did not sort ascending: " + titles());
   await click(colX(1), hdr.y + hdr.h / 2);
-  const desc = view.rows().map((t) => t.title.toLowerCase());
+  const desc = view.rows().map((t: Track) => t.title.toLowerCase());
   if (desc.join() !== [...asc].reverse().join() || VM.sorts().all?.asc !== false) fail("second header click did not sort descending: " + titles());
   // resize: drag the divider at the right edge of the title column
   {
@@ -260,7 +261,7 @@ export async function verify(A) {
   {
     const { grp, pls } = A;
     const T2 = view.table, TP = view.probe;
-    const cell = (row, name) => { const st = TP.cell(row, 5); if (!st) fail("row not materialised " + row); return st[name]; };
+    const cell = (row: number, name: string) => { const st = TP.cell(row, 5); if (!st) fail("row not materialised " + row); return st[name]; };
     for (const kind of ["artists", "albums", "folders"]) {
       await clickNode(n.nav[kind]);
       if (store.view().kind !== kind) fail("nav " + kind);
@@ -269,7 +270,7 @@ export async function verify(A) {
       if (gl.length < 1) fail(kind + " has no groups");
       const gr = rect(grp.root), tr2 = rect(T2);
       if (!(gr.w > 200 && gr.h > 100) || !(tr2.x >= gr.x + gr.w - 2) || tr2.w < 300) fail(`${kind} layout group ${JSON.stringify(gr)} table ${JSON.stringify(tr2)}`);
-      const total = gl.reduce((a, g) => a + g.tracks.length, 0);
+      const total = gl.reduce((a: number, g: any) => a + g.tracks.length, 0);
       if (total !== 3) fail(kind + " groups lose tracks: " + total);
       const first = grp.rowState(0);
       if (!first) fail(kind + " group row not materialised");
@@ -277,7 +278,7 @@ export async function verify(A) {
       const gsel = gl[gl.length > 1 ? 1 : 0];
       if (store.view().arg !== gsel.key || view.rows().length !== gsel.tracks.length) fail(`${kind} click on group: arg ${store.view().arg} rows ${view.rows().length}/${gsel.tracks.length}`);
       await click(gr.x + 60, gr.y + 28 + 56 * (gl.length > 1 ? 1 : 0), 2);
-      if (!(await until(() => P.current() && gsel.tracks.some((t) => t.path === P.current().path) && pl.queue.length === gsel.tracks.length, 3000))) fail(kind + " double-click on group did not play it");
+      if (!(await until(() => P.current() && gsel.tracks.some((t: Track) => t.path === P.current().path) && pl.queue.length === gsel.tracks.length, 3000))) fail(kind + " double-click on group did not play it");
     }
     // now-playing page: shows the playing track with its large cover
     await clickNode(n.nav.now);
@@ -355,7 +356,7 @@ export async function verify(A) {
     store.set({ view: { kind: "playlist", arg: p1.id } });
     await sleep(200);
     if (view.mode() !== "playlist" || view.rows().length !== 3) fail("playlist view rows " + view.rows().length);
-    const first3 = view.rows().map((t) => t.path);
+    const first3 = view.rows().map((t: Track) => t.path);
     await clickNode(cell(0, "down"));
     if (p1.tracks.join() !== [first3[1], first3[0], first3[2]].join()) fail("playlist move down");
     await sleep(100);
@@ -381,13 +382,13 @@ export async function verify(A) {
     // fixtures are 1-2 s long: pause so a track ending (list loop) cannot move `cur` mid-check
     if (!pl.paused) P.togglePause();
     await sleep(100);
-    const q0 = pl.queue.map((t) => t.path);
+    const q0 = pl.queue.map((t: Track) => t.path);
     const c0 = pl.cur;
     await clickNode(cell(0, "down"));
     if (!(await until(() => pl.queue[1].path === q0[0], 2000)) || pl.cur !== (c0 === 0 ? 1 : c0 === 1 ? 0 : c0)) fail("queue move down: cur " + pl.cur);
     await sleep(100);
     await clickNode(cell(1, "up"));
-    if (!(await until(() => pl.queue.map((t) => t.path).join() === q0.join(), 2000))) fail("queue move up");
+    if (!(await until(() => pl.queue.map((t: Track) => t.path).join() === q0.join(), 2000))) fail("queue move up");
     await sleep(100);
     const lr2 = rect(TP.body);
     await click(lr2.x + 200, lr2.y + 20 + 40, 2);
@@ -442,7 +443,7 @@ export async function verify(A) {
     P.setMode("shuffle");
     if (pl.queue.length !== all.length || new Set(pl.queue).size !== all.length || pl.cur !== pl.queue.indexOf(all[1])) fail("shuffle set/current");
     P.setMode("seq");
-    if (pl.queue.some((t, i) => t !== all[i])) fail("leaving shuffle must restore order");
+    if (pl.queue.some((t: Track, i: number) => t !== all[i])) fail("leaving shuffle must restore order");
     P.cycleMode(); P.cycleMode(); P.cycleMode(); P.cycleMode();
     if (pl.mode !== "seq") fail("mode cycle is not 4-periodic");
     await key("Mod+M");
@@ -480,7 +481,7 @@ export async function verify(A) {
     const r = parseLrc("[ti:x]\n[offset:500]\n[00:10.00][00:30.50]hello\n[00:10.00]你好\n[00:20]second\n");
     if (!r.synced || r.lines.length !== 3) fail("lrc lines " + r.lines.length);
     if (lineAt(r.lines, 19.6) !== 1 || lineAt(r.lines, 1) !== -1) fail("lineAt");
-    const u8 = (a) => new Uint8Array(a).buffer;
+    const u8 = (a: ArrayLike<number>) => new Uint8Array(a).buffer;
     if (tags.decodeText(u8([0xC4, 0xE3, 0xBA, 0xC3])) !== "你好") fail("gbk");
     sys.writeFile(root + "/a_tone.lrc", "[00:00.50]one\n[00:01.00]two\n");
     clearLyricsCache();

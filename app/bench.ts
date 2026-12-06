@@ -15,7 +15,7 @@ function rssMB() {
   } catch { return -1; }
 }
 
-export async function bench({ view, n, P }, count) {
+export async function bench({ view, n, P }: any, count: number) {
   const t0 = Date.now();
   const tr = [];
   const covDir = ui.env("MMPLAYER_BENCH_COVERS"); // dir/<0..3999>/cover.png: tracks get real folder art
@@ -24,19 +24,19 @@ export async function bench({ view, n, P }, count) {
     const ai = (i * 104729) % 4000;
     tr.push({ path: covDir ? `${covDir}/${ai}/${i}.mp3` : `/fake/${i}.mp3`, root: covDir || "/fake", rel: "", title, artist, album, albumArtist: "", trackNo: i % 12, dur: 120 + ((i * 13) % 300), tagged: true, hay: (title + " " + artist + " " + album).toLowerCase() });
   }
-  L.lib.tracks.splice(0, L.lib.tracks.length, ...tr);
+  L.lib.tracks.splice(0, L.lib.tracks.length, ...(tr as any));
   L.lib.version++;
   libRev.set(L.lib.version);
   const g0 = Date.now();
   await ui.sleep(100);
   const show = Date.now() - g0;
   const list = view.probe.body.handle;
-  const frames = async (k, step) => { const s = Date.now(); for (let i = 0; i < k; i++) { step(i); await ui.sleep(0); } return (Date.now() - s) / k; };
+  const frames = async (k: number, step: (i: number) => void) => { const s = Date.now(); for (let i = 0; i < k; i++) { step(i); await ui.sleep(0); } return (Date.now() - s) / k; };
   const idle = await frames(300, () => {});
   const st0 = view.probe.binds();
   const r0 = view.probe.range();
   let moved = 0, lastFirst = r0.first;
-  const scroll = await frames(600, (i) => {
+  const scroll = await frames(600, (i: number) => {
     dg.dg_node_scroll_to(list, 0, i * 53 + 1, 0);
     const f = view.probe.range().first;
     if (f !== lastFirst) (moved++, (lastFirst = f));

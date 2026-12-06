@@ -114,20 +114,20 @@ ui.on(window, "file_dialog", (e) => {
   const t = dg.dg_event_get_text(app, e.item_key, 0);
   if (t.status >= 0) addLibraryFolder(t.text);
 });
-export function addLibraryFolder(p) {
+export function addLibraryFolder(p: string) {
   p = norm(p);
   if (!cfg.folders.includes(p)) L.setFolders([...cfg.folders, p]);
   else L.scan();
 }
 
 // --- drag and drop: folders join the library, audio files play ---------------------------------------------------------------
-let dropped = [];
+let dropped: string[] = [];
 ui.on(window, "drop_begin", () => (dropped = []));
 ui.on(window, "drop_file", (e) => {
   const t = dg.dg_event_get_text(app, e.item_key, 0);
   if (t.status >= 0) dropped.push(t.text.replace(/^file:\/\//, ""));
 });
-export function handleDrop(paths) {
+export function handleDrop(paths: string[]) {
   const dirs = paths.filter((p) => sys.isDir(p));
   const files = paths.filter((p) => !sys.isDir(p) && isAudio(p));
   if (dirs.length) dirs.forEach(addLibraryFolder);
@@ -142,7 +142,7 @@ ui.on(window, "window_closed", () => {
   ui.quit(0);
 });
 // clean shutdown on SIGTERM/SIGINT (stray processes would keep the MPRIS bus name)
-globalThis.__mmOnSignal = () => (media.cleanup(), P.flush(), PD.flushPlaylists(), saveConfig(), ui.quit(0));
+(globalThis as any).__mmOnSignal = () => (media.cleanup(), P.flush(), PD.flushPlaylists(), saveConfig(), ui.quit(0));
 
 // --- startup -----------------------------------------------------------------------------------------------------------------------
 P.init();
@@ -157,5 +157,5 @@ media.init({ raise: () => dg.dg_window_restore(window), quit: () => (P.flush(), 
 
 const A = { toggleLyrics, nowPage, page, grp, pls, curPlaylist: VM.curPlaylist, run, n, view, store, L, P, pl: P.pl, bar, handleDrop, toggleTheme, media };
 if (ui.env("MMPLAYER_VERIFY") === "1") import("./selftest.js").then((m) => m.verify(A));
-if (ui.env("MMPLAYER_SHOT")) import("./selftest.js").then((m) => m.shot(A, ui.env("MMPLAYER_SHOT")));
+if (ui.env("MMPLAYER_SHOT")) import("./selftest.js").then((m) => m.shot(A, ui.env("MMPLAYER_SHOT")!));
 if (ui.env("MMPLAYER_BENCH")) import("./bench.js").then((m) => m.bench(A, Number(ui.env("MMPLAYER_BENCH"))));
