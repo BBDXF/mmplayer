@@ -1,7 +1,7 @@
 // Playlists: sidebar list, name prompt (create/rename) and the "add to playlist" menu. Data lives in library.js.
 import * as ui from "drawgui";
 import { render } from "drawgui/jsx";
-import { effect, untrack } from "drawgui/reactive";
+import { effect, signal, untrack } from "drawgui/reactive";
 import * as L from "./library.js";
 import * as PD from "./playlistdata.js";
 import * as S from "./store.js";
@@ -58,20 +58,20 @@ export function create(n: any, { onOpen, onAdded }: { onOpen: (p: Playlist) => v
     field.call("focus");
   }
   /** yes/no dialog; `cb` runs on the first button */
+  const cfm = signal({ title: "", body: "", okLabel: "确定" });
+  let cfmCb: (() => void) | null = null, cfmDlg!: ui.Dialog;
   function confirm(title: string, message: string, okLabel: string, cb: () => void) {
-    const d = ui.dialog(n.root, { title, body: message, buttons: [[1, okLabel], [2, "取消"]] });
-    d.on("activate", (e) => {
-      log("dialog activate " + JSON.stringify(e));
-      if (e.key === 1) cb();
-    });
-    d.on("close", () => setTimeout(() => d.remove(), 0));
-    d.call("open");
+    cfm.set({ title, body: message, okLabel });
+    cfmCb = cb;
+    cfmDlg.call("open");
   }
 
   // --- "add to playlist" menu (items rebuilt on every open) ---
   let menuCtx: { tracks: Track[] } | null = null;
-  const menu = ui.menu(n.root, {});
-  menu.on("activate", (e) => {
+  const menuItems = signal<[number, string][]>([]);
+  const menuAnchor = signal<ui.Node | undefined>(undefined);
+  let menu!: ui.Menu;
+  const onMenuActivate = (e: { key: number }) => {
     log("menu activate " + JSON.stringify(e));
     const c = menuCtx;
     menuCtx = null;
@@ -80,8 +80,15 @@ export function create(n: any, { onOpen, onAdded }: { onOpen: (p: Playlist) => v
     if (i === PD.playlists().length) return prompt("新建歌单", PD.uniquePlaylistName("新建歌单"), (name) => name && onAdded(PD.createPlaylist(name, c.tracks.map((t) => t.path)), c.tracks.length));
     const p = PD.playlists()[i];
     if (p) onAdded(p, PD.addToPlaylist(p, c.tracks));
-  });
-  menu.on("close", () => setTimeout(() => (menuCtx = null), 0)); // after the activate event of the same turn
+  };
+  render(() => (
+    <>
+      <dialog ref={(d) => { cfmDlg = d; }} title={() => cfm().title} body={() => cfm().body} buttons={() => [[1, cfm().okLabel], [2, "取消"]]}
+        onActivate={(e) => { log("dialog activate " + JSON.stringify(e)); const cb = cfmCb; cfmCb = null; if (e.key === 1 && cb) cb(); }} />
+      <menu ref={(m) => { menu = m; }} items={menuItems} anchor={menuAnchor} onActivate={onMenuActivate}
+        onClose={() => setTimeout(() => (menuCtx = null), 0)} /> {/* after the activate event of the same turn */}
+    </>
+  ), n.root);
   return {
     list,
     prompt,
@@ -94,7 +101,8 @@ export function create(n: any, { onOpen, onAdded }: { onOpen: (p: Playlist) => v
     addMenu(tracks: Track[], anchor: ui.Node) {
       if (!tracks.length) return;
       menuCtx = { tracks };
-      menu.set({ items: [...PD.playlists().map((p, i) => [i + 1, p.name]), [PD.playlists().length + 1, "新建歌单…"]], anchor });
+      menuItems.set([...PD.playlists().map((p, i): [number, string] => [i + 1, p.name]), [PD.playlists().length + 1, "新建歌单…"]]);
+      menuAnchor.set(anchor);
       menu.call("open");
     },
   };
