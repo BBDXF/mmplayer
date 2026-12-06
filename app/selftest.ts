@@ -76,7 +76,7 @@ export async function verify(A) {
     }
     await sleep(120);
   };
-  const clickNode = (node, times) => { const m = mid(node); return click(m.x, m.y, times); };
+  const clickNode = (node, times?) => { const m = mid(node); return click(m.x, m.y, times); };
   const key = async (k) => { dg.dg_debug_post_key(window, 1, k); dg.dg_debug_post_key(window, 0, k); await sleep(150); };
 
   L.playlists.splice(0, L.playlists.length);

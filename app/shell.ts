@@ -8,7 +8,7 @@ const { box, text, button } = ui;
 
 /** Builds the tree under the window root; returns the named nodes. */
 export function build() {
-  const n = {};
+  const n: any = {};
   const rootHandle = dg.dg_node_create(app, dg.constants.DG_NODE_TYPE_BOX);
   ui.check(dg.dg_window_set_root(window, rootHandle), "window root");
   n.root = ui.wrap(rootHandle);

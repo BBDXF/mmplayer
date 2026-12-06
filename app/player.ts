@@ -19,7 +19,7 @@ export const pl = {
   error: "", errors: 0,
   startAt: 0, // restore position applied on the first play after a restart
 };
-const subs = new Set();
+const subs = new Set<any>();
 export const onPlayer = (fn) => subs.add(fn);
 const emit = (ev) => subs.forEach((f) => f(ev));
 export const current = () => pl.queue[pl.cur] ?? null;

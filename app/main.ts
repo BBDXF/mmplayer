@@ -91,7 +91,7 @@ function reload() {
   }
   view.refresh();
   pls.refresh();
-  const acts = headerActions();
+  const acts = headerActions() as any[][];
   actHandlers = acts.map((a) => a[1]);
   n.act.forEach((b, i) => {
     ui.setProp(b, "visible", !!acts[i]);
@@ -120,7 +120,7 @@ if (n.theme) ui.on(n.theme, "activate", toggleTheme);
 // --- nav + search ---------------------------------------------------------------------------------------------------------------
 function applyNav() {
   const k = state.view.kind;
-  for (const [key, node] of Object.entries(n.nav)) node.set("class", "nav-item" + (k === key ? " active" : ""));
+  for (const [key, node] of Object.entries<any>(n.nav)) node.set("class", "nav-item" + (k === key ? " active" : ""));
   const st = k === "settings", nw = k === "now";
   ui.setProp(n.content, "visible", !st && !nw);
   nowPage.show(nw);

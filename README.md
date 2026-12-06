@@ -66,3 +66,5 @@ drawgui build/install instead (pins untouched), point `MMPLAYER_DRAWGUI_LOCAL` a
 cmake -S . -B build -DMMPLAYER_DRAWGUI_LOCAL=$HOME/drawgui/build/install
 MMPLAYER_DRAWGUI_LOCAL=$HOME/drawgui/build/install cmake -S . -B build   # same, via env
 ```
+
+Dev mode: the app is TypeScript (`app/*.ts`, bundled by esbuild at build time; set `DRAWGUI_ESBUILD` or have `esbuild` on PATH). `MMPLAYER_APP_DIR=<build>/mmplayer_pack_stage` runs the bundled stage dir; typecheck with `npx -y -p typescript tsc --noEmit -p app`.

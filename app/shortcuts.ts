@@ -30,7 +30,7 @@ export function init({ searchNode, goAll, toggleLyrics }) {
   const byId = new Map();
   KEYS.forEach(([chord, name, bare], i) => {
     byId.set(BASE + i, { name, bare: !!bare });
-    if (dg.dg_app_add_shortcut(app, chord, BASE + i) < 0) console.log("shortcut " + chord + " failed: " + dg.dg_last_error());
+    if (dg.dg_app_add_shortcut(app, chord as string, BASE + i) < 0) console.log("shortcut " + chord + " failed: " + dg.dg_last_error());
   });
   ui.on(null, "action", (e) => {
     if (ui.env("MMPLAYER_DBG")) console.log("action " + JSON.stringify(e));

@@ -31,7 +31,7 @@ export function create(n) {
     lyrCur = i;
     setLyric(i >= 0 ? lyr.lines[i].text : "");
   };
-  const r = {
+  const r: any = {
     lyricText: () => lyrText,
     track() {
       const t = P.current();

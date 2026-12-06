@@ -36,7 +36,7 @@ function pushMeta() {
 }
 function pushState(withPos) {
   const hasQ = pl.queue.length > 0;
-  const o = { status: status(), volume: pl.muted ? 0 : pl.volume / 100, canNext: hasQ, canPrev: hasQ, loop: pl.mode === "one" ? 1 : pl.mode === "loop" ? 2 : 0, shuffle: pl.mode === "shuffle" ? 1 : 0 };
+  const o: any = { status: status(), volume: pl.muted ? 0 : pl.volume / 100, canNext: hasQ, canPrev: hasQ, loop: pl.mode === "one" ? 1 : pl.mode === "loop" ? 2 : 0, shuffle: pl.mode === "shuffle" ? 1 : 0 };
   if (withPos) o.position = pl.pos;
   native.setState(o);
 }
@@ -56,7 +56,7 @@ export function onPlayer(ev) {
   }
 }
 
-export function init(V) {
+export function init(V?) {
   M.backend = native.init();
   if (!M.backend) return;
   native.onCommand((c) => {

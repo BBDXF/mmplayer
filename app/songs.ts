@@ -13,20 +13,20 @@ import * as CV from "./coverview.js";
 
 const KEY = [null, (t) => t.title, (t) => t.artist, (t) => t.album, null];
 const COLUMNS = [
-  { title: "#", width: 56, min: 40, resizable: false, align: "right" },
+  { title: "#", width: 56, min: 40, resizable: false, align: "right" as const },
   { title: "标题", width: 100, min: 100, flex: 3, sortable: true },
   { title: "歌手", width: 80, min: 80, flex: 2, sortable: true },
   { title: "专辑", width: 80, min: 80, flex: 2, sortable: true },
-  { title: "时长", width: 70, min: 56, resizable: false, sortable: true, align: "right" },
+  { title: "时长", width: 70, min: 56, resizable: false, sortable: true, align: "right" as const },
   { title: "", width: 124, min: 124, resizable: false },
 ];
 
 /** hooks: onInfo(count), addTo(tracks, anchorNode), source() -> {mode, tracks, playlist?}. */
 export function create(parent, { onInfo, addTo, source }) {
   let rows = [];
-  let src = { mode: "lib", tracks: [] };
+  let src: any = { mode: "lib", tracks: [] };
   const sortKey = () => (src.mode === "lib" ? "all" : src.mode === "group" ? "group" : null);
-  const sorts = {}; // per source kind, in memory only
+  const sorts: any = {}; // per source kind, in memory only
   const sortOf = () => (sortKey() ? sorts[sortKey()] : null);
   let selectedRow = -1;
   let binds = 0; // provider cell calls (bench / tests)
@@ -56,7 +56,7 @@ export function create(parent, { onInfo, addTo, source }) {
   const cells = new Map(); // cell handle -> {row, ...nodes}
   const label = (cell, props) => ui.text(cell, { grow: 1, shrink: 1, min_width: 0, ...props });
   function build(col, cell) {
-    const st = { row: -1, col };
+    const st: any = { row: -1, col };
     if (col === 1) {
       const cv = ui.box(cell, { class: "cover", width: 32, height: 32, shrink: 0, overflow: "clip", margin_r: 10 });
       st.img = ui.image(cv, { width: 32, height: 32, image_fit: "cover", visible: false });

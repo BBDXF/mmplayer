@@ -17,8 +17,12 @@ jobs:
             sudo apt-get install -y --no-install-recommends ninja-build libsdl3-dev libcurl4-openssl-dev \
               fonts-noto-cjk libpulse0 libpipewire-0.3-0 libfreetype6 libfontconfig1 python3 && break || sleep 15
           done
+      - name: Install esbuild
+        run: npm i -g esbuild
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Typecheck
+        run: npx -y -p typescript tsc --noEmit -p app
       - name: Build
         run: cmake --build build
       - name: Test
@@ -43,6 +47,9 @@ jobs:
           }
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: ilammy/msvc-dev-cmd@v1
+      - name: Install esbuild
+        shell: pwsh
+        run: npm i -g esbuild
       - name: Configure
         shell: pwsh
         run: >

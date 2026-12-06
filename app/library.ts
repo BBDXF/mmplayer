@@ -12,9 +12,9 @@ export const lib = {
   done: 0, total: 0,
   version: 0, // bumps whenever tracks/tags change (views cache on it)
 };
-const listeners = new Set();
+const listeners = new Set<any>();
 export const onLibrary = (fn) => (listeners.add(fn), () => listeners.delete(fn));
-let notifyT = null;
+let notifyT: any = null;
 function notify(now = false) {
   lib.version++;
   if (now) return void listeners.forEach((f) => f());
@@ -270,7 +270,7 @@ export function filterTracks(tracks, q) {
 // --- playlists (configDir/playlists.json: [{id,name,tracks:[path]}]) -------------------------------------------
 const plPath = () => configDir() + "/playlists.json";
 export const playlists = readJson(plPath(), []).filter((p) => p && typeof p.name === "string" && Array.isArray(p.tracks));
-const plListeners = new Set();
+const plListeners = new Set<any>();
 export const onPlaylists = (fn) => plListeners.add(fn);
 const savePl = debounce(() => writeJson(plPath(), playlists, true), 300);
 const plChanged = () => (savePl(), plListeners.forEach((f) => f()));

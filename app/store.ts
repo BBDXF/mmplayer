@@ -9,7 +9,7 @@ export const state = {
   data: 0, // bumps when the queue / playlists change
   rev: 0, // bumps when the playing track / library changes: songs rebinds rows
 };
-const subs = new Set();
+const subs = new Set<any>();
 let pending = null;
 export const subscribe = (fn) => (subs.add(fn), () => subs.delete(fn));
 export function set(patch) {
