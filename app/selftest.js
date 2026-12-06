@@ -382,7 +382,7 @@ export async function verify(A) {
     const q0 = pl.queue.map((t) => t.path);
     const c0 = pl.cur;
     await clickNode(cell(0, "down"));
-    if (!(await until(() => pl.queue[1].path === q0[0], 2000)) || pl.cur !== (c0 === 0 ? 1 : c0 === 1 ? 0 : c0)) fail("queue move down: cur " + pl.cur);
+    if (!(await until(() => pl.queue[1].path === q0[0], 2000)) || pl.cur !== (c0 === 0 ? 1 : c0 === 1 ? 0 : c0)) fail("queue move down: cur " + pl.cur + " c0 " + c0 + " q0 " + JSON.stringify(q0.slice(0, 3)) + " now " + JSON.stringify(pl.queue.slice(0, 3).map((t) => t.path)));
     await sleep(100);
     await clickNode(cell(1, "up"));
     if (!(await until(() => pl.queue.map((t) => t.path).join() === q0.join(), 2000))) fail("queue move up");
