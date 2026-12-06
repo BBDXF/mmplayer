@@ -17,6 +17,7 @@ import * as groups from "./groups.js";
 import * as playlists from "./playlists.js";
 import * as playerbar from "./playerbar.js";
 import * as L from "./library.js";
+import * as PD from "./playlistdata.js";
 import * as P from "./player.js";
 import * as now from "./now.js";
 import * as settings from "./settings.js";
@@ -28,7 +29,7 @@ const n = shell.build();
 const bar = playerbar.create(n);
 const GROUPS = { artists: "歌手", albums: "专辑", folders: "文件夹" };
 const TITLES = { all: "全部歌曲", queue: "播放队列", settings: "设置", now: "正在播放", ...GROUPS };
-const curPlaylist = () => (state.view.kind === "playlist" ? L.playlists.find((p) => p.id === state.view.arg) : undefined);
+const curPlaylist = () => (state.view.kind === "playlist" ? PD.playlists.find((p) => p.id === state.view.arg) : undefined);
 const curGroup = () => (GROUPS[state.view.kind] ? grp.find(state.view.arg) : undefined);
 const grp = groups.create(n.content, {
   onSelect: (g) => store.set({ view: { kind: state.view.kind, arg: g.key } }),
@@ -40,7 +41,7 @@ const view = songs.create(n.content, {
   source() {
     const k = state.view.kind;
     if (k === "queue") return { mode: "queue", tracks: P.pl.queue };
-    if (k === "playlist") { const p = curPlaylist(); return { mode: "playlist", playlist: p, tracks: p ? L.playlistTracks(p) : [] }; }
+    if (k === "playlist") { const p = curPlaylist(); return { mode: "playlist", playlist: p, tracks: p ? PD.playlistTracks(p) : [] }; }
     if (GROUPS[k]) return { mode: "group", tracks: curGroup()?.tracks ?? [] };
     return { mode: "lib", tracks: L.lib.tracks };
   },
@@ -67,11 +68,11 @@ function headerActions() {
     return [["播放全部", () => g && g.tracks.length && P.playList(g.tracks, 0)], ["加入歌单", () => g && pls.addMenu(g.tracks, n.act[1])], ["随机播放", () => g && P.playShuffled(g.tracks)]];
   }
   if (k === "queue") {
-    return [["清空队列", () => P.clearQueue()], ["存为歌单", () => P.pl.queue.length && pls.prompt("存为歌单", L.uniquePlaylistName("播放队列"), (name) => name && store.set({ view: { kind: "playlist", arg: L.createPlaylist(name, P.pl.queue.map((t) => t.path)).id } }))]];
+    return [["清空队列", () => P.clearQueue()], ["存为歌单", () => P.pl.queue.length && pls.prompt("存为歌单", PD.uniquePlaylistName("播放队列"), (name) => name && store.set({ view: { kind: "playlist", arg: PD.createPlaylist(name, P.pl.queue.map((t) => t.path)).id } }))]];
   }
   if (k === "playlist") {
     const p = curPlaylist();
-    return [["播放", () => p && p.tracks.length && P.playList(L.playlistTracks(p), 0)], ["重命名", () => p && pls.rename(p)], ["删除", () => p && pls.confirm("删除歌单", `确定删除歌单「${p.name}」吗？此操作不可撤销。`, "删除", () => (L.deletePlaylist(p), store.set({ view: { kind: "all", arg: null } })))]];
+    return [["播放", () => p && p.tracks.length && P.playList(PD.playlistTracks(p), 0)], ["重命名", () => p && pls.rename(p)], ["删除", () => p && pls.confirm("删除歌单", `确定删除歌单「${p.name}」吗？此操作不可撤销。`, "删除", () => (PD.deletePlaylist(p), store.set({ view: { kind: "all", arg: null } })))]];
   }
   if (k === "all") return [["随机播放", () => P.playShuffled(view.rows())]];
   return [];
@@ -195,7 +196,7 @@ export function handleDrop(paths) {
 ui.on(window, "drop_complete", () => handleDrop(dropped.splice(0)));
 
 // --- logic -> store ----------------------------------------------------------------------------------------------------------------
-L.onPlaylists(() => store.set({ data: state.data + 1 }));
+PD.onPlaylists(() => store.set({ data: state.data + 1 }));
 L.onLibrary(() => store.set({ lib: L.lib.version }));
 P.onPlayer((ev) => {
   media.onPlayer(ev);
@@ -207,11 +208,11 @@ P.onPlayer((ev) => {
 ui.on(window, "window_closed", () => {
   media.cleanup();
   P.flush();
-  L.flushPlaylists();
+  PD.flushPlaylists();
   ui.quit(0);
 });
 // clean shutdown on SIGTERM/SIGINT (stray processes would keep the MPRIS bus name)
-globalThis.__mmOnSignal = () => (media.cleanup(), P.flush(), L.flushPlaylists(), saveConfig(), ui.quit(0));
+globalThis.__mmOnSignal = () => (media.cleanup(), P.flush(), PD.flushPlaylists(), saveConfig(), ui.quit(0));
 
 // --- startup -----------------------------------------------------------------------------------------------------------------------
 P.init();
@@ -227,7 +228,7 @@ P.restore();
 reload();
 bar.all();
 if (cfg.folders.length) L.scan();
-media.init();
+media.init({ raise: () => dg.dg_window_restore(window), quit: () => (P.flush(), PD.flushPlaylists(), ui.quit(0)) });
 
 const A = { toggleLyrics, nowPage, page, grp, pls, curPlaylist, run, n, view, store, L, P, pl: P.pl, bar, handleDrop, toggleTheme, media };
 if (ui.env("MMPLAYER_VERIFY") === "1") import("./selftest.js").then((m) => m.verify(A));

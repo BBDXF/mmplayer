@@ -1,6 +1,7 @@
 // Playlists: sidebar list, name prompt (create/rename) and the "add to playlist" menu. Data lives in library.js.
 import * as ui from "drawgui";
 import * as L from "./library.js";
+import * as PD from "./playlistdata.js";
 import { state } from "./store.js";
 
 const log = (...a) => ui.env("MMPLAYER_DBG") && console.log(...a);
@@ -12,17 +13,17 @@ export function create(n, { onOpen, onAdded }) {
   list.set({
     rowHeight: 36,
     provider: {
-      count: () => L.playlists.length,
+      count: () => PD.playlists.length,
       key: (i) => i + 1,
       bind(i, r) {
         let lab = rowsState.get(r.handle);
         if (!lab) rowsState.set(r.handle, (lab = ui.text(r, { width: "100%", height: 36, padding_l: 12, padding_r: 8 })));
-        const p = L.playlists[i];
+        const p = PD.playlists[i];
         r.set("class", "nav-item" + (p && p.id === activeId ? " active" : ""));
         lab.set("text", p ? `${p.name}  ·  ${p.tracks.length}` : "");
       },
     },
-    onSelect: (e) => L.playlists[e.index] && onOpen(L.playlists[e.index]),
+    onSelect: (e) => PD.playlists[e.index] && onOpen(PD.playlists[e.index]),
   });
 
   // --- name prompt: a modal popup with a text field (create / rename) ---
@@ -71,9 +72,9 @@ export function create(n, { onOpen, onAdded }) {
     menuCtx = null;
     if (!c) return;
     const i = e.key - 1;
-    if (i === L.playlists.length) return prompt("新建歌单", L.uniquePlaylistName("新建歌单"), (name) => name && onAdded(L.createPlaylist(name, c.tracks.map((t) => t.path)), c.tracks.length));
-    const p = L.playlists[i];
-    if (p) onAdded(p, L.addToPlaylist(p, c.tracks));
+    if (i === PD.playlists.length) return prompt("新建歌单", PD.uniquePlaylistName("新建歌单"), (name) => name && onAdded(PD.createPlaylist(name, c.tracks.map((t) => t.path)), c.tracks.length));
+    const p = PD.playlists[i];
+    if (p) onAdded(p, PD.addToPlaylist(p, c.tracks));
   });
   menu.on("close", () => setTimeout(() => (menuCtx = null), 0)); // after the activate event of the same turn
   return {
@@ -86,13 +87,13 @@ export function create(n, { onOpen, onAdded }) {
       activeId = state.view.kind === "playlist" ? state.view.arg : -1;
       list.call("refresh");
     },
-    create: () => prompt("新建歌单", L.uniquePlaylistName("新建歌单"), (name) => name && onOpen(L.createPlaylist(name))),
-    rename: (p) => prompt("重命名歌单", p.name, (name) => name && L.renamePlaylist(p, name)),
+    create: () => prompt("新建歌单", PD.uniquePlaylistName("新建歌单"), (name) => name && onOpen(PD.createPlaylist(name))),
+    rename: (p) => prompt("重命名歌单", p.name, (name) => name && PD.renamePlaylist(p, name)),
     /** popup of playlists (+ "new playlist") for adding `tracks`; anchored below `anchor` */
     addMenu(tracks, anchor) {
       if (!tracks.length) return;
       menuCtx = { tracks };
-      menu.set({ items: [...L.playlists.map((p, i) => [i + 1, p.name]), [L.playlists.length + 1, "新建歌单…"]], anchor });
+      menu.set({ items: [...PD.playlists.map((p, i) => [i + 1, p.name]), [PD.playlists.length + 1, "新建歌单…"]], anchor });
       menu.call("open");
     },
   };

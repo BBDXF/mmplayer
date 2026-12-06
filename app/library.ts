@@ -2,19 +2,20 @@
 import * as sys from "sys";
 import * as tags from "tags";
 import { norm, base, stem, join, isAudio, cmp, dbg, debounce } from "./util.js";
+import type { Track, LibraryState, Group, GroupKind } from "./model.js";
 import { cfg, cacheDir, configDir, readJson, writeJson } from "./config.js";
 
-export const lib = {
+export const lib: LibraryState = {
   tracks: [], // Track[] in scan order
-  byPath: new Map(),
+  byPath: new Map<string, Track>(),
   scanning: false,
   phase: "", // "walk" | "tags" | ""
   done: 0, total: 0,
   version: 0, // bumps whenever tracks/tags change (views cache on it)
 };
-const listeners = new Set<any>();
-export const onLibrary = (fn) => (listeners.add(fn), () => listeners.delete(fn));
-let notifyT: any = null;
+const listeners = new Set<() => void>();
+export const onLibrary = (fn: () => void) => (listeners.add(fn), () => listeners.delete(fn));
+let notifyT: ReturnType<typeof setTimeout> | null = null;
 function notify(now = false) {
   lib.version++;
   if (now) return void listeners.forEach((f) => f());
@@ -26,7 +27,7 @@ const UNKNOWN_ARTIST = "未知歌手", UNKNOWN_ALBUM = "未知专辑";
 
 // --- tracks ---------------------------------------------------------------------------------------
 // Track: {path, root, rel (dir below root), title, artist, album, albumArtist, track, year, dur, hasCover, mtime, size, tagged, hay}
-function fromFilename(t) {
+function fromFilename(t: Track) {
   const name = stem(base(t.path));
   const m = /^(.+?)\s+[-－–—]\s+(.+)$/.exec(name);
   if (m) {
@@ -37,15 +38,15 @@ function fromFilename(t) {
     t.fnTitle = name;
   }
 }
-function finish(t) {
+function finish(t: Track) {
   t.title = t.tTitle || t.fnTitle;
   t.artist = t.tArtist || t.fnArtist || UNKNOWN_ARTIST;
   t.album = t.tAlbum || UNKNOWN_ALBUM;
-  t.trackNo = parseInt(t.tTrack, 10) || 0;
+  t.trackNo = parseInt(String(t.tTrack), 10) || 0;
   t.hay = (t.title + " " + t.artist + " " + t.album + " " + base(t.path)).toLowerCase();
   return t;
 }
-function applyTags(t, r) {
+function applyTags(t: Track, r: any) {
   t.tTitle = r.title ?? "";
   t.tArtist = r.artist || r.albumArtist || "";
   t.tAlbum = r.album ?? "";
@@ -57,40 +58,42 @@ function applyTags(t, r) {
   t.tagged = true;
   return finish(t);
 }
-function newTrack(path, root, rel, size, mtime) {
-  const t = { path, root, rel, size, mtime, tTitle: "", tArtist: "", tAlbum: "", tTrack: "", albumArtist: "", year: "", dur: 0, hasCover: false, tagged: false };
+function newTrack(path: string, root: string, rel: string, size: number, mtime: number) {
+  const t: Track = { title: "", artist: "", album: "", trackNo: 0, hay: "", fnArtist: "", fnTitle: "", path, root, rel, size, mtime, tTitle: "", tArtist: "", tAlbum: "", tTrack: "", albumArtist: "", year: "", dur: 0, hasCover: false, tagged: false };
   fromFilename(t);
   return finish(t);
 }
 
 // --- tag cache: cacheDir/library.json  {v, t: {path: [mtime,size,title,artist,album,albumArtist,track,year,dur,cover]}} --
 const cachePath = () => cacheDir() + "/library.json";
-let cache = { v: 1, t: {} };
+type CacheRow = [number, number, string, string, string, string, string | number, string | number, number, number];
+type TagCache = { v: number; t: Record<string, CacheRow> };
+let cache: TagCache = { v: 1, t: {} };
 const saveCache = debounce(() => {
-  const t = {};
+  const t: TagCache["t"] = {};
   for (const x of lib.tracks) if (x.tagged) t[x.path] = [x.mtime, x.size, x.tTitle, x.tArtist, x.tAlbum, x.albumArtist, x.tTrack, x.year, x.dur, x.hasCover ? 1 : 0];
   cache = { v: 1, t };
   writeJson(cachePath(), cache);
 }, 500);
-const fromCache = (t, c) => {
+const fromCache = (t: Track, c: CacheRow) => {
   t.tTitle = c[2]; t.tArtist = c[3]; t.tAlbum = c[4]; t.albumArtist = c[5]; t.tTrack = c[6]; t.year = c[7]; t.dur = c[8]; t.hasCover = c[9] === 1; t.tagged = true;
   return finish(t);
 };
-const rootOf = (path) => {
+const rootOf = (path: string) => {
   let best = "";
   for (const r of cfg.folders) if ((path === r || path.startsWith(r + "/")) && r.length > best.length) best = r;
   return best;
 };
-const relOf = (path, root) => {
+const relOf = (path: string, root: string) => {
   const d = path.slice(0, path.lastIndexOf("/"));
   return root && d.length > root.length ? d.slice(root.length + 1) : "";
 };
 
 // Show the cached library immediately (no disk walk); scan() then verifies it.
 export function loadCached() {
-  cache = readJson(cachePath(), { v: 1, t: {} });
+  cache = readJson<TagCache>(cachePath(), { v: 1, t: {} });
   if (cache.v !== 1 || !cache.t) cache = { v: 1, t: {} };
-  const out = [];
+  const out: Track[] = [];
   for (const p of Object.keys(cache.t)) {
     const root = rootOf(p);
     if (!root) continue;
@@ -102,7 +105,7 @@ export function loadCached() {
   notify(true);
   return out.length;
 }
-function setTracks(arr) {
+function setTracks(arr: Track[]) {
   const byPath = new Map();
   // keep object identity of tracks already known (queue/playlists hold them)
   lib.tracks = arr.map((t) => {
@@ -120,7 +123,7 @@ function setTracks(arr) {
 }
 
 // Track for any path (queue restore, dropped file): library entry, or a one-off with tags read right away.
-export function ensureTrack(path) {
+export function ensureTrack(path: string): Track {
   path = norm(path);
   let t = lib.byPath.get(path);
   if (t) return t;
@@ -135,23 +138,23 @@ export function ensureTrack(path) {
 
 // --- scan ---------------------------------------------------------------------------------------------
 let token = 0;
-const slice = (fn) => setTimeout(fn, 0);
+const slice = (fn: () => void) => setTimeout(fn, 0);
 export function scan(roots = cfg.folders) {
   const my = ++token;
   roots = roots.filter((r) => sys.isDir(r));
   lib.scanning = true;
   lib.phase = "walk";
   lib.done = lib.total = 0;
-  const stack = roots.slice().reverse().map((r) => ({ dir: r, root: r, rel: "" }));
-  const found = [];
+  const stack: { dir: string; root: string; rel: string }[] = roots.slice().reverse().map((r) => ({ dir: r, root: r, rel: "" }));
+  const found: { path: string; root: string; rel: string; size: number; mtime: number }[] = [];
   const walk = () => {
     if (my !== token) return;
     const t0 = Date.now();
     while (stack.length && Date.now() - t0 < 8) {
-      const d = stack.pop();
+      const d = stack.pop()!;
       const ents = sys.readdir(d.dir);
       if (!ents) continue;
-      const subs = [];
+      const subs: typeof stack = [];
       for (const e of ents) {
         if (e.name.startsWith(".")) continue;
         if (e.dir) subs.push({ dir: join(d.dir, e.name), root: d.root, rel: d.rel ? d.rel + "/" + e.name : e.name });
@@ -162,7 +165,7 @@ export function scan(roots = cfg.folders) {
     lib.total = found.length;
     if (stack.length) return void slice(walk);
     // walk done: build the track list (cache hits are complete, misses use the file name until tagged)
-    const todo = [];
+    const todo: Track[] = [];
     const arr = found.map((f) => {
       const c = cache.t[f.path];
       const t = newTrack(f.path, f.root, f.rel, f.size, f.mtime);
@@ -212,7 +215,7 @@ export const cancelScan = () => {
   lib.scanning = false;
   lib.phase = "";
 };
-export function setFolders(list) {
+export function setFolders(list: string[]) {
   cfg.folders = list;
   setTracks(lib.tracks.filter((t) => rootOf(t.path)));
   for (const t of lib.tracks) {
@@ -224,11 +227,11 @@ export function setFolders(list) {
 }
 
 // --- groups (artists / albums / folders) ------------------------------------------------------------------
-const groupCache = {};
-function groupBy(kind, keyOf, labelOf) {
+const groupCache: Record<string, { v: number; list: Group[] }> = {};
+function groupBy(kind: string, keyOf: (t: Track) => string, labelOf: (t: Track, k: string) => string): Group[] {
   const c = groupCache[kind];
   if (c && c.v === lib.version) return c.list;
-  const m = new Map();
+  const m = new Map<string, Group>();
   for (const t of lib.tracks) {
     const k = keyOf(t);
     let g = m.get(k);
@@ -248,7 +251,7 @@ export const albums = () =>
     return g;
   });
 export const folders = () => groupBy("folder", (t) => t.root + "\u0001" + t.rel, (t) => (t.rel ? t.rel : base(t.root) || t.root));
-export function groupsOf(kind) {
+export function groupsOf(kind: GroupKind | string) {
   return kind === "artists" ? artists() : kind === "albums" ? albums() : folders();
 }
 export const UNKNOWN = { artist: UNKNOWN_ARTIST, album: UNKNOWN_ALBUM };
@@ -256,52 +259,13 @@ export const UNKNOWN = { artist: UNKNOWN_ARTIST, album: UNKNOWN_ALBUM };
 // --- search ----------------------------------------------------------------------------------------------
 // every whitespace-separated word must occur in title/artist/album/file name; a word that does not occur
 // literally still matches if its letters appear in order inside the title or artist (loose "fuzzy").
-const subseq = (needle, hay) => {
+const subseq = (needle: string, hay: string) => {
   let i = 0;
   for (let j = 0; j < hay.length && i < needle.length; j++) if (hay[j] === needle[i]) i++;
   return i === needle.length;
 };
-export function filterTracks(tracks, q) {
+export function filterTracks(tracks: Track[], q: string) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return tracks;
   return tracks.filter((t) => words.every((w) => t.hay.includes(w) || (w.length >= 2 && (subseq(w, t.title.toLowerCase()) || subseq(w, t.artist.toLowerCase())))));
 }
-
-// --- playlists (configDir/playlists.json: [{id,name,tracks:[path]}]) -------------------------------------------
-const plPath = () => configDir() + "/playlists.json";
-export const playlists = readJson(plPath(), []).filter((p) => p && typeof p.name === "string" && Array.isArray(p.tracks));
-const plListeners = new Set<any>();
-export const onPlaylists = (fn) => plListeners.add(fn);
-const savePl = debounce(() => writeJson(plPath(), playlists, true), 300);
-const plChanged = () => (savePl(), plListeners.forEach((f) => f()));
-export const flushPlaylists = () => savePl.flush();
-let nextId = playlists.reduce((m, p) => Math.max(m, p.id ?? 0), 0) + 1;
-export function createPlaylist(name, paths = []) {
-  const p = { id: nextId++, name: name.trim() || "新建歌单", tracks: paths.slice() };
-  playlists.push(p);
-  plChanged();
-  return p;
-}
-export const renamePlaylist = (p, name) => name.trim() && ((p.name = name.trim()), plChanged());
-export const deletePlaylist = (p) => (playlists.splice(playlists.indexOf(p), 1), plChanged());
-export function addToPlaylist(p, tracks) {
-  const have = new Set(p.tracks);
-  let n = 0;
-  for (const t of tracks) if (!have.has(t.path)) (p.tracks.push(t.path), have.add(t.path), n++);
-  if (n) plChanged();
-  return n;
-}
-export const removeFromPlaylist = (p, idx) => (p.tracks.splice(idx, 1), plChanged());
-export function movePlaylistTrack(p, i, d) {
-  const j = i + d;
-  if (i < 0 || j < 0 || i >= p.tracks.length || j >= p.tracks.length) return i;
-  [p.tracks[i], p.tracks[j]] = [p.tracks[j], p.tracks[i]];
-  plChanged();
-  return j;
-}
-export const playlistTracks = (p) => p.tracks.map(ensureTrack);
-export const uniquePlaylistName = (base0) => {
-  let n = base0, i = 2;
-  while (playlists.some((p) => p.name === n)) n = `${base0} ${i++}`;
-  return n;
-};

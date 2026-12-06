@@ -23,6 +23,8 @@ jobs:
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Typecheck
         run: npx -y -p typescript tsc --noEmit -p app
+      - name: Typecheck (strict data layer)
+        run: npx -y -p typescript tsc --noEmit -p app/tsconfig.strict.json
       - name: Build
         run: cmake --build build
       - name: Test

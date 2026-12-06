@@ -2,15 +2,16 @@
 import * as ui from "drawgui";
 import * as mpv from "mpv";
 import { dbg, DEBUG, base, shuffleInPlace } from "./util.js";
+import type { PlayerState, PlayerEvent, PlayMode, Track } from "./model.js";
 import { cfg, saveConfigSoon, loadQueue, saveQueueSoon, saveConfig, saveQueue } from "./config.js";
 import { ensureTrack } from "./library.js";
 
-export const MODES = ["seq", "loop", "one", "shuffle"];
-export const MODE_NAME = { seq: "顺序播放", loop: "列表循环", one: "单曲循环", shuffle: "随机播放" };
+export const MODES: PlayMode[] = ["seq", "loop", "one", "shuffle"];
+export const MODE_NAME: Record<PlayMode, string> = { seq: "顺序播放", loop: "列表循环", one: "单曲循环", shuffle: "随机播放" };
 
-export const pl = {
-  queue: [], // Track[] - in play order (shuffled when mode === "shuffle")
-  orig: null, // queue order before shuffle (restored when leaving shuffle)
+export const pl: PlayerState = {
+  queue: [] as Track[], // Track[] - in play order (shuffled when mode === "shuffle")
+  orig: null as Track[] | null, // queue order before shuffle (restored when leaving shuffle)
   cur: -1, // index in queue
   mode: MODES.includes(cfg.mode) ? cfg.mode : "seq",
   paused: true, loaded: false, // loaded: mpv has the current file
@@ -19,9 +20,9 @@ export const pl = {
   error: "", errors: 0,
   startAt: 0, // restore position applied on the first play after a restart
 };
-const subs = new Set<any>();
-export const onPlayer = (fn) => subs.add(fn);
-const emit = (ev) => subs.forEach((f) => f(ev));
+const subs = new Set<(ev: PlayerEvent) => void>();
+export const onPlayer = (fn: (ev: PlayerEvent) => void) => subs.add(fn);
+const emit = (ev: PlayerEvent) => subs.forEach((f) => f(ev));
 export const current = () => pl.queue[pl.cur] ?? null;
 
 let lastMpvError = "";
@@ -34,7 +35,7 @@ export function init() {
   for (const p of ["time-pos", "duration", "pause"]) mpv.observe(p);
 }
 
-function onMpv(e) {
+function onMpv(e: any) {
   if (e.event === "log") {
     if (DEBUG) console.log(`mpv[${e.prefix}] ${e.level}: ${e.text.trimEnd()}`);
     if (e.level === "error" || e.level === "fatal") lastMpvError = e.text.trim();
@@ -82,7 +83,7 @@ function onEnded() {
 }
 
 // --- playing --------------------------------------------------------------------------------------------
-export function playIndex(i, startAt = 0) {
+export function playIndex(i: number, startAt = 0) {
   if (i < 0 || i >= pl.queue.length) return;
   pl.cur = i;
   pl.pos = startAt;
@@ -98,7 +99,7 @@ export function playIndex(i, startAt = 0) {
     pl.loaded = true;
     emit("state");
   } catch (err) {
-    pl.error = "无法播放 " + t.title + "：" + err.message;
+    pl.error = "无法播放 " + t.title + "：" + (err as Error).message;
     emit("error");
   }
   emit("track");
@@ -107,7 +108,7 @@ export function playIndex(i, startAt = 0) {
 }
 
 // Replace the queue with `tracks` and start at `index` (shuffle mode: starts there, rest shuffled).
-export function playList(tracks, index = 0) {
+export function playList(tracks: Track[], index = 0) {
   if (!tracks.length) return;
   const first = tracks[index];
   pl.orig = null;
@@ -120,18 +121,18 @@ export function playList(tracks, index = 0) {
   emit("queue");
   playIndex(index);
 }
-export function playShuffled(tracks) {
+export function playShuffled(tracks: Track[]) {
   if (!tracks.length) return;
   setMode("shuffle");
   playList(tracks, Math.floor(Math.random() * tracks.length));
 }
-function shuffleKeep(first) {
+function shuffleKeep(first: Track | null) {
   const rest = pl.queue.filter((t) => t !== first);
   shuffleInPlace(rest);
   pl.queue = first ? [first, ...rest] : rest;
   pl.cur = first ? 0 : pl.cur;
 }
-function reshuffle(keepCurrent) {
+function reshuffle(keepCurrent: boolean) {
   const t = current();
   if (keepCurrent && t) shuffleKeep(t);
   else {
@@ -160,7 +161,7 @@ export function prev() {
   if (pl.pos > 3 && pl.loaded) return seekTo(0);
   playIndex(pl.cur > 0 ? pl.cur - 1 : pl.mode === "seq" ? 0 : pl.queue.length - 1);
 }
-export function seekTo(sec) {
+export function seekTo(sec: number) {
   sec = Math.max(0, sec);
   if (!pl.loaded) {
     pl.startAt = sec;
@@ -169,8 +170,8 @@ export function seekTo(sec) {
   }
   mpv.command(["seek", String(sec), "absolute"]);
 }
-export const seekFrac = (f) => pl.duration > 0 && seekTo(f * pl.duration);
-export function setVolume(frac) {
+export const seekFrac = (f: number) => pl.duration > 0 && seekTo(f * pl.duration);
+export function setVolume(frac: number) {
   pl.volume = Math.round(Math.max(0, Math.min(1, frac)) * 100);
   mpv.setProperty("volume", pl.volume);
   cfg.volume = pl.volume;
@@ -186,7 +187,7 @@ export function toggleMute() {
 }
 
 // --- modes ---------------------------------------------------------------------------------------------------
-export function setMode(m) {
+export function setMode(m: PlayMode) {
   if (m === pl.mode) return;
   const was = pl.mode;
   pl.mode = m;
@@ -212,24 +213,24 @@ export const cycleMode = () => setMode(MODES[(MODES.indexOf(pl.mode) + 1) % MODE
 
 // --- queue editing ---------------------------------------------------------------------------------------------
 const changed = () => (persist(), emit("queue"));
-export function enqueue(tracks) {
+export function enqueue(tracks: Track[]) {
   if (!tracks.length) return;
   pl.queue.push(...tracks);
   if (pl.orig) pl.orig.push(...tracks);
   if (pl.cur < 0) pl.cur = 0;
   changed();
 }
-export function playNext(tracks) {
+export function playNext(tracks: Track[]) {
   if (!tracks.length) return;
   if (!pl.queue.length) return enqueue(tracks);
   pl.queue.splice(pl.cur + 1, 0, ...tracks);
   if (pl.orig) pl.orig.push(...tracks);
   changed();
 }
-export function removeAt(i) {
+export function removeAt(i: number) {
   if (i < 0 || i >= pl.queue.length) return;
   const [t] = pl.queue.splice(i, 1);
-  if (pl.orig) pl.orig.splice(pl.orig.indexOf(t), 1);
+  if (pl.orig) pl.orig.splice(pl.orig.indexOf(t!), 1);
   if (i < pl.cur) pl.cur--;
   else if (i === pl.cur) {
     if (pl.cur >= pl.queue.length) pl.cur = pl.queue.length - 1;
@@ -238,7 +239,7 @@ export function removeAt(i) {
   }
   changed();
 }
-export function move(i, d) {
+export function move(i: number, d: number) {
   const j = i + d;
   if (i < 0 || j < 0 || i >= pl.queue.length || j >= pl.queue.length) return i;
   const q = pl.queue;
@@ -265,7 +266,7 @@ export function stop() {
   emit("state");
   emit("pos");
 }
-export function jumpTo(i) {
+export function jumpTo(i: number) {
   playIndex(i);
 }
 

@@ -5,6 +5,7 @@ import * as sys from "sys";
 import * as mpv from "mpv";
 import * as tags from "tags";
 import { window } from "./ctx.js";
+import * as PD from "./playlistdata.js";
 import { norm } from "./util.js";
 import { cfg, configDir } from "./config.js";
 import { parseLrc, lineAt, loadLyrics, clearLyricsCache } from "./lyrics.js";
@@ -29,7 +30,7 @@ export async function shot({ L, P, pl, view, store, nowPage }, path) {
     // MMPLAYER_SHOT=<dir>: one png per main page (all, artists, albums, playlist, queue, now, settings, dark all)
     const dir = path;
     sys.mkdir(dir);
-    const pw = L.createPlaylist("Shot list", view.rows().map((t) => t.path));
+    const pw = PD.createPlaylist("Shot list", view.rows().map((t) => t.path));
     pl.queue.length || P.playList(view.rows(), 0);
     const pages = [["all"], ["artists"], ["albums"], ["playlist", pw.id], ["queue"], ["now"], ["settings"], ["all", null, true]];
     for (const [i, [kind, arg, dark]] of pages.entries()) {
@@ -79,7 +80,7 @@ export async function verify(A) {
   const clickNode = (node, times?) => { const m = mid(node); return click(m.x, m.y, times); };
   const key = async (k) => { dg.dg_debug_post_key(window, 1, k); dg.dg_debug_post_key(window, 0, k); await sleep(150); };
 
-  L.playlists.splice(0, L.playlists.length);
+  PD.playlists.splice(0, PD.playlists.length);
   store.set({ view: { kind: "all", arg: null }, search: "" });
   const root = norm(ui.argv[1] ?? "");
   // a folder image (cover.png beside the tracks) is the fixture for the cover pipeline
@@ -339,8 +340,8 @@ export async function verify(A) {
     dg.dg_debug_post_text_input(window, "X");
     await sleep(100);
     await key("Enter");
-    if (!(await until(() => L.playlists.length === 1 && store.state.view.kind === "playlist", 2000))) fail(`playlist create: ${L.playlists.length} ${store.state.view.kind}`);
-    const p1 = L.playlists[0];
+    if (!(await until(() => PD.playlists.length === 1 && store.state.view.kind === "playlist", 2000))) fail(`playlist create: ${PD.playlists.length} ${store.state.view.kind}`);
+    const p1 = PD.playlists[0];
     if (!/X$/.test(p1.name)) fail("typed name not in playlist name: " + p1.name);
     // add a track from the all-songs table: row button -> menu (Enter on the first entry)
     await clickNode(n.nav.all);
@@ -349,7 +350,7 @@ export async function verify(A) {
     await sleep(150);
     await key("Enter");
     if (!(await until(() => p1.tracks.length === 1, 2000))) fail("add-to-playlist menu: " + p1.tracks.length);
-    L.addToPlaylist(p1, view.rows());
+    PD.addToPlaylist(p1, view.rows());
     if (p1.tracks.length !== 3) fail("playlist add tracks " + p1.tracks.length);
     // playlist view: rows in playlist order, reorder / remove by row buttons
     store.set({ view: { kind: "playlist", arg: p1.id } });
@@ -404,14 +405,14 @@ export async function verify(A) {
     await sleep(150);
     await clickNode(n.act[2]);
     await sleep(250);
-    if (L.playlists.length !== 1) fail("playlist deleted without confirmation");
+    if (PD.playlists.length !== 1) fail("playlist deleted without confirmation");
     await key("Escape"); // cancel keeps it
     await sleep(200);
-    if (L.playlists.length !== 1) fail("confirm cancel deleted the playlist");
+    if (PD.playlists.length !== 1) fail("confirm cancel deleted the playlist");
     await clickNode(n.act[2]);
     await sleep(250);
     await key("Enter");
-    if (!(await until(() => L.playlists.length === 0 && store.state.view.kind === "all", 2000))) fail("playlist delete after confirm");
+    if (!(await until(() => PD.playlists.length === 0 && store.state.view.kind === "all", 2000))) fail("playlist delete after confirm");
     await sleep(150);
   }
   // --- theme ----------------------------------------------------------------------------------------------------------------------

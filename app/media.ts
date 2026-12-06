@@ -1,19 +1,17 @@
 // OS media session glue (MPRIS on Linux, SMTC on Windows) over the native `media` module. Silent when unavailable.
-import * as ui from "drawgui";
-import { dg } from "drawgui";
 import * as sys from "sys";
 import * as native from "media";
-import { window } from "./ctx.js";
 import { join } from "./util.js";
 import * as P from "./player.js";
 import { pl } from "./player.js";
 import * as L from "./library.js";
+import type { PlayerEvent } from "./model.js";
 import { coverBytes } from "./covers.js";
 
-export const M = { backend: "", art: "", serial: 0, lastPos: 0, lastAt: 0, log: [] };
+export const M = { backend: "", art: "", serial: 0, lastPos: 0, lastAt: 0, log: [] as string[] };
 
 const status = () => (!P.current() ? "stopped" : pl.paused || !pl.loaded ? "paused" : "playing");
-const imgExt = (b) => {
+const imgExt = (b: ArrayBuffer) => {
   const v = new Uint8Array(b, 0, Math.min(8, b.byteLength));
   return v[0] === 0x89 && v[1] === 0x50 ? "png" : v[0] === 0x52 ? "webp" : "jpg";
 };
@@ -31,17 +29,17 @@ function pushMeta() {
     } catch (e) { art = ""; }
   }
   M.art = art;
-  native.setMetadata(t ? { title: t.title, artist: t.artist === L.UNKNOWN?.artist ? "" : t.artist, album: t.album === L.UNKNOWN?.album ? "" : t.album, length: pl.duration || t.dur || 0, artPath: art } : {});
+  native.setMetadata(t ? { title: t.title, artist: t.artist === L.UNKNOWN.artist ? "" : t.artist, album: t.album === L.UNKNOWN.album ? "" : t.album, length: pl.duration || t.dur || 0, artPath: art } : {});
   pushState(true);
 }
-function pushState(withPos) {
+function pushState(withPos: boolean) {
   const hasQ = pl.queue.length > 0;
   const o: any = { status: status(), volume: pl.muted ? 0 : pl.volume / 100, canNext: hasQ, canPrev: hasQ, loop: pl.mode === "one" ? 1 : pl.mode === "loop" ? 2 : 0, shuffle: pl.mode === "shuffle" ? 1 : 0 };
   if (withPos) o.position = pl.pos;
   native.setState(o);
 }
 
-export function onPlayer(ev) {
+export function onPlayer(ev: PlayerEvent) {
   if (!M.backend) return;
   if (ev === "track") pushMeta();
   else if (ev === "state" || ev === "queue" || ev === "mode") pushState(true);
@@ -56,7 +54,9 @@ export function onPlayer(ev) {
   }
 }
 
-export function init(V?) {
+/** Host hooks keep this module UI-free: `raise` shows the window, `quit` flushes persisted data and exits. */
+export interface MediaHooks { raise(): void; quit(): void }
+export function init(hooks: MediaHooks) {
   M.backend = native.init();
   if (!M.backend) return;
   native.onCommand((c) => {
@@ -73,8 +73,8 @@ export function init(V?) {
       case "setVolume": P.setVolume(c.value); break;
       case "setLoop": P.setMode(c.value === 1 ? "one" : c.value === 2 ? "loop" : pl.mode === "shuffle" ? "shuffle" : "seq"); break;
       case "setShuffle": P.setMode(c.value ? "shuffle" : "seq"); break;
-      case "raise": dg.dg_window_restore(window); break;
-      case "quit": P.flush(); L.flushPlaylists(); ui.quit(0); break;
+      case "raise": hooks.raise(); break;
+      case "quit": hooks.quit(); break;
     }
   });
   pushMeta();

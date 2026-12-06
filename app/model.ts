@@ -1,0 +1,93 @@
+// Domain types shared by the data layer (store, config, library, player, lyrics, covers, media) and the views.
+export type PlayMode = "seq" | "loop" | "one" | "shuffle";
+
+export interface Track {
+  path: string;
+  root: string; // library folder it was found under ("" for ad-hoc files)
+  rel: string; // directory below root
+  size: number;
+  mtime: number;
+  title: string;
+  artist: string;
+  album: string;
+  albumArtist: string;
+  trackNo: number;
+  year: string | number;
+  dur: number;
+  hasCover: boolean;
+  tagged: boolean;
+  hay: string; // lower-case search text
+  // raw tag values / file-name fallbacks (library internals)
+  tTitle: string; tArtist: string; tAlbum: string; tTrack: string | number;
+  fnArtist: string; fnTitle: string;
+  adhoc?: boolean; // not in the library (dropped / restored file)
+}
+
+export interface Group {
+  key: string;
+  label: string;
+  tracks: Track[];
+  dur: number;
+  sub?: string;
+}
+export type GroupKind = "artists" | "albums" | "folders";
+
+export interface Playlist { id: number; name: string; tracks: string[] }
+
+/** Player state (the `pl` object). */
+export interface PlayerState {
+  queue: Track[]; // play order (shuffled when mode === "shuffle")
+  orig: Track[] | null; // order before shuffle
+  cur: number;
+  mode: PlayMode;
+  paused: boolean;
+  loaded: boolean; // mpv has the current file
+  pos: number;
+  duration: number;
+  volume: number; // 0..100
+  muted: boolean;
+  error: string;
+  errors: number;
+  startAt: number;
+}
+export type PlayerEvent = "pos" | "duration" | "state" | "error" | "track" | "queue" | "mode" | "volume";
+
+/** config.json */
+export interface Config {
+  dark: boolean;
+  folders: string[];
+  volume: number;
+  muted: boolean;
+  mode: PlayMode;
+  current: number;
+  pos: number;
+  lastFolder?: string;
+  [k: string]: unknown;
+}
+/** queue.json */
+export interface QueueDoc { items: string[]; orig: string[] | null }
+
+export interface LyricLine { t: number; text: string; tr?: string }
+export interface Lyrics { synced: boolean; lines: LyricLine[] }
+export interface FoundLyrics extends Lyrics { src: "lrc" | "embedded" }
+
+export interface LibraryState {
+  tracks: Track[];
+  byPath: Map<string, Track>;
+  scanning: boolean;
+  phase: "" | "walk" | "tags";
+  done: number;
+  total: number;
+  version: number;
+}
+
+export type ViewKind = "all" | "artists" | "albums" | "folders" | "playlist" | "queue" | "settings" | "now";
+export interface View { kind: ViewKind | (string & {}); arg: any }
+export interface UiState {
+  view: View;
+  search: string;
+  dark: boolean;
+  lib: number;
+  data: number;
+  rev: number;
+}

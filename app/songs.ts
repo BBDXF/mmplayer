@@ -7,6 +7,7 @@ import { dg } from "drawgui";
 import { ICON } from "./ctx.js";
 import { fmt, cmp } from "./util.js";
 import * as L from "./library.js";
+import * as PD from "./playlistdata.js";
 import * as P from "./player.js";
 import { state } from "./store.js";
 import * as CV from "./coverview.js";
@@ -39,10 +40,10 @@ export function create(parent, { onInfo, addTo, source }) {
     const d = name === "up" ? -1 : 1;
     if (name === "rm") {
       if (src.mode === "queue") P.removeAt(row);
-      else if (src.mode === "playlist") L.removeFromPlaylist(src.playlist, row);
+      else if (src.mode === "playlist") PD.removeFromPlaylist(src.playlist, row);
       else return;
     } else {
-      const j = src.mode === "queue" ? P.move(row, d) : src.mode === "playlist" ? L.movePlaylistTrack(src.playlist, row, d) : row;
+      const j = src.mode === "queue" ? P.move(row, d) : src.mode === "playlist" ? PD.movePlaylistTrack(src.playlist, row, d) : row;
       if (j === row) return;
       refresh();
       selectedRow = j;

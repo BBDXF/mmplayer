@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "strict": true, "noImplicitAny": true },
+  "include": ["types/host.d.ts"],
+  "files": ["model.ts", "store.ts", "config.ts", "util.ts", "covers.ts", "lyrics.ts", "library.ts", "playlistdata.ts", "player.ts", "media.ts"]
+}
