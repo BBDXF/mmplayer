@@ -53,12 +53,12 @@ const KEY: (((t: Track) => string) | null)[] = [null, (t) => t.title, (t) => t.a
 /** the rows shown in the songs table */
 export const rows = computed<Track[]>(() => {
   const src = source();
-  let r = src.mode === "lib" ? L.filterTracks(src.tracks, S.search()) : src.tracks.slice(); // fresh array: computed skips equal values, queue edits are in place
+  let r = src.mode === "lib" ? L.filterTracks(src.tracks, S.search()) : src.tracks;
   const s = sortOf();
   if (s && s.c > 0) {
     const dir = s.asc ? 1 : -1;
     const key = KEY[s.c];
-    r = r.slice();
+    r = r.slice(); // sort in place on a copy
     if (s.c === 4) r.sort((a, b) => (a.dur - b.dur) * dir);
     else if (key) r.sort((a, b) => cmp(key(a), key(b)) * dir);
   }

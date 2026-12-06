@@ -53,26 +53,23 @@ export function create(parent: ui.Node) {
       </box>
       <box direction="column" grow={1} shrink={1} min_width={0} height="100%" visible={showLyrics}>
         <text class="lyr-empty" width="100%" height="100%" text_align="center" text="暂无歌词" visible={() => !VM.lyr()} />
-        <list class="lyr-list" width="100%" grow={1} shrink={1} min_height={0} visible={() => !!VM.lyr()} ref={(l) => { list = l; }} />
+        <list class="lyr-list" width="100%" grow={1} shrink={1} min_height={0} visible={() => !!VM.lyr()} ref={(l) => { list = l; }}
+          rowHeight={ROW}
+          provider={{
+            count: () => { const l = VM.lyr(); return l ? l.lines.length + 2 * pad() : 0; },
+            key: (i: number) => i + 1,
+            bind: bindRow,
+          }}
+          onScroll={() => (pausedUntil = Date.now() + FOLLOW_PAUSE)}
+          onSelect={(e) => {
+            const l = VM.lyr()?.synced ? lines()[e.index - PAD] : null;
+            if (!l) return;
+            pausedUntil = 0;
+            if (P.current()) P.seekTo(l.t);
+          }} />
       </box>
     </box>
   ), parent);
-
-  list.set({
-    rowHeight: ROW,
-    provider: {
-      count: () => { const l = VM.lyr(); return l ? l.lines.length + 2 * pad() : 0; },
-      key: (i: number) => i + 1,
-      bind: bindRow,
-    },
-    onScroll: () => (pausedUntil = Date.now() + FOLLOW_PAUSE),
-    onSelect(e: ui.SelectPayload) {
-      const l = VM.lyr()?.synced ? lines()[e.index - PAD] : null;
-      if (!l) return;
-      pausedUntil = 0;
-      if (P.current()) P.seekTo(l.t);
-    },
-  });
 
   // cover: decoded only while the page is shown
   effect(() => {
