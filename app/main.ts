@@ -1,0 +1,156 @@
+// mmplayer - desktop music player on drawgui + libmpv. Wiring only: views live in shell/songs/playerbar, look in style.js.
+//   mmplayer [folder]   (a folder argument is added to the library)
+// Env: MMPLAYER_SYSTEM_FRAME=1 system title bar.
+import * as ui from "drawgui";
+import { dg } from "drawgui";
+import * as sys from "sys";
+import { norm, isAudio } from "./util.js";
+import { cfg, saveConfig } from "./config.js";
+import { app, window, K, ICON, setVariant } from "./ctx.js";
+import * as store from "./store.js";
+import * as S from "./store.js";
+import * as VM from "./vm.js";
+import { computed, effect, untrack, bind } from "drawgui/reactive";
+import * as style from "./style.js";
+import * as shell from "./shell.js";
+import * as songs from "./songs.js";
+import * as groups from "./groups.js";
+import * as playlists from "./playlists.js";
+import * as L from "./library.js";
+import * as PD from "./playlistdata.js";
+import * as P from "./player.js";
+import * as now from "./now.js";
+import * as settings from "./settings.js";
+import * as shortcuts from "./shortcuts.js";
+import * as media from "./media.js";
+
+style.load();
+const n = shell.build();
+const bar = { lyricText: VM.lyricText, reloadLyrics: VM.reloadLyrics };
+const grp = groups.create(n.content, {
+  onSelect: (g) => store.set({ view: { kind: S.view.peek().kind, arg: g.key } }),
+  onPlay: (g) => g.tracks.length && P.playList(g.tracks, 0),
+});
+const view = songs.create(n.content, { addTo: (tracks, anchor) => pls.addMenu(tracks, anchor) });
+const page = settings.create(n.page, { onAdd: () => addFolder(), onTheme: () => toggleTheme() });
+const nowPage = now.create(n.page);
+const pls = playlists.create(n, {
+  onOpen: (p) => store.set({ view: { kind: "playlist", arg: p.id } }),
+  onAdded: (p, count) => ui.setText(n.sub, `已添加 ${count} 首到「${p.name}」`),
+});
+// header buttons per view: [label, handler]
+type Act = [string, () => void];
+const acts = computed<Act[]>(() => {
+  const k = S.view().kind;
+  const gk = VM.groupKind();
+  if (gk) {
+    const g = VM.curGroup();
+    return [["播放全部", () => g && g.tracks.length && P.playList(g.tracks, 0)], ["加入歌单", () => g && pls.addMenu(g.tracks, n.act[1])], ["随机播放", () => g && P.playShuffled(g.tracks)]];
+  }
+  if (k === "queue") {
+    return [["清空队列", () => P.clearQueue()], ["存为歌单", () => P.pl.queue.length && pls.prompt("存为歌单", PD.uniquePlaylistName("播放队列"), (name) => name && store.set({ view: { kind: "playlist", arg: PD.createPlaylist(name, P.pl.queue.map((t) => t.path)).id } }))]];
+  }
+  if (k === "playlist") {
+    const p = VM.curPlaylist();
+    return [["播放", () => p && p.tracks.length && P.playList(PD.playlistTracks(p), 0)], ["重命名", () => p && pls.rename(p)], ["删除", () => p && pls.confirm("删除歌单", `确定删除歌单「${p.name}」吗？此操作不可撤销。`, "删除", () => (PD.deletePlaylist(p), store.set({ view: { kind: "all", arg: null } })))]];
+  }
+  if (k === "all") return [["随机播放", () => P.playShuffled(VM.rows())]];
+  return [];
+});
+n.act.forEach((b: ui.Button, i: number) => {
+  ui.on(b, "activate", () => acts.peek()[i]?.[1]());
+  bind(b, { visible: () => !!acts()[i], text: () => acts()[i]?.[0] ?? "" });
+});
+ui.on(n.plAdd, "activate", () => pls.create());
+
+// --- reactive wiring: the views follow the store; no manual reload ------------------------------------------------------------
+// a group view always has a selected group
+effect(() => {
+  const gk = VM.groupKind(), g = VM.groups();
+  if (gk && g.length && !VM.curGroup()) untrack(() => store.set({ view: { kind: gk, arg: g[0].key } }));
+});
+
+// --- theme: a variant switch; the stylesheet follows through tokens -----------------------------------------------------------
+effect(() => {
+  const d = S.dark();
+  setVariant(d);
+  if (n.titlebar) dg.dg_titlebar_set_icon(n.titlebar.handle, d ? ICON.brandDark : ICON.brandLight);
+  if (n.theme) n.theme.set({ icon: ICON[d ? "light-theme" : "dark-theme"] || undefined, tooltip: d ? "浅色模式" : "深色模式" });
+});
+export function toggleTheme() {
+  cfg.dark = !S.dark.peek();
+  store.set({ dark: cfg.dark });
+  saveConfig();
+}
+if (n.theme) ui.on(n.theme, "activate", toggleTheme);
+
+// --- search ---------------------------------------------------------------------------------------------------------------
+let searchT: ReturnType<typeof setTimeout> | null = null;
+const goAll = () => S.view.peek().kind !== "all" && store.set({ view: { kind: "all", arg: null } });
+function toggleLyrics() {
+  if (S.view.peek().kind !== "now") (nowPage.setLyrics(true), store.set({ view: { kind: "now", arg: null } }));
+  else nowPage.setLyrics(!nowPage.isShown());
+}
+const run = shortcuts.init({ searchNode: n.search, goAll, toggleLyrics });
+ui.on(n.search, "text_changed", () => {
+  if (searchT !== null) clearTimeout(searchT);
+  searchT = setTimeout(() => ((searchT = null), store.set({ search: ui.getText(n.search).trim() })), 150);
+});
+
+// --- adding folders: native dialog -------------------------------------------------------------------------------------------------
+let pendingDialog = -1;
+export function addFolder() {
+  const start = cfg.folders.length ? cfg.folders[cfg.folders.length - 1] : "";
+  const r = dg.dg_window_show_open_folder_dialog(window, 0, start && sys.isDir(start) ? start : "");
+  if (r.status < 0) return console.log("native folder dialog unavailable: " + dg.dg_last_error());
+  pendingDialog = r.out_request_id;
+}
+ui.on(n.addFolder, "activate", addFolder);
+ui.on(window, "file_dialog", (e) => {
+  if (e.x !== pendingDialog && pendingDialog !== -1) return;
+  pendingDialog = -1;
+  if (e.y !== K.DG_FILE_DIALOG_OK || e.item < 0) return;
+  const t = dg.dg_event_get_text(app, e.item_key, 0);
+  if (t.status >= 0) addLibraryFolder(t.text);
+});
+export function addLibraryFolder(p: string) {
+  p = norm(p);
+  if (!cfg.folders.includes(p)) L.setFolders([...cfg.folders, p]);
+  else L.scan();
+}
+
+// --- drag and drop: folders join the library, audio files play ---------------------------------------------------------------
+let dropped: string[] = [];
+ui.on(window, "drop_begin", () => (dropped = []));
+ui.on(window, "drop_file", (e) => {
+  const t = dg.dg_event_get_text(app, e.item_key, 0);
+  if (t.status >= 0) dropped.push(t.text.replace(/^file:\/\//, ""));
+});
+export function handleDrop(paths: string[]) {
+  const dirs = paths.filter((p) => sys.isDir(p));
+  const files = paths.filter((p) => !sys.isDir(p) && isAudio(p));
+  if (dirs.length) dirs.forEach(addLibraryFolder);
+  else if (files.length) P.playList(files.map((f) => L.ensureTrack(norm(f))), 0);
+}
+ui.on(window, "drop_complete", () => handleDrop(dropped.splice(0)));
+
+ui.on(window, "window_closed", () => {
+  media.cleanup();
+  P.flush();
+  PD.flushPlaylists();
+  ui.quit(0);
+});
+// clean shutdown on SIGTERM/SIGINT (stray processes would keep the MPRIS bus name)
+(globalThis as any).__mmOnSignal = () => (media.cleanup(), P.flush(), PD.flushPlaylists(), saveConfig(), ui.quit(0));
+
+// --- startup -----------------------------------------------------------------------------------------------------------------------
+P.init();
+{
+  const arg = ui.argv[1];
+  if (arg && sys.isDir(norm(arg)) && !cfg.folders.includes(norm(arg))) S.folders.mutate((f) => f.push(norm(arg)));
+}
+L.loadCached();
+P.restore();
+if (cfg.folders.length) L.scan();
+media.init({ raise: () => dg.dg_window_restore(window), quit: () => (P.flush(), PD.flushPlaylists(), ui.quit(0)) });
+

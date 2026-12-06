@@ -15,15 +15,15 @@ const want = new Map(); // node -> {key, t, max} | null
 const shown = new Map(); // node -> key currently visible
 const imgs = new Map(); // key -> {id, req, nodes:Set} (id 0 = pending; -1 = failed); Map order = LRU
 const reqs = new Map(); // request id -> key
-const queue = [];
-let timer = null, listening = false;
+const queue: ui.NodeLike[] = [];
+let timer: ReturnType<typeof setTimeout> | null = null, listening = false;
 export const stats = { reads: 0, decodes: 0, loaded: 0 };
 
-function hide(node) {
+function hide(node: any) {
   ui.setProp(node, "visible", false);
   shown.delete(node);
 }
-function show(node, key, e) {
+function show(node: any, key: string, e: any) {
   try {
     dg.dg_node_set_image_id(ui.unwrap(node), e.id);
     ui.setProp(node, "visible", true);
@@ -38,7 +38,7 @@ function evict() {
     if (e.id > 0) dg.dg_app_release_image(app, e.id);
   }
 }
-function onLoaded(e) {
+function onLoaded(e: any) {
   const key = reqs.get(Number(e.item_key));
   if (key === undefined) return;
   reqs.delete(Number(e.item_key));
@@ -51,7 +51,7 @@ function onLoaded(e) {
   if (ent.id > 0) for (const n of nodes) { const w = want.get(n); if (w && w.key === key) show(n, key, ent); }
   evict();
 }
-function request(node, w, data) {
+function request(node: any, w: any, data: any) {
   let ent = imgs.get(w.key);
   if (!ent) {
     stats.decodes++;
@@ -77,7 +77,7 @@ function pump() {
   if (queue.length) timer = setTimeout(pump, 0);
 }
 /** `max`: longest side in px to keep (≈2x the shown size; use the same value for the same album to share one decode). t = null clears the node. */
-export function bind(node, t, max = 128) {
+export function bind(node: any, t: any, max = 128) {
   node = ui.unwrap(node); // key the maps by the raw handle
   if (!listening) { listening = true; ui.on(null, "image_loaded", onLoaded); }
   if (!t) { want.set(node, null); return hide(node); }
@@ -94,4 +94,4 @@ export function bind(node, t, max = 128) {
   queue.push(node);
   if (timer === null) timer = setTimeout(pump, 0);
 }
-export const isShown = (node) => shown.has(ui.unwrap(node));
+export const isShown = (node: any) => shown.has(ui.unwrap(node));

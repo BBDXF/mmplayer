@@ -18,12 +18,12 @@ export const theme = dg.dg_theme_load_pack(app, "fluent2");
 if (theme.value === null) console.log("warning: fluent2 theme failed: " + theme.err.status);
 else dg.dg_app_set_theme(app, theme.value);
 /** light (default) | dark: a variant switch of the theme; the app sheet follows through tokens. */
-export function setVariant(dark) {
+export function setVariant(dark: boolean) {
   if (theme.value !== null) dg.dg_theme_set_variant(theme.value, dark ? "dark" : "light");
 }
 setVariant(cfg.dark === true);
 
-export const ICON = {};
+export const ICON : any = {};
 for (const n of ["previous", "next", "play", "pause", "volume", "mute", "folder-open", "dark-theme", "light-theme", "music-note", "shuffle", "repeat", "repeat-one",
   "list", "search", "settings", "person", "add", "album", "home", "lyrics", "playlist-add", "chevron-up", "chevron-down", "close", "queue-next", "delete", "edit", "play", "save"]) {
   const id = dg.dg_app_load_icon(app, n, "regular", 0);
@@ -32,7 +32,7 @@ for (const n of ["previous", "next", "play", "pause", "volume", "mute", "folder-
 }
 // the title bar's app icon keeps its own colour (not tinted), one per variant
 for (const [k, argb] of [["brandLight", 0xff0f6cbd], ["brandDark", 0xff479ef5]]) {
-  const id = dg.dg_app_load_icon(app, "music-note", "regular", argb);
+  const id = dg.dg_app_load_icon(app, "music-note", "regular", argb as number);
   ICON[k] = id > 0 ? id : 0;
 }
 dg.dg_app_set_image_cache_limit(app, 96n * 1024n * 1024n);

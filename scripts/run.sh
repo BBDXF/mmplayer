@@ -13,7 +13,7 @@ if [ -n "$miss" ]; then
   else
     echo "Install the packages providing the libraries above, then retry." >&2
   fi
-  [ "${MMPLAYER_VERIFY:-}" = 1 ] || exit 1
+  exit 1
 fi
 export MMPLAYER_LIBMPV="${MMPLAYER_LIBMPV:-$HERE/lib/libmpv.so.2}"
 # WSLg: PulseAudio lives on a unix socket that is not always exported to the shell
