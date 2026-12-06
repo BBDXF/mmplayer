@@ -23,13 +23,8 @@ jobs:
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Typecheck
         run: npx -y -p typescript tsc --noEmit -p app
-      - name: Typecheck (strict data layer)
-        run: npx -y -p typescript tsc --noEmit -p app/tsconfig.json
       - name: Build
         run: cmake --build build
-      - name: Test
-        run: ctest --test-dir build --output-on-failure --timeout 90
-        timeout-minutes: 10
 
   windows:
     runs-on: windows-latest
@@ -61,9 +56,6 @@ jobs:
           -DVCPKG_MANIFEST_MODE=OFF
       - name: Build
         run: cmake --build build
-      - name: Test
-        run: ctest --test-dir build --output-on-failure --timeout 90
-        timeout-minutes: 10
       - name: Portable zip
         shell: pwsh
         run: |

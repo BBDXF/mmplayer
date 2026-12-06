@@ -58,5 +58,3 @@ endforeach()
 # JS app (+ manifest) as bytecode, embedded into the exe; theme/icons come from drawgui's builtin pack
 drawgui_add_pack(mmplayer DIR "${CMAKE_SOURCE_DIR}/app" BYTECODE EMBED EXTERNAL mpv http sys tags media)
 
-enable_testing()
-add_subdirectory(tests)

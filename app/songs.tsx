@@ -28,7 +28,7 @@ interface Cell { row: number; col: number; img?: ui.Image; text?: ui.Text; add?:
 /** hooks: addTo(tracks, anchorNode) opens the "add to playlist" menu. */
 export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[], anchor: ui.Node) => void }) {
   let selectedRow = -1;
-  let binds = 0; // provider cell calls (bench / tests)
+  let binds = 0; // provider cell calls
   const rows = () => VM.rows.peek();
   const isCur = (r: number) => (VM.source.peek().mode === "queue" ? r === P.pl.cur : rows()[r]?.path === (P.current()?.path ?? "\0"));
   let table!: ui.Table;
@@ -114,7 +114,7 @@ export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[]
   });
 
   const body = table.part("body");
-  /** test/bench probe: the table's live state through public calls only */
+  /** the table's live state through public calls */
   const probe = {
     body, header: table.part("header"),
     selected: () => selectedRow,

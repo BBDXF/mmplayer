@@ -31,7 +31,7 @@ native (mpv/http/sys/tags/media)           unchanged
 * **Titlebar.** drawgui borderless window + `dg_titlebar_create` (window border + caption buttons by drawgui);
   theme toggle lives in its slot.
 * **Selftest.** `selftest.js` drives the real shell through `store`/`dg_debug_*` input and asserts (nav, table
-  sort/resize/dblclick/Enter play, playerbar controls, volume, theme switch). `MMPLAYER_VERIFY=1` + ctest `app_smoke`.
+  sort/resize/dblclick/Enter play, playerbar controls, volume, theme switch).
   `MMPLAYER_BENCH=<n>` fake library scroll bench.
 
 ## 2. Module layout (`app/`)

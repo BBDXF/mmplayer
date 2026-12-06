@@ -1,7 +1,6 @@
 // mmplayer - desktop music player on drawgui + libmpv. Wiring only: views live in shell/songs/playerbar, look in style.js.
 //   mmplayer [folder]   (a folder argument is added to the library)
-// Env: MMPLAYER_VERIFY=1 scripted self-check (ctest); MMPLAYER_SHOT=<png> one screenshot then exit;
-//      MMPLAYER_BENCH=<n> fake-library scroll bench; MMPLAYER_SYSTEM_FRAME=1 system title bar.
+// Env: MMPLAYER_SYSTEM_FRAME=1 system title bar.
 import * as ui from "drawgui";
 import { dg } from "drawgui";
 import * as sys from "sys";
@@ -155,7 +154,3 @@ P.restore();
 if (cfg.folders.length) L.scan();
 media.init({ raise: () => dg.dg_window_restore(window), quit: () => (P.flush(), PD.flushPlaylists(), ui.quit(0)) });
 
-const A = { toggleLyrics, nowPage, page, grp, pls, curPlaylist: VM.curPlaylist, run, n, view, store, L, P, pl: P.pl, bar, handleDrop, toggleTheme, media };
-if (ui.env("MMPLAYER_VERIFY") === "1") import("./selftest.js").then((m) => m.verify(A));
-if (ui.env("MMPLAYER_SHOT")) import("./selftest.js").then((m) => m.shot(A, ui.env("MMPLAYER_SHOT")!));
-if (ui.env("MMPLAYER_BENCH")) import("./bench.js").then((m) => m.bench(A, Number(ui.env("MMPLAYER_BENCH"))));

@@ -12,7 +12,7 @@ const KEYS = [
 ];
 export const SHORTCUTS = KEYS.map((k) => k[0]);
 
-/** ctx: {searchNode, goAll()}. Returns run(name) so the selftest can invoke actions. */
+/** ctx: {searchNode, goAll()}. Returns run(name). */
 export function init({ searchNode, goAll, toggleLyrics }: { searchNode: ui.TextField; goAll: () => void; toggleLyrics: () => void }) {
   const act: Record<string, () => unknown> = {
     toggle: () => P.togglePause(),
