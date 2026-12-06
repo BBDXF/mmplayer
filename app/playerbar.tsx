@@ -1,6 +1,6 @@
 // Bottom player bar: cover + title, transport, seek, time, volume. JSX with reactive props over the player signals; actions go to player.ts.
 import * as ui from "drawgui";
-import { effect, signal } from "drawgui/reactive";
+import { computed, effect, signal } from "drawgui/reactive";
 import { ICON } from "./ctx.js";
 import { fmt } from "./util.js";
 import * as P from "./player.js";
@@ -12,12 +12,12 @@ import * as CV from "./coverview.js";
 const MODE_ICON: Record<string, string> = { seq: "list", loop: "repeat", one: "repeat-one", shuffle: "shuffle" };
 const ico = (name: string) => ICON[name] || undefined;
 
-const track = S.memo(() => (S.trackRev(), P.current())); // the playing Track (changes only when it is another one)
-const hasCover = S.memo(() => { const t = track(); return !!(t && coverBytes(t)); });
+const track = computed(() => (S.trackRev(), P.current())); // the playing Track (changes only when it is another one)
+const hasCover = computed(() => { const t = track(); return !!(t && coverBytes(t)); });
 /** bump to re-read the lyrics of the playing track (after the .lrc file changed) */
 const lyricsRev = signal(0);
-const lyr = S.memo(() => { lyricsRev(); const t = track(); try { return t ? loadLyrics(t) : null; } catch { return null; } });
-export const lyricText = S.memo(() => {
+const lyr = computed(() => { lyricsRev(); const t = track(); try { return t ? loadLyrics(t) : null; } catch { return null; } });
+export const lyricText = computed(() => {
   const l = lyr();
   const i = l && l.synced ? lineAt(l.lines, S.pos()) : -1;
   return l && i >= 0 ? l.lines[i].text : "";
@@ -29,7 +29,7 @@ export function PlayerBar({ n }: { n: any }) {
     <box class="playerbar" direction="row" align="center" width="100%" height={84} shrink={0} padding_l={16} padding_r={16} gap={16} ref={(b) => { n.bar = b; }}>
       <box direction="row" align="center" width={280} shrink={0} gap={12}>
         <box class="cover" direction="column" align="center" justify="center" width={56} height={56} shrink={0} overflow="clip">
-          <image width={56} height={56} image_fit="cover" visible={false} ref={(i) => { n.coverImg = i; }} />
+          <image width={56} height={56} image_fit="cover" visible={false} ref={(i) => { n.coverImg = i; effect(() => { const t = track(); CV.bind(i, hasCover() ? t : null, 128); }); }} />
           <text class="cover-note" width={56} text_align="center" text="♪" visible={() => !hasCover()} />
         </box>
         <box direction="column" grow={1} shrink={1} min_width={0} gap={2}>
@@ -60,10 +60,4 @@ export function PlayerBar({ n }: { n: any }) {
       </box>
     </box>
   );
-}
-
-/** imperative bits that need the built nodes: the cover thumbnail follows the playing track */
-export function wire(n: any) {
-  effect(() => { const t = track(); CV.bind(n.coverImg, hasCover() ? t : null, 128); });
-  return { lyricText, reloadLyrics, track: reloadLyrics };
 }

@@ -12,7 +12,7 @@ export const MODES: PlayMode[] = ["seq", "loop", "one", "shuffle"];
 export const MODE_NAME: Record<PlayMode, string> = { seq: "顺序播放", loop: "列表循环", one: "单曲循环", shuffle: "随机播放" };
 
 // `pl` is a facade: scalar fields are backed by signals (S.*), so reads inside effects / JSX getters track them.
-// queue edits are in place; every edit calls touchQueue() (S.queueRev).
+// queue edits are in place through S.queue.mutate().
 S.mode.set(MODES.includes(cfg.mode) ? cfg.mode : "seq");
 S.volume.set(cfg.volume ?? 100);
 S.muted.set(!!cfg.muted);
@@ -27,11 +27,10 @@ for (const k of Object.keys(sigs)) {
   const sg = sigs[k];
   Object.defineProperty(pl, k, {
     enumerable: true,
-    get: () => (k === "queue" ? (S.queueRev(), sg()) : sg()),
-    set: (v) => { if (k === "queue") S.queueRev.update((n) => n + 1); sg.set(v); },
+    get: () => sg(),
+    set: (v) => sg.set(v),
   });
 }
-const touchQueue = () => S.queueRev.update((n) => n + 1);
 const touchTrack = () => S.trackRev.update((n) => n + 1);
 export const current = () => pl.queue[pl.cur] ?? null;
 
@@ -119,7 +118,6 @@ export function playList(tracks: Track[], index = 0) {
     shuffleKeep(first);
     index = 0;
   }
-  touchQueue();
   playIndex(index);
 }
 export function playShuffled(tracks: Track[]) {
@@ -137,10 +135,9 @@ function reshuffle(keepCurrent: boolean) {
   const t = current();
   if (keepCurrent && t) shuffleKeep(t);
   else {
-    shuffleInPlace(pl.queue);
+    S.queue.mutate((q) => shuffleInPlace(q));
     pl.cur = -1;
   }
-  touchQueue();
 }
 
 export function togglePause() {
@@ -204,29 +201,27 @@ function setMode0(m: PlayMode) {
   cfg.mode = m;
   saveConfigSoon();
   persist();
-  touchQueue();
 }
 export const cycleMode = () => setMode(MODES[(MODES.indexOf(pl.mode) + 1) % MODES.length]);
 
 // --- queue editing ---------------------------------------------------------------------------------------------
-const changed = () => (persist(), touchQueue());
 export function enqueue(tracks: Track[]) {
   if (!tracks.length) return;
-  pl.queue.push(...tracks);
+  S.queue.mutate((q) => q.push(...tracks));
   if (pl.orig) pl.orig.push(...tracks);
   if (pl.cur < 0) pl.cur = 0;
-  changed();
+  persist();
 }
 export function playNext(tracks: Track[]) {
   if (!tracks.length) return;
   if (!pl.queue.length) return enqueue(tracks);
-  pl.queue.splice(pl.cur + 1, 0, ...tracks);
+  S.queue.mutate((q) => q.splice(pl.cur + 1, 0, ...tracks));
   if (pl.orig) pl.orig.push(...tracks);
-  changed();
+  persist();
 }
 export function removeAt(i: number) {
   if (i < 0 || i >= pl.queue.length) return;
-  const [t] = pl.queue.splice(i, 1);
+  const [t] = S.queue.mutate((q) => q.splice(i, 1));
   if (pl.orig) pl.orig.splice(pl.orig.indexOf(t!), 1);
   if (i < pl.cur) pl.cur--;
   else if (i === pl.cur) {
@@ -234,16 +229,15 @@ export function removeAt(i: number) {
     if (pl.queue.length) playIndex(pl.cur);
     else stop();
   }
-  changed();
+  persist();
 }
 export function move(i: number, d: number) {
   const j = i + d;
   if (i < 0 || j < 0 || i >= pl.queue.length || j >= pl.queue.length) return i;
-  const q = pl.queue;
-  [q[i], q[j]] = [q[j], q[i]];
+  S.queue.mutate((q) => ([q[i], q[j]] = [q[j], q[i]]));
   if (pl.cur === i) pl.cur = j;
   else if (pl.cur === j) pl.cur = i;
-  changed();
+  persist();
   return j;
 }
 export function clearQueue() {
@@ -251,7 +245,7 @@ export function clearQueue() {
   pl.queue = [];
   pl.orig = null;
   pl.cur = -1;
-  changed();
+  persist();
   touchTrack();
 }
 function stop0() {
@@ -298,7 +292,6 @@ function restore0() {
   pl.startAt = pl.pos;
   pl.duration = current()?.dur || 0;
   pl.loaded = false;
-  touchQueue();
   touchTrack();
 }
 

@@ -28,7 +28,7 @@ import * as media from "./media.js";
 
 style.load();
 const n = shell.build();
-const bar = playerbar.wire(n);
+const bar = { lyricText: playerbar.lyricText, reloadLyrics: playerbar.reloadLyrics };
 const grp = groups.create(n.content, {
   onSelect: (g) => store.set({ view: { kind: S.view.peek().kind, arg: g.key } }),
   onPlay: (g) => g.tracks.length && P.playList(g.tracks, 0),
@@ -74,7 +74,7 @@ effect(() => {
 bind(page.root, { visible: () => S.view().kind === "settings" });
 bind(nowPage.root, { visible: () => S.view().kind === "now" });
 effect(() => { S.libRev(); S.view(); cfg.folders.length; untrack(() => page.refresh()); });
-effect(() => { S.trackRev(); S.cur(); S.queueRev(); S.view(); untrack(() => S.view.peek().kind === "now" && nowPage.refresh()); });
+effect(() => { S.trackRev(); S.cur(); S.queue(); S.view(); untrack(() => S.view.peek().kind === "now" && nowPage.refresh()); });
 effect(() => { S.pos(); untrack(() => nowPage.on("pos")); });
 
 // --- theme: a variant switch; the stylesheet follows through tokens -----------------------------------------------------------

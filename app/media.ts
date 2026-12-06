@@ -42,8 +42,8 @@ function pushState(withPos: boolean) {
 
 /** Mirrors the player signals into the OS media session (effects live while the backend exists). */
 function bridge() {
-  effect(() => { S.trackRev(); S.queueRev(); S.cur(); untrack(pushMeta); });
-  effect(() => { S.paused(); S.loaded(); S.queueRev(); S.mode(); untrack(() => pushState(true)); });
+  effect(() => { S.trackRev(); S.queue(); S.cur(); untrack(pushMeta); });
+  effect(() => { S.paused(); S.loaded(); S.queue(); S.mode(); untrack(() => pushState(true)); });
   effect(() => { S.volume(); S.muted(); untrack(() => pushState(false)); });
   effect(() => { const d = S.duration(); untrack(() => native.setState({ length: d })); });
   effect(() => {

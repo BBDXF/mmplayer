@@ -23,8 +23,8 @@ export const groups = computed<Group[]>(() => {
 });
 export const curGroup = computed<Group | undefined>(() => (groupKind() ? groups().find((g) => g.key === S.view().arg) : undefined));
 export const curPlaylist = computed<Playlist | undefined>(() => {
-  S.playlistsRev();
-  return S.view().kind === "playlist" ? PD.playlists.find((p) => p.id === S.view().arg) : undefined;
+  const all = S.playlists();
+  return S.view().kind === "playlist" ? all.find((p) => p.id === S.view().arg) : undefined;
 });
 
 export type Source =
@@ -32,8 +32,9 @@ export type Source =
   | { mode: "playlist"; tracks: Track[]; playlist: Playlist | undefined };
 export const source = computed<Source>(() => {
   const k = S.view().kind;
-  if (k === "queue") return { mode: "queue", tracks: P.pl.queue }; // reads queueRev
-  if (k === "playlist") { const p = curPlaylist(); return { mode: "playlist", playlist: p, tracks: p ? PD.playlistTracks(p) : [] }; }
+  if (k === "queue") return { mode: "queue", tracks: S.queue() };
+  if (k === "playlist") { S.playlists(); const p = curPlaylist(); // playlists are edited in place: curPlaylist() keeps its identity, so depend on the list itself
+    return { mode: "playlist", playlist: p, tracks: p ? PD.playlistTracks(p) : [] }; }
   if (groupKind()) return { mode: "group", tracks: curGroup()?.tracks ?? [] };
   S.libRev();
   return { mode: "lib", tracks: L.lib.tracks };
@@ -50,7 +51,7 @@ const KEY: (((t: Track) => string) | null)[] = [null, (t) => t.title, (t) => t.a
 /** the rows shown in the songs table */
 export const rows = computed<Track[]>(() => {
   const src = source();
-  let r = src.mode === "lib" ? L.filterTracks(src.tracks, S.search()) : src.tracks;
+  let r = src.mode === "lib" ? L.filterTracks(src.tracks, S.search()) : src.tracks.slice(); // fresh array: computed skips equal values, queue edits are in place
   const s = sortOf();
   if (s && s.c > 0) {
     const dir = s.asc ? 1 : -1;

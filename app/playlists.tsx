@@ -15,20 +15,20 @@ export function create(n: any, { onOpen, onAdded }: { onOpen: (p: Playlist) => v
   list.set({
     rowHeight: 36,
     provider: {
-      count: () => PD.playlists.length,
+      count: () => PD.playlists().length,
       key: (i: number) => i + 1,
       bind(i: number, r: ui.Node) {
         let lab = rowsState.get(r.handle);
         if (!lab) rowsState.set(r.handle, (lab = ui.text(r, { width: "100%", height: 36, padding_l: 12, padding_r: 8 })));
-        const p = PD.playlists[i];
+        const p = PD.playlists()[i];
         r.set("class", "nav-item" + (p && S.view.peek().kind === "playlist" && p.id === S.view.peek().arg ? " active" : ""));
         lab.set("text", p ? `${p.name}  ·  ${p.tracks.length}` : "");
       },
     },
-    onSelect: (e: ui.SelectPayload) => PD.playlists[e.index] && onOpen(PD.playlists[e.index]),
+    onSelect: (e: ui.SelectPayload) => PD.playlists()[e.index] && onOpen(PD.playlists()[e.index]),
   });
   // list content / highlighted playlist follow the data and the view
-  effect(() => { S.playlistsRev(); S.view(); untrack(() => list.call("refresh")); });
+  effect(() => { PD.playlists(); S.view(); untrack(() => list.call("refresh")); });
 
   // --- name prompt: a modal popup with a text field (create / rename) ---
   let promptCb: ((name: string) => void) | null = null;
@@ -77,8 +77,8 @@ export function create(n: any, { onOpen, onAdded }: { onOpen: (p: Playlist) => v
     menuCtx = null;
     if (!c) return;
     const i = e.key - 1;
-    if (i === PD.playlists.length) return prompt("新建歌单", PD.uniquePlaylistName("新建歌单"), (name) => name && onAdded(PD.createPlaylist(name, c.tracks.map((t) => t.path)), c.tracks.length));
-    const p = PD.playlists[i];
+    if (i === PD.playlists().length) return prompt("新建歌单", PD.uniquePlaylistName("新建歌单"), (name) => name && onAdded(PD.createPlaylist(name, c.tracks.map((t) => t.path)), c.tracks.length));
+    const p = PD.playlists()[i];
     if (p) onAdded(p, PD.addToPlaylist(p, c.tracks));
   });
   menu.on("close", () => setTimeout(() => (menuCtx = null), 0)); // after the activate event of the same turn
@@ -94,7 +94,7 @@ export function create(n: any, { onOpen, onAdded }: { onOpen: (p: Playlist) => v
     addMenu(tracks: Track[], anchor: ui.Node) {
       if (!tracks.length) return;
       menuCtx = { tracks };
-      menu.set({ items: [...PD.playlists.map((p, i) => [i + 1, p.name]), [PD.playlists.length + 1, "新建歌单…"]], anchor });
+      menu.set({ items: [...PD.playlists().map((p, i) => [i + 1, p.name]), [PD.playlists().length + 1, "新建歌单…"]], anchor });
       menu.call("open");
     },
   };

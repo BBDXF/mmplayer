@@ -80,7 +80,7 @@ export async function verify(A) {
   const clickNode = (node, times?) => { const m = mid(node); return click(m.x, m.y, times); };
   const key = async (k) => { dg.dg_debug_post_key(window, 1, k); dg.dg_debug_post_key(window, 0, k); await sleep(150); };
 
-  PD.playlists.splice(0, PD.playlists.length);
+  PD.playlists.mutate((a) => a.splice(0));
   store.set({ view: { kind: "all", arg: null }, search: "" });
   const root = norm(ui.argv[1] ?? "");
   // a folder image (cover.png beside the tracks) is the fixture for the cover pipeline
@@ -339,8 +339,8 @@ export async function verify(A) {
     dg.dg_debug_post_text_input(window, "X");
     await sleep(100);
     await key("Enter");
-    if (!(await until(() => PD.playlists.length === 1 && store.view().kind === "playlist", 2000))) fail(`playlist create: ${PD.playlists.length} ${store.view().kind}`);
-    const p1 = PD.playlists[0];
+    if (!(await until(() => PD.playlists().length === 1 && store.view().kind === "playlist", 2000))) fail(`playlist create: ${PD.playlists().length} ${store.view().kind}`);
+    const p1 = PD.playlists()[0];
     if (!/X$/.test(p1.name)) fail("typed name not in playlist name: " + p1.name);
     // add a track from the all-songs table: row button -> menu (Enter on the first entry)
     await clickNode(n.nav.all);
@@ -404,14 +404,14 @@ export async function verify(A) {
     await sleep(150);
     await clickNode(n.act[2]);
     await sleep(250);
-    if (PD.playlists.length !== 1) fail("playlist deleted without confirmation");
+    if (PD.playlists().length !== 1) fail("playlist deleted without confirmation");
     await key("Escape"); // cancel keeps it
     await sleep(200);
-    if (PD.playlists.length !== 1) fail("confirm cancel deleted the playlist");
+    if (PD.playlists().length !== 1) fail("confirm cancel deleted the playlist");
     await clickNode(n.act[2]);
     await sleep(250);
     await key("Enter");
-    if (!(await until(() => PD.playlists.length === 0 && store.view().kind === "all", 2000))) fail("playlist delete after confirm");
+    if (!(await until(() => PD.playlists().length === 0 && store.view().kind === "all", 2000))) fail("playlist delete after confirm");
     await sleep(150);
   }
   // --- theme ----------------------------------------------------------------------------------------------------------------------

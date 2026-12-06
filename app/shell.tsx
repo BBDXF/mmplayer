@@ -63,7 +63,6 @@ export function build() {
     dg.dg_titlebar_set_icon(n.titlebar.handle, ICON.brandLight);
     n.theme = ui.button(n.titlebar.part("slot"), { class: "ghost", width: 36, height: 28 });
   }
-  PB.wire(n);
   ui.run(app);
   return n;
 }
