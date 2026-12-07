@@ -1,8 +1,9 @@
 // Search matcher (UI-free). Every whitespace-separated term must match (AND) in some field. Tiers (lower = better):
 //  0 prefix / 1 substring of the text; 2 full pinyin aligned to syllables (last may be a prefix, >=2 letters);
 //  3 initials (>=2 letters, contiguous, aligned to a character / word start); 4 mixed CJK + pinyin/initials aligned to characters;
-//  5 fuzzy (Latin text only, >=5 chars, one edit against a word). Pinyin is never fuzzy-matched. Keys are built lazily and cached;
-//  a query extending the previous one only re-filters the previous result.
+//  5 fuzzy (Latin text only, >=5 chars, one edit against a word). Pinyin is never fuzzy-matched. Keys are built lazily and cached.
+//  Every query scans the whole list: match rules are not monotone in the query (1 letter = Latin substring only, >=5 = fuzzy), so narrowing
+//  from the previous result would drop valid hits ("l" -> "ld" -> "ldh").
 import { PY_DATA, PY_LO, PY_SYL } from "./pinyin-data.js";
 
 /** frequent second readings (matching either reading is accepted in the mixed walk) */
@@ -108,18 +109,12 @@ const fieldKeys = (it: object, fields: (x: never) => string[]): Key[] => {
   return ks;
 };
 
-const lasts = new WeakMap<object[], { len: number; terms: string[]; out: object[] }>();
-const extendsPrev = (terms: string[], prev: string[]): boolean =>
-  terms.length === prev.length && terms.every((t, i) => t.startsWith(prev[i]));
-
 /** items matching every term of q; relevance-ordered (stable) when `ranked`, else in source order. Empty q returns items untouched. */
 export function searchItems<T extends object>(items: T[], q: string, fields: (x: T) => string[], ranked: boolean): T[] {
   const terms = fold(q).split(/\s+/).filter(Boolean);
   if (!terms.length) return items;
   const info = terms.map((t) => [CJK.test(t) && /[a-z0-9]/.test(t), LATIN.test(t)] as const); // [mixed CJK+Latin, pure Latin]
-  const last = lasts.get(items), useLast = !!last && last.len === items.length && extendsPrev(terms, last.terms) && (last.out.length > 0 || terms.every((t) => t.length < 5)); // an empty result may be a typo awaiting fuzzy
-  // narrowing works on the (relevance-ordered) previous result; restore source order via index
-  const pool = useLast ? (last!.out as T[]) : items;
+  const pool = items;
   const hit: T[] = [], sc: number[] = [];
   for (let n = 0; n < pool.length; n++) {
     const it = pool[n], ks = fieldKeys(it, fields);
@@ -135,7 +130,6 @@ export function searchItems<T extends object>(items: T[], q: string, fields: (x:
     }
     if (total >= 0) (hit.push(it), sc.push(total));
   }
-  lasts.set(items, { len: items.length, terms, out: hit });
   if (!ranked) return hit;
   const idx = hit.map((_, i) => i).sort((a, b) => sc[a] - sc[b] || a - b);
   return idx.map((i) => hit[i]);
