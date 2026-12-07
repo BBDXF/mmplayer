@@ -1,5 +1,5 @@
 // Music library: folder scan (incremental, time-sliced), tag cache, groups, user playlists.
-import { searchItems } from "./search.js";
+import { searchItems, warmItems } from "./search.js";
 import * as sys from "sys";
 import * as tags from "tags";
 import { norm, base, stem, join, isAudio, cmp, dbg, debounce } from "./util.js";
@@ -204,6 +204,7 @@ export function scan(roots = cfg.folders) {
       lib.phase = "";
       const removed = Object.keys(cache.t).length;
       notify(true);
+      warmSearch();
       if (todo.length || removed !== lib.tracks.length) saveCache();
       dbg(`scan done: ${lib.tracks.length} tracks, ${todo.length} tagged`);
     };
@@ -259,6 +260,8 @@ export function groupsOf(kind: GroupKind | string) {
 export const UNKNOWN = { artist: UNKNOWN_ARTIST, album: UNKNOWN_ALBUM };
 
 // --- search: see search.ts (pinyin / initials / mixed / fuzzy, AND over whitespace-separated terms) ---
+const searchFields = (t: Track) => [t.title, t.artist, t.album, stem(base(t.path))];
+export const warmSearch = () => warmItems(lib.tracks, searchFields);
 export function filterTracks(tracks: Track[], q: string, ranked = false) {
-  return searchItems(tracks, q, (t) => [t.title, t.artist, t.album, base(t.path)], ranked);
+  return searchItems(tracks, q, searchFields, ranked);
 }

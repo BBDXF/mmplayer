@@ -94,7 +94,7 @@ function toggleLyrics() {
 const run = shortcuts.init({ searchNode: n.search, goAll, toggleLyrics });
 ui.on(n.search, "text_changed", () => {
   if (searchT !== null) clearTimeout(searchT);
-  searchT = setTimeout(() => ((searchT = null), store.set({ search: ui.getText(n.search).trim() })), 150);
+  searchT = setTimeout(() => ((searchT = null), store.set({ search: ui.getText(n.search).trim() })), 60);
 });
 
 // the search is per page: leaving the page (or opening another playlist) clears the condition and the box
@@ -164,6 +164,7 @@ P.init();
   if (arg && sys.isDir(norm(arg)) && !cfg.folders.includes(norm(arg))) S.folders.mutate((f) => f.push(norm(arg)));
 }
 L.loadCached();
+L.warmSearch();
 P.restore();
 if (cfg.folders.length) L.scan();
 media.init({ raise: () => dg.dg_window_restore(window), quit: () => (P.flush(), PD.flushPlaylists(), ui.quit(0)) });
