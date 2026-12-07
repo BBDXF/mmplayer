@@ -51,9 +51,17 @@ export const setSort = (s: Sort | null) => { const k = sortKey.peek(); if (k) so
 const KEY: (((t: Track) => string) | null)[] = [null, (t) => t.title, (t) => t.artist, (t) => t.album, null];
 
 /** the rows shown in the songs table */
-export const rows = computed<Track[]>(() => {
+const shown = computed<{ r: Track[]; idx: number[] | null }>(() => {
   const src = source();
   const s = sortOf();
+  if (src.mode === "queue" || src.mode === "playlist") {
+    // the user's order is kept (unranked): the hits are a subsequence of the source; idx maps each shown row to its source index
+    const q = S.search();
+    if (!q) return { r: src.tracks, idx: null };
+    const r = L.filterTracks(src.tracks, q, false), idx: number[] = [];
+    for (let j = 0, k = 0; k < r.length; k++) { while (src.tracks[j] !== r[k]) j++; idx.push(j++); }
+    return { r, idx };
+  }
   let r = src.mode === "lib" ? L.filterTracks(src.tracks, S.search(), !(s && s.c > 0)) : src.tracks;
   if (s && s.c > 0) {
     const dir = s.asc ? 1 : -1;
@@ -62,8 +70,11 @@ export const rows = computed<Track[]>(() => {
     if (s.c === 4) r.sort((a, b) => (a.dur - b.dur) * dir);
     else if (key) r.sort((a, b) => cmp(key(a), key(b)) * dir);
   }
-  return r;
+  return { r, idx: null };
 });
+export const rows = computed<Track[]>(() => shown().r);
+/** source index of a shown row (queue / playlist keep the source list; elsewhere the row index) */
+export const srcIndex = (row: number): number => shown.peek().idx?.[row] ?? row;
 
 export const title = computed(() => {
   const k = S.view().kind;
@@ -75,7 +86,7 @@ export const sub = computed(() => {
   const c = rows().length;
   const gk = groupKind();
   if (gk) return `${groups().length} 个${GROUPS[gk]} · ${c} 首`;
-  if (k === "queue" || k === "playlist") return `${c} 首`;
+  if (k === "queue" || k === "playlist") return S.search() ? `${c} 首匹配` : `${c} 首`;
   S.libRev();
   return L.lib.scanning ? `${c} 首 · 扫描中 ${L.lib.done}/${L.lib.total}` : S.search() ? `${c} 首匹配` : `${c} 首歌曲`;
 });

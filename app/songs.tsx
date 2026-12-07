@@ -30,7 +30,7 @@ export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[]
   let selectedRow = -1;
   let binds = 0; // provider cell calls
   const rows = () => VM.rows.peek();
-  const isCur = (r: number) => (VM.source.peek().mode === "queue" ? r === P.pl.cur : rows()[r]?.path === (P.current()?.path ?? "\0"));
+  const isCur = (r: number) => (VM.source.peek().mode === "queue" ? VM.srcIndex(r) === P.pl.cur : rows()[r]?.path === (P.current()?.path ?? "\0"));
   let table!: ui.Table;
   const act = (name: string, row: number, node: ui.Node) => {
     const src = VM.source.peek(), r = rows();
@@ -38,10 +38,12 @@ export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[]
     if (name === "add") return addTo([r[row]], node);
     const d = name === "up" ? -1 : 1;
     if (name === "rm") {
-      if (src.mode === "queue") P.removeAt(row);
-      else if (src.mode === "playlist" && src.playlist) PD.removeFromPlaylist(src.playlist, row);
+      const si = VM.srcIndex(row);
+      if (src.mode === "queue") P.removeAt(si);
+      else if (src.mode === "playlist" && src.playlist) PD.removeFromPlaylist(src.playlist, si);
       return; // the data signals refresh the table
     }
+    if (S.search()) return; // moving while filtered is ambiguous (buttons are hidden then)
     const j = src.mode === "queue" ? P.move(row, d) : src.mode === "playlist" && src.playlist ? PD.movePlaylistTrack(src.playlist, row, d) : row;
     if (j === row) return;
     selectedRow = j;
@@ -74,7 +76,7 @@ export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[]
   }
   const textOf = (col: number, r: number) => {
     const t = rows()[r];
-    return col === 0 ? String(r + 1) : col === 2 ? t?.artist ?? "" : col === 3 ? t?.album ?? "" : col === 4 ? (t?.dur ? fmt(t.dur) : "") : t?.title ?? "";
+    return col === 0 ? String(VM.srcIndex(r) + 1) : col === 2 ? t?.artist ?? "" : col === 3 ? t?.album ?? "" : col === 4 ? (t?.dur ? fmt(t.dur) : "") : t?.title ?? "";
   };
   const cell = (r: number, col: number, node: ui.Node) => {
     let st = cells.get(node.handle);
@@ -86,7 +88,7 @@ export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[]
     if (col === 5) {
       const m = VM.source.peek().mode, q = m === "queue" || m === "playlist";
       st.add!.set("visible", !q);
-      for (const k of ["up", "down", "rm"] as const) st[k]!.set("visible", q);
+      for (const k of ["up", "down", "rm"] as const) st[k]!.set("visible", q && (k === "rm" || !S.search.peek()));
       return;
     }
     st.text!.set("text", textOf(col, r));
@@ -101,13 +103,13 @@ export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[]
       onActivate={(e) => {
         const r = rows();
         if (!r[e.index]) return;
-        if (VM.source.peek().mode === "queue") P.jumpTo(e.index);
+        if (VM.source.peek().mode === "queue") P.jumpTo(VM.srcIndex(e.index));
         else P.playList(r, e.index);
       }} />
   ), parent);
 
   // reactive: new rows / playing track -> repaint the visible rows
-  effect(() => { VM.rows(); S.cur(); S.trackRev(); untrack(() => table.call("refresh")); });
+  effect(() => { VM.rows(); S.cur(); S.search(); S.trackRev(); untrack(() => table.call("refresh")); });
   // sort indicator follows the sort state (programmatic sort_by emits no event)
   effect(() => {
     const s = VM.sortKey() ? VM.sortOf() : null;

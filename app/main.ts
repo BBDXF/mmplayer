@@ -48,11 +48,12 @@ const acts = computed<Act[]>(() => {
     return [["播放全部", () => g && g.tracks.length && P.playList(g.tracks, 0), "play"], ["加入歌单", () => g && pls.addMenu(g.tracks, n.act[1]), "playlist-add"], ["随机播放", () => g && P.playShuffled(g.tracks), "shuffle"]];
   }
   if (k === "queue") {
+    // clear / save-as-playlist deliberately act on the WHOLE queue, even while a search filters the shown rows
     return [["清空队列", () => P.clearQueue(), "delete"], ["存为歌单", () => P.pl.queue.length && pls.prompt("存为歌单", PD.uniquePlaylistName("播放队列"), (name) => name && store.set({ view: { kind: "playlist", arg: PD.createPlaylist(name, P.pl.queue.map((t) => t.path)).id } })), "save"]];
   }
   if (k === "playlist") {
     const p = VM.curPlaylist();
-    return [["播放", () => p && p.tracks.length && P.playList(PD.playlistTracks(p), 0), "play"], ["重命名", () => p && pls.rename(p), "edit"], ["删除", () => p && pls.confirm("删除歌单", `确定删除歌单「${p.name}」吗？此操作不可撤销。`, "删除", () => (PD.deletePlaylist(p), store.set({ view: { kind: "all", arg: null } }))), "delete"]];
+    return [["播放", () => p && VM.rows().length && P.playList(VM.rows(), 0), "play"], ["重命名", () => p && pls.rename(p), "edit"], ["删除", () => p && pls.confirm("删除歌单", `确定删除歌单「${p.name}」吗？此操作不可撤销。`, "删除", () => (PD.deletePlaylist(p), store.set({ view: { kind: "all", arg: null } }))), "delete"]];
   }
   if (k === "all") return [["随机播放", () => P.playShuffled(VM.rows()), "shuffle"]];
   return [];
