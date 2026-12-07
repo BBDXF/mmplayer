@@ -6,6 +6,7 @@ import { app } from "./ctx.js";
 export const CSS = `
 .app-root { background-color: var(--color-surface-alt); color: var(--color-on-surface); }
 .sidebar { background-color: var(--color-surface-alt); border-color: var(--color-border); border-width: 0 1px 0 0; }
+.nav-head { background-color: transparent; border-width: 0; }
 .nav-title { color: var(--color-on-surface-muted); font-size: 12px; }
 .nav-item { background-color: transparent; color: var(--color-on-surface); border-width: 0; border-radius: var(--radius-md); justify-content: flex-start; padding: 0 12px; gap: 10px; }
 .nav-item:hover { background-color: var(--color-hover); }

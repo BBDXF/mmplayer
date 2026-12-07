@@ -31,11 +31,11 @@ export function build() {
       {SYSTEM_FRAME ? null : <titlebar title="mmplayer" ref={(t) => { n.titlebar = t; }} />}
       <box direction="row" width="100%" grow={1} shrink={1}>
         <box class="sidebar" direction="column" width={208} height="100%" shrink={0} padding_l={12} padding_r={12} padding_t={12} gap={2}>
-          <text class="nav-title" width="100%" padding_l={12} text="音乐库" />
+          <text class="nav-title" width="100%" padding_l={14} text="音乐库" />
           {nav("all")}{nav("artists")}{nav("albums")}{nav("folders")}{nav("now")}{nav("queue")}
-          <box direction="row" align="center" width="100%" height={36} shrink={0} margin_t={8}>
-            <text class="nav-title" grow={1} padding_l={12} text="歌单" />
-            <button class="ghost" width={30} height={28} icon={ICON.add || undefined} tooltip="新建歌单" ref={(b) => { n.plAdd = b; }} />
+          <box class="nav-head" direction="row" align="center" width="100%" height={36} shrink={0} margin_t={8}>
+            <text class="nav-title" grow={1} padding_l={14} text="歌单" />
+            <button class="ghost" width={26} height={28} icon={ICON.add || undefined} tooltip="新建歌单" ref={(b) => { n.plAdd = b; }} />
           </box>
           <list class="pl-list" width="100%" grow={1} shrink={1} min_height={0} ref={(l) => { n.plList = l; }} />
           {nav("settings")}
