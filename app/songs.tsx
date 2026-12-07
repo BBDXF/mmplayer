@@ -1,6 +1,6 @@
 // Songs view: ONE <table> over the rows computed in vm.ts (all songs / group / playlist / queue).
 // Virtualized: a provider paints only the visible rows; an effect calls table.refresh when rows / the playing track change.
-// Playing row = cell class "playing" (look in style.ts). Row buttons (add / up / down / remove) live in the last column.
+// Playing entry (queue page only) = title cell class "playing" (look in style.ts). Row buttons (add / up / down / remove) live in the last column.
 import * as ui from "drawgui";
 import { dg } from "drawgui";
 import { render } from "drawgui/jsx";
@@ -81,7 +81,8 @@ export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[]
     if (!st) cells.set(node.handle, (st = build(col, node)));
     st.row = r;
     binds++;
-    node.set("class", isCur(r) ? "tc playing" : "tc");
+    // only the title of the playing entry is highlighted, and only in the queue page
+    node.set("class", col === 1 && VM.source.peek().mode === "queue" && isCur(r) ? "tc playing" : "tc");
     if (col === 5) {
       const m = VM.source.peek().mode, q = m === "queue" || m === "playlist";
       st.add!.set("visible", !q);
