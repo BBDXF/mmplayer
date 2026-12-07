@@ -1,7 +1,7 @@
 # mmplayer 架构（当前状态）
 
 ## 技术栈
-- TypeScript + JSX，运行在 drawgui（preview.17）上：`drawgui/reactive`（signal / computed / effect）、`drawgui/jsx`。
+- TypeScript + JSX，运行在 drawgui（preview.18）上：`drawgui/reactive`（signal / computed / effect）、`drawgui/jsx`。
 - 状态集中在 `app/store.ts` 的 signal store；数据层不依赖 UI；派生状态放 `vm.ts`；视图为 `.tsx`，用响应式 props 绑定 signal。
 - 播放用 libmpv，原生模块（mpv/http/media）在 `src/`。
 
