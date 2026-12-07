@@ -19,7 +19,7 @@ export function PlayerBar({ n }: { n: any }) {
       <box direction="row" align="center" grow={1} shrink={1} basis={0} min_width={0} gap={12}>
         <box class="cover" direction="column" align="center" justify="center" width={56} height={56} shrink={0} overflow="clip">
           <image width={56} height={56} image_fit="cover" visible={false} ref={(i) => { n.coverImg = i; effect(() => { const t = track(); CV.bind(i, hasCover() ? t : null, 128); }); }} />
-          <text class="cover-note" width={56} text_align="center" text="♪" visible={() => !hasCover()} />
+          <text class="cover-note" width={56} height={56} text_align="center" text="♪" visible={() => !hasCover()} />
         </box>
         <box direction="column" height="auto" grow={1} shrink={1} min_width={0} gap={2}>
           <text class="track-title" width="100%" height="auto" text={() => { const t = track(); return t ? t.title : S.error() ? "" : "未在播放"; }} />

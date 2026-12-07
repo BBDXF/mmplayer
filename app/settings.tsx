@@ -4,6 +4,7 @@ import { render } from "drawgui/jsx";
 import { effect, untrack } from "drawgui/reactive";
 import * as L from "./library.js";
 import * as S from "./store.js";
+import { ICON } from "./ctx.js";
 
 export function create(parent: ui.Node, { onAdd, onTheme }: { onAdd: () => void; onTheme: () => void }) {
   let root!: ui.Box, folders!: ui.List, add!: ui.Button, rescan!: ui.Button, theme!: ui.Button, progress!: ui.Text;
@@ -30,14 +31,14 @@ export function create(parent: ui.Node, { onAdd, onTheme }: { onAdd: () => void;
       <list class="folder-list" width="100%" grow={1} shrink={1} min_height={120} ref={(l) => { folders = l; }}
         rowHeight={40} provider={{ count: () => S.folders().length, key: (i: number) => i + 1, bind: bindFolder }} />
       <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
-        <button class="btn" width={120} height={34} text="添加文件夹" ref={(b) => { add = b; }} onActivate={onAdd} />
-        <button class="btn" width={100} height={34} text="重新扫描" ref={(b) => { rescan = b; }} onActivate={() => L.scan()} />
+        <button class="btn" width={128} height={34} text="添加文件夹" icon={ICON["folder-open"] || undefined} ref={(b) => { add = b; }} onActivate={onAdd} />
+        <button class="btn" width={116} height={34} text="重新扫描" icon={ICON.refresh || undefined} ref={(b) => { rescan = b; }} onActivate={() => L.scan()} />
         <text class="scan-status" grow={1} padding_l={8} ref={(t) => { progress = t; }}
           text={() => { S.libRev(); return L.lib.scanning ? `扫描中 ${L.lib.done}/${L.lib.total}` : `${L.lib.tracks.length} 首歌曲`; }} />
       </box>
       <text class="section-title" width="100%" margin_t={12} text="外观" />
       <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
-        <button class="btn" width={160} height={34} text={() => (S.dark() ? "切换浅色模式" : "切换深色模式")} ref={(b) => { theme = b; }} onActivate={onTheme} />
+        <button class="btn" width={176} height={34} icon={() => ICON[S.dark() ? "light-theme" : "dark-theme"] || undefined} text={() => (S.dark() ? "切换浅色模式" : "切换深色模式")} ref={(b) => { theme = b; }} onActivate={onTheme} />
       </box>
     </box>
   ), parent);

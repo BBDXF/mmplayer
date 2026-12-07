@@ -4,6 +4,7 @@ import { render } from "drawgui/jsx";
 import { effect, signal, untrack } from "drawgui/reactive";
 import * as L from "./library.js";
 import * as PD from "./playlistdata.js";
+import { ICON } from "./ctx.js";
 import * as S from "./store.js";
 import type { Playlist, Track } from "./model.js";
 
@@ -45,8 +46,8 @@ export function create(n: any, { onOpen, onAdded }: { onOpen: (p: Playlist) => v
       <text class="dlg-title" width="100%" ref={(t) => { dlgTitle = t; }} />
       <text_field class="search" width="100%" height={34} placeholder="歌单名称" ref={(f) => { field = f; }} onSubmit={() => answer(true)} />
       <box direction="row" justify="end" width="100%" height={36} gap={8}>
-        <button class="accent-btn" width={80} height={32} onActivate={() => answer(true)}>确定</button>
-        <button class="btn" width={80} height={32} onActivate={() => answer(false)}>取消</button>
+        <button class="accent-btn" width={88} height={32} icon={ICON.checkmark || undefined} onActivate={() => answer(true)}>确定</button>
+        <button class="btn" width={88} height={32} icon={ICON.close || undefined} onActivate={() => answer(false)}>取消</button>
       </box>
     </popup>
   ), n.root);

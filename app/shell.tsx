@@ -48,8 +48,8 @@ export function build() {
             </box>
             <text_field class="search" width={240} height={34} visible={plain} placeholder={() => { const g = VM.groupKind(); return g ? "搜索" + VM.GROUPS[g] : "搜索歌曲、歌手、专辑"; }}
               ref={(t) => { n.search = t; }} />
-            {[0, 1, 2].map((i) => <button class="btn" width={96} height={34} visible={false} ref={(b) => { n.act[i] = b; }} />)}
-            <button class="btn" width={120} height={34} text="添加文件夹" visible={() => S.view().kind === "all"} ref={(b) => { n.addFolder = b; }} />
+            {[0, 1, 2].map((i) => <button class="btn" width={112} height={34} visible={false} ref={(b) => { n.act[i] = b; }} />)}
+            <button class="btn" width={128} height={34} text="添加文件夹" icon={ICON["folder-open"] || undefined} visible={() => S.view().kind === "all"} ref={(b) => { n.addFolder = b; }} />
           </box>
           <box direction="column" width="100%" grow={1} shrink={1} padding_l={24} padding_r={24} padding_b={14} min_height={0} ref={(p) => { n.page = p; }}>
             <box direction="row" width="100%" grow={1} shrink={1} min_height={0} gap={12} visible={plain} ref={(c) => { n.content = c; }} />
