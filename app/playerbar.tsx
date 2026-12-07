@@ -13,6 +13,8 @@ const ico = (name: string) => ICON[name] || undefined;
 
 const { track, hasCover, lyricText } = VM;
 
+const volText = () => Math.round(S.muted() ? 0 : S.volume()) + "%";
+
 export function PlayerBar({ n }: { n: any }) {
   return (
     <box class="playerbar" direction="row" align="center" width="100%" height={84} shrink={0} padding_l={20} padding_r={20} gap={16} ref={(b) => { n.bar = b; }}>
@@ -45,7 +47,8 @@ export function PlayerBar({ n }: { n: any }) {
       </box>
       <box direction="row" align="center" justify="end" grow={1} shrink={1} basis={0} min_width={0} gap={8}>
         <button class="ghost" width={36} height={36} icon={() => ico(S.muted() || S.volume() === 0 ? "mute" : "volume")} ref={(b) => { n.mute = b; }} onActivate={() => P.toggleMute()} />
-        <slider width={120} height={22} min={0} max={1} step={0.01} value={() => (S.muted() ? 0 : S.volume() / 100)} ref={(s) => { n.vol = s; }} onChange={(e) => P.setVolume(e.value)} />
+        <slider width={100} height={22} min={0} max={1} step={0.01} value={() => (S.muted() ? 0 : S.volume() / 100)} ref={(s) => { n.vol = s; }} onChange={(e) => P.setVolume(e.value)} />
+        <text class="time" width={36} text_align="right" tooltip={() => "音量 " + volText()} text={() => (S.muted() ? "静音" : volText())} />
       </box>
     </box>
   );
