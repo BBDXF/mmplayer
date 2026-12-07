@@ -24,7 +24,7 @@ export function create(parent: ui.Node) {
   const bindRow = (row: number, r: ui.Node) => {
     let st = rowsState.get(r.handle);
     if (!st) {
-      const box = ui.box(r, { direction: "column", justify: "center", width: "100%", height: ROW, padding_l: 16, padding_r: 16, gap: 2 });
+      const box = ui.box(r, { class: "row-box", direction: "column", justify: "center", width: "100%", height: ROW, padding_l: 16, padding_r: 16, gap: 2 });
       rowsState.set(r.handle, (st = { root: r, row, text: ui.text(box, { class: "lyr-text", width: "100%" }), tr: ui.text(box, { class: "lyr-tr", width: "100%" }) }));
     }
     st.row = row;

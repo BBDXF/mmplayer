@@ -15,6 +15,7 @@ export const CSS = `
 
 .pl-list { background-color: transparent; border-width: 0; }
 .group-list { background-color: var(--color-surface); border-color: var(--color-border); border-width: 0 1px 0 0; }
+.row-box { background-color: transparent; }
 .group-row { border-radius: var(--radius-md); }
 .group-row:hover { background-color: var(--color-hover); }
 .group-row:selected, .group-row.active { background-color: var(--color-selected); }

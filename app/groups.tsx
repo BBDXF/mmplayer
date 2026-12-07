@@ -16,10 +16,10 @@ export function create(parent: ui.NodeLike, { onSelect, onPlay }: { onSelect: (g
   const bind = (i: number, r: ui.Node) => {
     let st = rowsState.get(r.handle);
     if (!st) {
-      const row = ui.box(r, { direction: "row", align: "center", width: "100%", height: 56, gap: 10, padding_l: 10, padding_r: 10 });
+      const row = ui.box(r, { class: "row-box", direction: "row", align: "center", width: "100%", height: 56, gap: 10, padding_l: 10, padding_r: 10 });
       const cv = ui.box(row, { class: "cover", width: 40, height: 40, shrink: 0, overflow: "clip" });
       const img = ui.image(cv, { width: 40, height: 40, image_fit: "cover", visible: false });
-      const box = ui.box(row, { direction: "column", justify: "center", height: "auto", grow: 1, shrink: 1, min_width: 0, gap: 2 });
+      const box = ui.box(row, { class: "row-box", direction: "column", justify: "center", height: "auto", grow: 1, shrink: 1, min_width: 0, gap: 2 });
       rowsState.set(r.handle, (st = { row: -1, img, name: ui.text(box, { class: "group-name", width: "100%", height: "auto" }), sub: ui.text(box, { class: "group-sub", width: "100%", height: "auto" }) }));
     }
     st.row = i;
