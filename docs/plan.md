@@ -1,6 +1,6 @@
 # mmplayer 现状
 
-已完成 TS + JSX 重构（drawgui preview.16），架构与模块见 `docs/rewrite.md`。
+已完成 TS + JSX 重构（drawgui preview.17），架构与模块见 `docs/rewrite.md`。
 
 ## 已有功能
 - 文件夹扫描（增量）、标签缓存、全部歌曲/歌手/专辑/文件夹分组、用户歌单。
