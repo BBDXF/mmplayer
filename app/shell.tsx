@@ -30,7 +30,7 @@ export function build() {
     <>
       {SYSTEM_FRAME ? null : <titlebar title="mmplayer" ref={(t) => { n.titlebar = t; }} />}
       <box direction="row" width="100%" grow={1} shrink={1}>
-        <box class="sidebar" direction="column" width={208} height="100%" shrink={0} padding_l={12} padding_r={12} padding_t={12} gap={2}>
+        <box class="sidebar" direction="column" width={208} height="100%" shrink={0} padding_l={12} padding_r={12} padding_t={12} padding_b={12} gap={2}>
           <text class="nav-title" width="100%" padding_l={14} text="音乐库" />
           {nav("all")}{nav("artists")}{nav("albums")}{nav("folders")}{nav("now")}{nav("queue")}
           <box class="nav-head" direction="row" align="center" width="100%" height={36} shrink={0} margin_t={8}>
@@ -51,7 +51,7 @@ export function build() {
             {[0, 1, 2].map((i) => <button class="btn" width={96} height={34} visible={false} ref={(b) => { n.act[i] = b; }} />)}
             <button class="btn" width={120} height={34} text="添加文件夹" visible={() => S.view().kind === "all"} ref={(b) => { n.addFolder = b; }} />
           </box>
-          <box direction="column" width="100%" grow={1} shrink={1} padding_l={24} padding_r={24} min_height={0} ref={(p) => { n.page = p; }}>
+          <box direction="column" width="100%" grow={1} shrink={1} padding_l={24} padding_r={24} padding_b={14} min_height={0} ref={(p) => { n.page = p; }}>
             <box direction="row" width="100%" grow={1} shrink={1} min_height={0} gap={12} visible={plain} ref={(c) => { n.content = c; }} />
           </box>
         </box>
