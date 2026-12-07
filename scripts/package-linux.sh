@@ -8,7 +8,7 @@ B="${BUILD_DIR:-$ROOT/build}"
 OUT="$ROOT/dist/mmplayer-linux-x64"
 [ -x "$B/bin/mmplayer" ] || { echo "build first: cmake --build $B" >&2; exit 1; }
 
-DG="$(echo "$B"/deps/drawgui-pkg/*)"
+DG="${DRAWGUI_PREFIX:-$(echo "$B"/deps/drawgui-pkg/*)}"  # DRAWGUI_PREFIX: package against a local drawgui install (MMPLAYER_DRAWGUI_LOCAL builds)
 MP="$(echo "$B"/deps/libmmpv/music-linux-x86_64-net)"
 
 find_sdl() {
@@ -35,7 +35,7 @@ cp -aL "$SDL/libSDL3.so.0" "$OUT/lib/libSDL3.so.0"
 chmod 755 "$OUT"/lib/*.so.*
 cp -a "$MP"/LICENSES/. "$OUT/LICENSES/"
 cp "$ROOT/LICENSE" "$OUT/LICENSES/mmplayer_LICENSE"
-cp "$DG/LICENSE" "$OUT/LICENSES/drawgui_LICENSE"
+if [ -f "$DG/LICENSE" ]; then cp "$DG/LICENSE" "$OUT/LICENSES/drawgui_LICENSE"; fi
 [ -f "$DG/share/drawgui/licenses/quickjs-ng_LICENSE" ] && cp "$DG/share/drawgui/licenses/quickjs-ng_LICENSE" "$OUT/LICENSES/quickjs-ng_LICENSE"
 [ -f "$DG/LICENSE_SKIA" ] && cp "$DG/LICENSE_SKIA" "$OUT/LICENSES/skia_LICENSE"
 for f in "$SDL"/../share/licenses/*/LICENSE.txt "$SDL"/../LICENSE.txt; do
