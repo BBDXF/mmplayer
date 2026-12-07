@@ -6,6 +6,7 @@ import * as S from "./store.js";
 import * as L from "./library.js";
 import * as PD from "./playlistdata.js";
 import * as P from "./player.js";
+import { searchItems } from "./search.js";
 import { cmp } from "./util.js";
 import type { FoundLyrics, Group, GroupKind, Playlist, Track } from "./model.js";
 
@@ -20,8 +21,7 @@ export const groups = computed<Group[]>(() => {
   S.libRev();
   if (!k) return [];
   const all = L.groupsOf(k);
-  const w = S.search().toLowerCase();
-  return w ? all.filter((g) => g.label.toLowerCase().includes(w)) : all;
+  return searchItems(all, S.search(), (g) => [g.label], true);
 });
 export const curGroup = computed<Group | undefined>(() => (groupKind() ? groups().find((g) => g.key === S.view().arg) : undefined));
 export const curPlaylist = computed<Playlist | undefined>(() => {
@@ -53,8 +53,8 @@ const KEY: (((t: Track) => string) | null)[] = [null, (t) => t.title, (t) => t.a
 /** the rows shown in the songs table */
 export const rows = computed<Track[]>(() => {
   const src = source();
-  let r = src.mode === "lib" ? L.filterTracks(src.tracks, S.search()) : src.tracks;
   const s = sortOf();
+  let r = src.mode === "lib" ? L.filterTracks(src.tracks, S.search(), !(s && s.c > 0)) : src.tracks;
   if (s && s.c > 0) {
     const dir = s.asc ? 1 : -1;
     const key = KEY[s.c];

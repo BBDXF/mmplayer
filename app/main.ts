@@ -97,6 +97,20 @@ ui.on(n.search, "text_changed", () => {
   searchT = setTimeout(() => ((searchT = null), store.set({ search: ui.getText(n.search).trim() })), 150);
 });
 
+// the search is per page: leaving the page (or opening another playlist) clears the condition and the box
+const pageOf = (v: { kind: string; arg: unknown }) => (v.kind === "playlist" ? "playlist|" + v.arg : v.kind);
+let lastPage = pageOf(S.view.peek());
+effect(() => {
+  const page = pageOf(S.view());
+  untrack(() => {
+    if (page === lastPage) return;
+    lastPage = page;
+    if (searchT !== null) (clearTimeout(searchT), (searchT = null));
+    if (ui.getText(n.search) !== "") ui.setText(n.search, "");
+    if (S.search.peek() !== "") store.set({ search: "" });
+  });
+});
+
 // --- adding folders: native dialog -------------------------------------------------------------------------------------------------
 let pendingDialog = -1;
 export function addFolder() {

@@ -46,7 +46,7 @@ export function build() {
               <text class="page-title" width="100%" text={VM.title} ref={(t) => { n.title = t; }} />
               <text class="page-sub" width="100%" text={VM.sub} ref={(t) => { n.sub = t; }} />
             </box>
-            <text_field class="search" width={240} height={34} visible={plain} placeholder={() => { const g = VM.groupKind(); return g ? "搜索" + VM.GROUPS[g] : "搜索歌曲、歌手、专辑"; }}
+            <text_field class="search" width={240} height={34} visible={plain} placeholder={() => { const g = VM.groupKind(); return g ? "搜索" + VM.GROUPS[g] : "搜索歌曲、歌手、专辑，支持拼音"; }}
               ref={(t) => { n.search = t; }} />
             {[0, 1, 2].map((i) => <button class="btn" width={112} height={34} visible={false} ref={(b) => { n.act[i] = b; }} />)}
             <button class="btn" width={128} height={34} text="添加文件夹" icon={ICON["folder-open"] || undefined} visible={() => S.view().kind === "all"} ref={(b) => { n.addFolder = b; }} />

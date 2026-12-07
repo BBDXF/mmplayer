@@ -1,4 +1,5 @@
 // Music library: folder scan (incremental, time-sliced), tag cache, groups, user playlists.
+import { searchItems } from "./search.js";
 import * as sys from "sys";
 import * as tags from "tags";
 import { norm, base, stem, join, isAudio, cmp, dbg, debounce } from "./util.js";
@@ -257,16 +258,7 @@ export function groupsOf(kind: GroupKind | string) {
 }
 export const UNKNOWN = { artist: UNKNOWN_ARTIST, album: UNKNOWN_ALBUM };
 
-// --- search ----------------------------------------------------------------------------------------------
-// every whitespace-separated word must occur in title/artist/album/file name; a word that does not occur
-// literally still matches if its letters appear in order inside the title or artist (loose "fuzzy").
-const subseq = (needle: string, hay: string) => {
-  let i = 0;
-  for (let j = 0; j < hay.length && i < needle.length; j++) if (hay[j] === needle[i]) i++;
-  return i === needle.length;
-};
-export function filterTracks(tracks: Track[], q: string) {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return tracks;
-  return tracks.filter((t) => words.every((w) => t.hay.includes(w) || (w.length >= 2 && (subseq(w, t.title.toLowerCase()) || subseq(w, t.artist.toLowerCase())))));
+// --- search: see search.ts (pinyin / initials / mixed / fuzzy, AND over whitespace-separated terms) ---
+export function filterTracks(tracks: Track[], q: string, ranked = false) {
+  return searchItems(tracks, q, (t) => [t.title, t.artist, t.album, base(t.path)], ranked);
 }
