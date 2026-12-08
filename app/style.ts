@@ -38,6 +38,10 @@ export const CSS = `
 .accent:hover { background-color: var(--color-primary-hover); }
 .accent:active { background-color: var(--color-primary-pressed); }
 
+.chip { background-color: var(--color-control); color: var(--color-on-surface); border-color: var(--color-border-strong); border-width: 1px; border-radius: 16px; font-size: 13px; }
+.chip:hover { background-color: var(--color-hover); }
+.chip.on { background-color: var(--color-selected); color: var(--color-primary); border-color: var(--color-primary); font-weight: 600; }
+
 .header { background-color: var(--color-surface); border-color: var(--color-border); border-width: 0 0 1px 0; }
 .header .cell { color: var(--color-on-surface-muted); font-size: 12px; font-weight: 600; }
 .tc { color: var(--color-on-surface); font-size: 14px; }

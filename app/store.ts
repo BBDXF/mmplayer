@@ -44,6 +44,9 @@ export function set(patch: { view?: View; search?: string; dark?: boolean }) {
 /** any signal (for lookup tables) */
 export type Sig = ReturnType<typeof signal<any>>;
 
+/** rows of the online page (tracks of the current query; onlinepage.tsx owns the writes) */
+export const onlineRows = signal<Track[]>([]);
+
 // --- plugins (plugins.ts owns the writes) ---
 export const plugins = signal<PluginInfo[]>([]);
 /** ring of the last 500 plugin log lines, newest last */

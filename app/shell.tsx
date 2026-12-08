@@ -10,9 +10,13 @@ import * as PB from "./playerbar.js";
 
 const NAV: [string, string, string][] = [
   ["all", "全部歌曲", "music-note"], ["artists", "歌手", "person"], ["albums", "专辑", "album"], ["folders", "文件夹", "folder-open"],
-  ["now", "正在播放", "play"], ["queue", "播放队列", "queue-next"], ["plugins", "插件", "list"], ["settings", "设置", "settings"],
+  ["now", "正在播放", "play"], ["queue", "播放队列", "queue-next"], ["online", "在线", "music-note"], ["plugins", "插件", "list"], ["settings", "设置", "settings"],
 ];
 const plain = () => { const k = S.view().kind; return k !== "settings" && k !== "now" && k !== "plugins"; };
+/** the global search box filters local lists only */
+/** online page without rows: the table box collapses (hiding it would blank the window) and the state box takes the room */
+const collapsed = () => S.view().kind === "online" && S.onlineRows().length === 0;
+const local = () => plain() && S.view().kind !== "online";
 
 /** Builds the tree under the window root; returns the named nodes. */
 export function build() {
@@ -22,7 +26,7 @@ export function build() {
   n.root = ui.wrap(rootHandle);
   n.root.set({ direction: "column", width: "100%", height: "100%", class: "app-root" });
   const NavBtn = (p: { k: string; label: string; icon: string }) => (
-    <button class={() => "nav-item" + (S.view().kind === p.k ? " active" : "")} width="100%" height={38} shrink={0} text={p.label} icon={ICON[p.icon] || undefined}
+    <button class={() => "nav-item" + (S.view().kind === p.k ? " active" : "")} width="100%" height={34} shrink={0} text={p.label} icon={ICON[p.icon] || undefined}
       ref={(b) => { n.nav[p.k] = b; }} onActivate={() => S.set({ view: { kind: p.k, arg: null } })} />
   );
   const nav = (k: string) => { const [, label, icon] = NAV.find((x) => x[0] === k)!; return <NavBtn k={k} label={label} icon={icon} />; };
@@ -32,8 +36,8 @@ export function build() {
       <box direction="row" width="100%" grow={1} shrink={1}>
         <box class="sidebar" direction="column" width={208} height="100%" shrink={0} padding_l={12} padding_r={12} padding_t={12} padding_b={12} gap={2}>
           <text class="nav-title" width="100%" padding_l={14} text="音乐库" />
-          {nav("all")}{nav("artists")}{nav("albums")}{nav("folders")}{nav("now")}{nav("queue")}
-          <box class="nav-head" direction="row" align="center" width="100%" height={36} shrink={0} margin_t={8}>
+          {nav("all")}{nav("artists")}{nav("albums")}{nav("folders")}{nav("now")}{nav("queue")}{nav("online")}
+          <box class="nav-head" direction="row" align="center" width="100%" height={32} shrink={0} margin_t={6}>
             <text class="nav-title" grow={1} padding_l={14} text="歌单" />
             <button class="ghost" width={26} height={28} icon={ICON.add || undefined} tooltip="新建歌单" ref={(b) => { n.plAdd = b; }} />
           </box>
@@ -46,13 +50,14 @@ export function build() {
               <text class="page-title" width="100%" text={VM.title} ref={(t) => { n.title = t; }} />
               <text class="page-sub" width="100%" text={VM.sub} ref={(t) => { n.sub = t; }} />
             </box>
-            <text_field class="search" width={240} height={34} visible={plain} placeholder={() => { const g = VM.groupKind(); return g ? "搜索" + VM.GROUPS[g] : "搜索歌曲、歌手、专辑，支持拼音"; }}
+            <text_field class="search" width={240} height={34} visible={local} placeholder={() => { const g = VM.groupKind(); return g ? "搜索" + VM.GROUPS[g] : "搜索歌曲、歌手、专辑，支持拼音"; }}
               ref={(t) => { n.search = t; }} />
             {[0, 1, 2].map((i) => <button class="btn" width={112} height={34} visible={false} ref={(b) => { n.act[i] = b; }} />)}
             <button class="btn" width={128} height={34} text="添加文件夹" icon={ICON["folder-open"] || undefined} visible={() => S.view().kind === "all"} ref={(b) => { n.addFolder = b; }} />
           </box>
           <box direction="column" width="100%" grow={1} shrink={1} padding_l={24} padding_r={24} padding_b={14} min_height={0} ref={(p) => { n.page = p; }}>
-            <box direction="row" width="100%" grow={1} shrink={1} min_height={0} gap={12} visible={plain} ref={(c) => { n.content = c; }} />
+            <box direction="column" width="100%" shrink={0} visible={() => S.view().kind === "online"} ref={(o) => { n.onlineHead = o; }} />
+            <box direction="row" width="100%" grow={() => (collapsed() ? 0 : 1)} shrink={() => (collapsed() ? 0 : 1)} height={() => (collapsed() ? 1 : "auto")} min_height={0} gap={12} visible={plain} ref={(c) => { n.content = c; }} />
           </box>
         </box>
       </box>

@@ -11,7 +11,7 @@ import { cmp } from "./util.js";
 import type { FoundLyrics, Group, GroupKind, Playlist, Track } from "./model.js";
 
 export const GROUPS: Record<GroupKind, string> = { artists: "歌手", albums: "专辑", folders: "文件夹" };
-export const TITLES: Record<string, string> = { all: "全部歌曲", queue: "播放队列", settings: "设置", plugins: "插件", now: "正在播放", ...GROUPS };
+export const TITLES: Record<string, string> = { all: "全部歌曲", queue: "播放队列", settings: "设置", plugins: "插件", online: "在线", now: "正在播放", ...GROUPS };
 
 export const kind = () => S.view().kind;
 export const groupKind = computed<GroupKind | null>(() => (S.view().kind in GROUPS ? (S.view().kind as GroupKind) : null));
@@ -31,10 +31,12 @@ export const curPlaylist = computed<Playlist | undefined>(() => {
 
 export type Source =
   | { mode: "lib" | "group" | "queue"; tracks: Track[]; playlist?: undefined }
+  | { mode: "online"; tracks: Track[]; playlist?: undefined }
   | { mode: "playlist"; tracks: Track[]; playlist: Playlist | undefined };
 export const source = computed<Source>(() => {
   const k = S.view().kind;
   if (k === "queue") return { mode: "queue", tracks: S.queue() };
+  if (k === "online") return { mode: "online", tracks: S.onlineRows() };
   if (k === "playlist") { S.playlists(); const p = curPlaylist(); // playlists are edited in place: curPlaylist() keeps its identity, so depend on the list itself
     return { mode: "playlist", playlist: p, tracks: p ? PD.playlistTracks(p) : [] }; }
   if (groupKind()) return { mode: "group", tracks: curGroup()?.tracks ?? [] };
@@ -85,6 +87,7 @@ export const sub = computed(() => {
   if (k === "settings" || k === "now") return "";
   if (k === "plugins") { const l = S.plugins(); return l.length ? `${l.length} 个插件 · ${l.filter((p) => p.enabled).length} 个已启用` : ""; }
   const c = rows().length;
+  if (k === "online") return c ? `${c} 首` : "";
   const gk = groupKind();
   if (gk) return `${groups().length} 个${GROUPS[gk]} · ${c} 首`;
   if (k === "queue" || k === "playlist") return S.search() ? `${c} 首匹配` : `${c} 首`;

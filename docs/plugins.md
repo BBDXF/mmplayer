@@ -113,3 +113,7 @@ The URL is never stored: at play time `getMediaSource(song)` is called, only `ht
 (User-Agent / Referer as mpv options, the rest via `http-header-fields`), `backupUrls` are tried in order, and a stale result of a
 skipped track is dropped. `live` songs have no duration and ignore seeking. Lyrics: the plugin's own `getLyric(song)` first, then
 the lyrics plugins; the artwork URL is fetched through the `http` module.
+
+## Online page
+
+The sidebar entry "在线" lists the enabled music plugins as chips (the choice is remembered in config.json as `onlineSource`), a search box (Enter or the button) and, with an empty keyword, the plugin's recommendations: `getRecommendCategories()` (flat or 2-level `{id,name,children}`) gives category chips and `recommend(page, categoryId)` the songs; with a keyword `search(keyword, page, 'song')` is called. Results are the normal songs table (double click plays the loaded list through `playOnline`; row buttons: add to playlist / queue / play next), the next page loads automatically near the end (deduped by song id, at most 1000 items), results are cached per (plugin, category|keyword) while the app runs and stale responses are dropped. Albums / playlists in results are ignored for now.

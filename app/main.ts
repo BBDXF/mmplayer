@@ -26,6 +26,7 @@ import * as shortcuts from "./shortcuts.js";
 import * as media from "./media.js";
 import * as lyricsrc from "./lyricsrc.js";
 import { loadLyrics, dropLyrics } from "./lyrics.js";
+import * as onlinePage from "./onlinepage.js";
 import * as pluginsView from "./pluginsview.js";
 
 style.load();
@@ -35,13 +36,15 @@ const grp = groups.create(n.content, {
   onSelect: (g) => store.set({ view: { kind: S.view.peek().kind, arg: g.key } }),
   onPlay: (g) => g.tracks.length && P.playList(g.tracks, 0),
 });
-const view = songs.create(n.content, { addTo: (tracks, anchor) => pls.addMenu(tracks, anchor) });
+let onl: ReturnType<typeof onlinePage.create>;
+const view = songs.create(n.content, { addTo: (tracks, anchor) => pls.addMenu(tracks, anchor), nearEnd: () => onl?.nearEnd(), note: (s) => ui.setText(n.sub, s) });
 const page = settings.create(n.page, { onAdd: () => addFolder(), onTheme: () => toggleTheme() });
 const nowPage = now.create(n.page);
 const pls = playlists.create(n, {
   onOpen: (p) => store.set({ view: { kind: "playlist", arg: p.id } }),
   onAdded: (p, count) => ui.setText(n.sub, `已添加 ${count} 首到「${p.name}」`),
 });
+onl = onlinePage.create(n);
 const plgPage = pluginsView.create(n.page, { confirm: pls.confirm });
 // header buttons per view: [label, handler]
 type Act = [string, () => void, string];

@@ -23,10 +23,10 @@ const COLUMNS = [
   { title: "", width: 124, min: 124, resizable: false },
 ];
 
-interface Cell { row: number; col: number; img?: ui.Image; text?: ui.Text; add?: ui.Button; up?: ui.Button; down?: ui.Button; rm?: ui.Button }
+interface Cell { m?: string; row: number; col: number; img?: ui.Image; text?: ui.Text; add?: ui.Button; up?: ui.Button; down?: ui.Button; rm?: ui.Button }
 
-/** hooks: addTo(tracks, anchorNode) opens the "add to playlist" menu. */
-export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[], anchor: ui.Node) => void }) {
+/** hooks: addTo(tracks, anchorNode) opens the "add to playlist" menu; nearEnd() = a row near the end of the online list was bound (load the next page); note(text) = status line. */
+export function create(parent: ui.NodeLike, { addTo, nearEnd, note }: { addTo: (tracks: Track[], anchor: ui.Node) => void; nearEnd?: () => void; note?: (s: string) => void }) {
   let selectedRow = -1;
   let binds = 0; // provider cell calls
   const rows = () => VM.rows.peek();
@@ -36,6 +36,12 @@ export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[]
     const src = VM.source.peek(), r = rows();
     if (row < 0 || row >= r.length) return;
     if (name === "add") return addTo([r[row]], node);
+    if (src.mode === "online") { // up / down buttons = add to queue / play next
+      const t = r[row];
+      if (!t.online) return;
+      P.addOnline([t.online.song], t.online.plugin, name === "down" ? { next: true } : {});
+      return note?.(name === "down" ? "已设为下一首播放" : "已加入播放队列");
+    }
     const d = name === "up" ? -1 : 1;
     if (name === "rm") {
       const si = VM.srcIndex(row);
@@ -84,11 +90,18 @@ export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[]
     st.row = r;
     binds++;
     // only the title of the playing entry is highlighted, and only in the queue page
-    node.set("class", col === 1 && VM.source.peek().mode === "queue" && isCur(r) ? "tc playing" : "tc");
+    const m = VM.source.peek().mode;
+    node.set("class", col === 1 && (m === "queue" || m === "online") && isCur(r) ? "tc playing" : "tc");
+    if (col === 0 && m === "online" && r >= rows().length - 8 && nearEnd) setTimeout(nearEnd, 0); // auto paging
     if (col === 5) {
-      const m = VM.source.peek().mode, q = m === "queue" || m === "playlist";
+      const q = m === "queue" || m === "playlist", on = m === "online";
       st.add!.set("visible", !q);
-      for (const k of ["up", "down", "rm"] as const) st[k]!.set("visible", q && (k === "rm" || !S.search.peek()));
+      for (const k of ["up", "down", "rm"] as const) st[k]!.set("visible", on ? k !== "rm" : q && (k === "rm" || !S.search.peek()));
+      if (st.m !== (on ? "o" : "l")) { // the up / down buttons mean "add to queue / play next" on the online page
+        st.m = on ? "o" : "l";
+        st.up!.set({ icon: ICON[on ? "queue-next" : "chevron-up"] || undefined });
+        st.down!.set({ icon: ICON[on ? "next" : "chevron-down"] || undefined });
+      }
       return;
     }
     st.text!.set("text", textOf(col, r));
@@ -104,6 +117,7 @@ export function create(parent: ui.NodeLike, { addTo }: { addTo: (tracks: Track[]
         const r = rows();
         if (!r[e.index]) return;
         if (VM.source.peek().mode === "queue") P.jumpTo(VM.srcIndex(e.index));
+        else if (VM.source.peek().mode === "online") { const t = r[e.index]; P.playOnline(r.map((x) => x.online!.song), e.index, t.online!.plugin); }
         else P.playList(r, e.index);
       }} />
   ), parent);

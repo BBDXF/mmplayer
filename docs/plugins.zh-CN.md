@@ -102,3 +102,7 @@ mmplayer 不做拼接，如插件在加载时需要它们，请自行把它们�
 播放地址从不保存：播放时才调用 `getMediaSource(song)`，仅接受 `http(s)` 地址，`headers` 交给 mpv（User-Agent / Referer 作为 mpv 选项，
 其余走 `http-header-fields`），按序尝试 `backupUrls`，已被切走的曲目的迟到结果会被丢弃。`live` 歌曲无时长、忽略 seek。
 歌词：先用该插件自己的 `getLyric(song)`，再走歌词插件；封面通过 `http` 模块取 `artwork` 地址。
+
+## 在线页
+
+侧栏“在线”：已启用的音乐插件显示为 chip（选择记在 config.json 的 `onlineSource`）、搜索框（回车或按钮）；关键词为空时显示推荐：`getRecommendCategories()`（扁平或两级 `{id,name,children}`）生成分类 chip，`recommend(page, categoryId)` 取歌曲；有关键词时调用 `search(keyword, page, 'song')`。结果用普通歌曲表格显示（双击以已加载列表调用 `playOnline` 播放；行内按钮：加入歌单 / 加入队列 / 下一首播放），接近末尾自动翻页（按歌曲 id 去重，最多 1000 首），按 (插件, 分类|关键词) 在运行期内缓存，过期响应被丢弃。结果中的专辑 / 歌单暂时忽略。

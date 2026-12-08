@@ -84,7 +84,7 @@ export interface LibraryState {
   version: number;
 }
 
-export type ViewKind = "all" | "artists" | "albums" | "folders" | "playlist" | "queue" | "settings" | "now" | "plugins";
+export type ViewKind = "all" | "artists" | "albums" | "folders" | "playlist" | "queue" | "settings" | "now" | "plugins" | "online";
 export interface View { kind: ViewKind | (string & {}); arg: any }
 
 export interface PluginVar { key: string; name: string; hint?: string; secret?: boolean; multiline?: boolean }
