@@ -86,7 +86,7 @@ English: [theming.md](theming.md)
 
 ## 支持的 CSS
 
-样式表引擎支持 CSS 的一个子集，确切的选择器与属性清单见 drawgui 参考文档：[stylesheet.md](https://github.com/BBDXF/drawgui/blob/main/doc/reference/stylesheet.md)。简单说：类 / 类型 / `#id` 选择器、后代组合、状态伪类（`:hover :active :focus :focus-visible :checked :selected :disabled`）和 `var(--token)` 颜色。也支持**祖先**带状态的规则：`.nav-item:hover .icon { icon-color: var(--color-primary); }`（祖先上可用 `:hover :active :focus :focus-visible :checked :selected`，不支持 `:disabled`）。这类规则在状态变化时会让 drawgui 重新匹配整棵子树，请少用并写具体（用在一行或一个按钮上，不要用在页面或窗口根节点上）。
+样式表引擎支持 CSS 的一个子集，确切的选择器与属性清单见 drawgui 参考文档：[stylesheet.md](https://github.com/BBDXF/drawgui/blob/master/doc/reference/stylesheet.md)。简单说：类 / 类型 / `#id` 选择器、后代组合、状态伪类（`:hover :active :focus :focus-visible :checked :selected :disabled`）和 `var(--token)` 颜色。也支持**祖先**带状态的规则：`.nav-item:hover .icon { icon-color: var(--color-primary); }`（祖先上可用 `:hover :active :focus :focus-visible :checked :selected`，不支持 `:disabled`）。这类规则在状态变化时会让 drawgui 重新匹配整棵子树，请少用并写具体（用在一行或一个按钮上，不要用在页面或窗口根节点上）。
 
 不支持（该规则会被跳过并给出警告，其余照常加载）：`@media` / `@import` 等 at-rule、`calc()`、属性选择器、`+` / `~`、`:not()`、`:focus-within`、`:first-child` 等、伪元素（`::before`）、同一复合选择器上的两个伪类（`:checked:hover`）、`!important`。属性请查参考文档。
 
