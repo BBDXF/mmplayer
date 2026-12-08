@@ -1,8 +1,8 @@
-// Plugin manager (data layer, UI-free): scans <configDir>/plugins/*.js, runs each plugin on the native `plugin` module,
+// Plugin manager (data layer, UI-free): scans <exeDir>/plugins and <dataDir>/plugins (*.js), runs each plugin on the native `plugin` module,
 // persists enable flags / user variables in plugins.json. Writes only store signals.
 import * as sys from "sys";
 import * as native from "plugin";
-import { configDir, readJson, writeJson, cacheDir } from "./config.js";
+import { configDir, readJson, writeJson, cacheDir, exeDir } from "./config.js";
 import { plugins, pluginLogs } from "./store.js";
 import type { PluginInfo } from "./model.js";
 import { dbg } from "./util.js";
@@ -11,6 +11,9 @@ interface Doc { disabled: string[]; env: Record<string, Record<string, string>> 
 interface Ent { file: string; hash: string; info: PluginInfo; opened: boolean }
 
 export const pluginsDir = () => configDir() + "/plugins";
+export const exePluginsDir = () => exeDir() + "/plugins";
+const baseName = (f: string) => f.slice(f.lastIndexOf("/") + 1);
+const originOf = (f: string): "exe" | "data" => (f.startsWith(exePluginsDir() + "/") ? "exe" : "data");
 const storageDir = () => cacheDir() + "/plugin-storage";
 const cfgPath = () => configDir() + "/plugins.json";
 
@@ -47,7 +50,7 @@ native.onLog((id, level, text) => log(id, level, text));
 
 const publish = () => plugins.set([...ents.values()].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)).map((e) => e.info));
 const errInfo = (file: string, msg: string): PluginInfo => ({
-  id: file.replace(/\.js$/, ""), name: file, version: "", author: "", type: "music", file, enabled: false,
+  id: baseName(file).replace(/\.js$/, ""), name: baseName(file), version: "", author: "", type: "music", file, origin: originOf(file), enabled: false,
   status: "error", error: msg, capabilities: [], userVariables: [],
 });
 
@@ -66,14 +69,14 @@ async function openEnt(e: Ent, source: string) {
     }
     e.opened = true;
     e.info = {
-      id: m.id, name: m.name, version: m.version, author: m.author ?? "", type: m.type, file: e.file, enabled: true,
+      id: m.id, name: m.name, version: m.version, author: m.author ?? "", type: m.type, file: e.file, origin: originOf(e.file), enabled: true,
       status: "ok", capabilities: m.capabilities ?? [], userVariables: m.userVariables ?? [], searchTypes: m.searchTypes,
     };
     pushEnv(m.id);
   } catch (err) {
     e.opened = false;
     const msg = (err as Error).message ?? String(err);
-    e.info = { ...errInfo(e.file, msg), id: prev.status === "error" ? prev.id : e.file.replace(/\.js$/, "") };
+    e.info = { ...errInfo(e.file, msg), id: prev.status === "error" ? prev.id : baseName(e.file).replace(/\.js$/, "") };
     log(e.file, "error", "load failed: " + msg);
   }
 }
@@ -102,14 +105,19 @@ export async function scan(): Promise<void> {
   scanning = true;
   try {
     sys.mkdir(pluginsDir());
-    const list: any[] = sys.readdir(pluginsDir()) || [];
-    const files = list.filter((x) => !x.dir && /\.js$/i.test(x.name) && !x.name.startsWith(".")).map((x) => x.name as string).sort();
+    const dirs = [exePluginsDir()];
+    if (pluginsDir() !== exePluginsDir()) dirs.push(pluginsDir());
+    const files: string[] = [];
+    for (const d of dirs) {
+      const list: any[] = sys.readdir(d) || [];
+      for (const x of list.filter((x) => !x.dir && /\.js$/i.test(x.name) && !x.name.startsWith(".")).sort((a, b) => (a.name < b.name ? -1 : 1))) files.push(d + "/" + x.name);
+    }
     let changed = false;
     for (const f of [...ents.keys()]) {
       if (!files.includes(f)) { closeEnt(ents.get(f)!); ents.delete(f); sources.delete(f); changed = true; }
     }
     for (const f of files) {
-      const src = sys.readFile(pluginsDir() + "/" + f);
+      const src = sys.readFile(f);
       const text = typeof src === "string" ? src : "";
       const h = hash(text);
       let e = ents.get(f);
@@ -158,7 +166,7 @@ export async function setEnabled(id: string, on: boolean) {
   saveDoc();
   if (!e) return;
   if (!on) { closeEnt(e); e.info = { ...e.info, enabled: false }; }
-  else if (!e.opened) { await openEnt(e, sources.get(e.file) ?? sys.readFile(pluginsDir() + "/" + e.file) ?? ""); }
+  else if (!e.opened) { await openEnt(e, sources.get(e.file) ?? sys.readFile(e.file) ?? ""); }
   publish();
 }
 
@@ -186,7 +194,7 @@ export async function remove(id: string) {
   sys.remove(storageDir() + "/" + id + ".json");
   if (e) {
     closeEnt(e);
-    sys.remove(pluginsDir() + "/" + e.file);
+    sys.remove(e.file);
     ents.delete(e.file);
     sources.delete(e.file);
     publish();
@@ -218,8 +226,9 @@ export async function importFile(srcPath: string): Promise<{ ok: boolean; id?: s
   }
   sys.mkdir(pluginsDir());
   const old = find(id);
-  if (old && old.file !== id + ".js") { sys.remove(pluginsDir() + "/" + old.file); ents.delete(old.file); }
-  if (!sys.writeFile(pluginsDir() + "/" + id + ".js", src)) return { ok: false, error: "cannot write plugin file" };
+  const dst = pluginsDir() + "/" + id + ".js";
+  if (old && old.file !== dst && originOf(old.file) === "data") { sys.remove(old.file); ents.delete(old.file); }
+  if (!sys.writeFile(dst, src)) return { ok: false, error: "cannot write plugin file" };
   await scan();
   return { ok: true, id };
 }

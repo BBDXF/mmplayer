@@ -3,12 +3,46 @@ import * as sys from "sys";
 import type { Config, QueueDoc } from "./model.js";
 import { norm, home, debounce, dbg } from "./util.js";
 
-const xdg = (v: string, fallback: string) => norm(sys.getenv(v) ?? sys.getenv("APPDATA") ?? home() + fallback) + "/mmplayer";
-export const configDir = () => xdg("XDG_CONFIG_HOME", "/.config");
-export const cacheDir = () => {
+const userConfigDir = () => norm(sys.getenv("XDG_CONFIG_HOME") ?? sys.getenv("APPDATA") ?? home() + "/.config") + "/mmplayer";
+const userCacheDir = () => {
   const c = sys.getenv("XDG_CACHE_HOME") ?? sys.getenv("LOCALAPPDATA");
   return norm(c ?? home() + "/.cache") + "/mmplayer";
 };
+
+export interface DataDirInfo { dir: string; mode: "exe" | "custom" | "user"; reason?: string }
+
+/** Optional bootstrap file <exeDir>/mmplayer.json { "dataDir": "." | "<path>" | "user" } (only read, never written). */
+function resolveDataDir(): { info: DataDirInfo; cfg: string; cache: string } {
+  const exe = norm(sys.exeDir());
+  const user = (reason?: string) => ({ info: { dir: userConfigDir(), mode: "user" as const, reason }, cfg: userConfigDir(), cache: userCacheDir() });
+  let want = ".", hasBoot = false;
+  const txt = sys.readFile(exe + "/mmplayer.json");
+  if (typeof txt === "string") {
+    hasBoot = true;
+    try {
+      const d = JSON.parse(txt)?.dataDir;
+      if (typeof d === "string" && d.trim()) want = d.trim();
+    } catch (e) { dbg("bad mmplayer.json: " + (e as Error).message); }
+  }
+  if (want === "user") return user();
+  if (!hasBoot && !sys.exists(exe + "/config.json") && sys.exists(userConfigDir() + "/config.json")) return user(); // legacy install keeps its data
+  let dir: string, mode: "exe" | "custom" = "custom";
+  if (want === ".") { dir = exe; mode = "exe"; }
+  else if (want === "~" || want.startsWith("~/") || want.startsWith("~\\")) dir = norm(home() + want.slice(1));
+  else if (want.startsWith("/") || want.startsWith("\\") || /^[A-Za-z]:/.test(want)) dir = norm(want);
+  else { dir = norm(exe + "/" + want); }
+  dir = norm(dir.replace(/(^|\/)\.(?=\/|$)/g, "$1")) || exe;
+  if (want !== "." && dir === exe) mode = "exe";
+  const probe = dir + "/.mmplayer-write-test-" + Date.now();
+  if (!(sys.mkdir(dir) || sys.exists(dir)) || !sys.writeFile(probe, "x")) return user("cannot write " + dir);
+  sys.remove(probe);
+  return { info: { dir, mode }, cfg: dir, cache: dir + "/cache" };
+}
+const resolved = resolveDataDir();
+export const dataDirInfo: DataDirInfo = resolved.info;
+export const configDir = () => resolved.cfg;
+export const cacheDir = () => resolved.cache;
+export const exeDir = () => norm(sys.exeDir());
 
 export function readJson<T>(path: string, dflt: T): T {
   try {

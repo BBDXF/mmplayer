@@ -91,7 +91,9 @@ export interface PluginVar { key: string; name: string; hint?: string; secret?: 
 export interface PluginInfo {
   id: string; name: string; version: string; author: string;
   type: "music" | "lyrics";
+  /** full path of the plugin script */
   file: string;
+  origin: "exe" | "data";
   enabled: boolean;
   status: "ok" | "error";
   error?: string;

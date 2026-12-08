@@ -3,6 +3,7 @@
 mmplayer runs plugin scripts in the **andyplayer plugin format** (see andyplayer's
 `docs/PLUGIN_API.md`); existing andyplayer music/lyrics plugins load unchanged.
 Native module: `src/mod_plugin.cpp` (`import * as plugin from "plugin"`).
+Plugins are scanned from `<exeDir>/plugins/` and `<dataDir>/plugins/` (see [config.md](config.md)); UI imports go to the data dir.
 
 ## Plugin format
 

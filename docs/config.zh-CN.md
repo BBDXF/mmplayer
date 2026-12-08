@@ -1,0 +1,34 @@
+# 数据目录
+
+[English](config.md)
+
+mmplayer 会读取**可执行文件同目录**下可选的引导文件 `mmplayer.json`（程序只读取，从不写入）：
+
+```json
+{ "dataDir": "." }
+```
+
+| `dataDir` | 含义 |
+|---|---|
+| `"."`（文件或键缺失时的默认值） | 可执行文件所在目录（便携模式） |
+| 绝对路径、相对 exe 目录的路径、`~/...` | 该目录（自定义） |
+| `"user"` | 操作系统用户目录：配置为 `$XDG_CONFIG_HOME` / `%APPDATA%` / `~/.config` 加 `/mmplayer`，缓存为 `$XDG_CACHE_HOME` / `%LOCALAPPDATA%` / `~/.cache` 加 `/mmplayer` |
+
+## 目录布局（目录 `D`，非 `"user"`）
+
+```
+D/config.json queue.json playlists.json plugins.json   设置与状态
+D/plugins/*.js                                          通过界面导入的插件
+D/cache/                                                标签缓存、歌词、封面、插件存储
+```
+`"user"` 模式下路径与以往完全一致。
+插件还会扫描 `<exe 目录>/plugins/`；两处存在同 id 插件时 exe 目录的优先，另一个显示“duplicate id”错误。
+
+## 回退与旧版规则
+
+- 若 `D` 无法创建或写入（通过临时文件探测），改用用户目录并记录原因（设置页“数据目录”一行显示）。
+- 旧用户保护：**没有** `mmplayer.json`、`<exe 目录>/config.json` 不存在、且用户目录已有 `config.json` 时，继续使用用户目录，避免丢失数据。写入 `{"dataDir": "."}` 的 `mmplayer.json` 即可切换（数据不会自动迁移，需要可自行复制）。
+
+## 制作便携版
+
+在可执行文件旁放置内容为 `{"dataDir": "."}` 的 `mmplayer.json`（或者直接放一个空的 `config.json`），并确保该目录可写。

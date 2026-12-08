@@ -68,7 +68,7 @@ export function create(parent: ui.Node, { confirm, onNote }: { confirm: (t: stri
     if (!p) return;
     const s = STATUS(p);
     w.name.set("text", p.name);
-    w.sub.set("text", p.status === "error" ? p.file : `v${p.version} · ${TYPE[p.type] ?? p.type}`);
+    w.sub.set("text", p.status === "error" ? p.file.slice(p.file.lastIndexOf("/") + 1) : `v${p.version} · ${TYPE[p.type] ?? p.type}`);
     w.dot.set("class", "plg-dot " + s);
     w.st.set("text", STATUS_TEXT[s]);
     w.bind = true;
@@ -125,7 +125,8 @@ export function create(parent: ui.Node, { confirm, onNote }: { confirm: (t: stri
             {info("版本", () => sel()?.version ?? "")}
             {info("作者", () => sel()?.author || "—")}
             {info("类型", () => (sel() ? TYPE[sel()!.type] ?? sel()!.type : ""))}
-            {info("文件", () => sel() ? PM.pluginsDir() + "/" + sel()!.file : "")}
+            {info("来源", () => (sel() ? (sel()!.origin === "exe" ? "程序目录" : "数据目录") : ""))}
+            {info("文件", () => sel()?.file ?? "")}
             {info("功能", () => sel()?.capabilities.join("、") || "—")}
             <box class="plg-err" direction="column" width="100%" padding_l={10} padding_r={10} padding_t={8} padding_b={8} visible={() => sel()?.status === "error"}>
               <text class="plg-err-text" width="100%" wrap_text height={errH} text={errText} />
