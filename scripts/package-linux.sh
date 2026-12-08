@@ -41,6 +41,8 @@ if [ -f "$DG/LICENSE" ]; then cp "$DG/LICENSE" "$OUT/LICENSES/drawgui_LICENSE"; 
 for f in "$SDL"/../share/licenses/*/LICENSE.txt "$SDL"/../LICENSE.txt; do
   [ -f "$f" ] && { cp "$f" "$OUT/LICENSES/SDL3_LICENSE.txt"; break; }
 done
+mkdir -p "$OUT/bin/plugins"
+cp "$ROOT"/examples/plugins/*.js "$OUT/bin/plugins/"   # example plugins only (exe dir is scanned)
 cp "$ROOT/scripts/run.sh" "$OUT/run.sh"; chmod +x "$OUT/run.sh"
 cp "$ROOT/scripts/README-run.txt" "$OUT/README-run.txt"
 tar -C "$ROOT/dist" -czf "$OUT.tar.gz" mmplayer-linux-x64

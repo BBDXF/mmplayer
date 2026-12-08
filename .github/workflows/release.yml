@@ -1,0 +1,156 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:   # dry run: builds artifacts, does NOT publish
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          for i in 1 2 3; do sudo apt-get update && break || sleep 10; done
+          for i in 1 2 3; do
+            sudo apt-get install -y --no-install-recommends ninja-build libsdl3-dev libcurl4-openssl-dev \
+              fonts-noto-cjk libpulse0 libpipewire-0.3-0 libfreetype6 libfontconfig1 python3 && break || sleep 15
+          done
+      - name: Install esbuild
+        run: npm i -g esbuild
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build
+      - name: Package
+        run: |
+          SDL3_LIB_DIR="$(dirname "$(dpkg -L libsdl3-0 | grep -m1 '/libSDL3\.so\.0$')")" \
+            BUILD_DIR=build scripts/package-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mmplayer-linux-x64
+          path: dist/mmplayer-linux-x64.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      VCPKG_DEFAULT_TRIPLET: x64-windows-static-md
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install curl via vcpkg (retry)
+        shell: pwsh
+        run: |
+          $root = $env:VCPKG_INSTALLATION_ROOT
+          for ($i = 1; $i -le 3; $i++) {
+            & "$root\vcpkg.exe" install curl:x64-windows-static-md
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 15
+          }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Install esbuild
+        shell: pwsh
+        run: npm i -g esbuild
+      - name: Configure
+        shell: pwsh
+        run: >
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+          -DVCPKG_MANIFEST_MODE=OFF
+      - name: Build
+        run: cmake --build build
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/mmplayer-windows-x64/plugins | Out-Null
+          Copy-Item build/bin/* dist/mmplayer-windows-x64/ -Include *.exe,*.dll
+          Copy-Item examples/plugins/*.js dist/mmplayer-windows-x64/plugins/
+          Copy-Item LICENSE dist/mmplayer-windows-x64/LICENSE
+          Compress-Archive -Path dist/mmplayer-windows-x64 -DestinationPath dist/mmplayer-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mmplayer-windows-x64
+          path: dist/mmplayer-windows-x64.zip
+
+  publish:
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Prepare assets
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then VER="dryrun"; fi
+          cd artifacts
+          mv mmplayer-linux-x64.tar.gz "mmplayer-${VER}-linux-x64.tar.gz"
+          mv mmplayer-windows-x64.zip "mmplayer-${VER}-windows-x64.zip"
+          sha256sum mmplayer-* > SHA256SUMS
+          cat SHA256SUMS
+          cd ..
+          cat > notes.md <<'NOTES'
+          ## 中文
+
+          mmplayer 首个正式版本：基于 drawgui 的便携桌面音乐播放器（QuickJS 应用层 + libmpv 播放）。
+
+          ### 功能
+          - 本地音乐库：多文件夹增量扫描；全部歌曲 / 歌手 / 专辑 / 文件夹分组；歌单、播放队列；搜索（支持拼音与首字母）。
+          - libmpv 播放；歌词（本地 LRC / 内嵌 / 插件）；封面（内嵌 / 文件夹）。
+          - 亮 / 暗主题，以及 Fluent 2、Material 3、Ant Design、shadcn 四套主题。
+          - 插件系统：兼容 andyplayer 的音乐与歌词插件（放在 `./plugins` 或数据目录）；插件管理页；在线页（搜索、推荐、专辑、歌单、电台）。
+          - 数据目录由 `mmplayer.json` 决定，默认便携（数据在程序目录）。
+          - 平台：Linux x64、Windows x64。
+
+          ### 已知限制
+          - Windows 版尚未在真实机器上验证。
+          - drawgui ABI 仍为 0.x，可能变动。
+          - 文本输入框暂无密码掩码。
+          - Zscaler 等代理可能缓冲直播流。
+          - 不支持 macOS。
+
+          压缩包内 `plugins/` 仅含示例插件，不含第三方插件。校验：`SHA256SUMS`。
+
+          ## English
+
+          First formal release of mmplayer: a portable desktop music player built on drawgui (QuickJS app layer) with libmpv playback.
+
+          ### Features
+          - Local library: incremental multi-folder scan; all songs / artists / albums / folders groups; playlists, play queue; search (pinyin and initials supported).
+          - libmpv playback; lyrics (local LRC / embedded / plugins); cover art (embedded / folder).
+          - Light / dark mode plus four themes: Fluent 2, Material 3, Ant Design, shadcn.
+          - Plugin system: andyplayer-compatible music and lyrics plugins (in `./plugins` or the data directory); plugin manager page; online page (search, recommendations, albums, playlists, live radio).
+          - Data directory chosen via `mmplayer.json`, portable by default (data next to the executable).
+          - Platforms: Linux x64, Windows x64.
+
+          ### Known limitations
+          - The Windows build has not been verified on a real machine.
+          - The drawgui ABI is still 0.x and may change.
+          - Text fields have no password masking.
+          - Proxies such as Zscaler may buffer live streams.
+          - No macOS support.
+
+          The `plugins/` folder in the archives contains only example plugins; no third-party plugins are bundled. Checksums: `SHA256SUMS`.
+          NOTES
+      - name: Create release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=""; case "$GITHUB_REF_NAME" in *-*) PRE="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "mmplayer $GITHUB_REF_NAME" \
+            $PRE --notes-file notes.md artifacts/mmplayer-* artifacts/SHA256SUMS
+      - name: Dry run output
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dryrun
+          path: |
+            notes.md
+            artifacts/SHA256SUMS
