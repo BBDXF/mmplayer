@@ -58,6 +58,8 @@ export interface PlayerState {
 /** config.json */
 export interface Config {
   dark: boolean;
+  /** drawgui theme: fluent2 | material3 | ant | shadcn */
+  theme?: string;
   folders: string[];
   volume: number;
   muted: boolean;

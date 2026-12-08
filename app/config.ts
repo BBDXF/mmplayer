@@ -61,11 +61,16 @@ export function writeJson(path: string, obj: unknown, pretty = false) {
   return sys.rename(tmp, path) || sys.writeFile(path, JSON.stringify(obj));
 }
 
+export const THEMES = [
+  { id: "fluent2", name: "Fluent 2" }, { id: "material3", name: "Material 3" },
+  { id: "ant", name: "Ant Design" }, { id: "shadcn", name: "shadcn/ui" },
+];
 const DEFAULTS: Config = {
-  dark: false, folders: [], volume: 100, muted: false, mode: "seq",
+  dark: false, theme: "fluent2", folders: [], volume: 100, muted: false, mode: "seq",
   current: -1, pos: 0, lastFolder: "",
 };
 export const cfg: Config = { ...DEFAULTS, ...readJson(configDir() + "/config.json", {}) };
+if (!THEMES.some((t) => t.id === cfg.theme)) cfg.theme = "fluent2";
 if (!Array.isArray(cfg.folders)) cfg.folders = [];
 if (cfg.lastFolder && !cfg.folders.length) cfg.folders = [cfg.lastFolder]; // migrate the old single folder
 delete cfg.lastFolder;

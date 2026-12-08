@@ -11,6 +11,7 @@ export const search = signal("");
 /** library folders (mirrors cfg.folders; library.setFolders keeps both in step) */
 export const folders = signal<string[]>(cfg.folders);
 export const dark = signal(cfg.dark === true);
+export const themeId = signal(cfg.theme ?? "fluent2");
 
 // --- player slices (player.ts owns the writes; `pl` there is a facade over these) ---
 export const cur = signal(-1);

@@ -3,11 +3,11 @@ import * as ui from "drawgui";
 import { render } from "drawgui/jsx";
 import { effect, untrack } from "drawgui/reactive";
 import * as L from "./library.js";
-import { dataDirInfo } from "./config.js";
+import { dataDirInfo, THEMES } from "./config.js";
 import * as S from "./store.js";
 import { ICON } from "./ctx.js";
 
-export function create(parent: ui.Node, { onAdd, onTheme }: { onAdd: () => void; onTheme: () => void }) {
+export function create(parent: ui.Node, { onAdd, onTheme, onPickTheme }: { onAdd: () => void; onTheme: () => void; onPickTheme: (id: string) => void }) {
   let root!: ui.Box, folders!: ui.List, add!: ui.Button, rescan!: ui.Button, theme!: ui.Button, progress!: ui.Text;
   const rowsState = new Map<number, { i: number; row: number; path: ui.Text; rm: ui.Button }>(); // row root handle -> widgets
   const removeAt = (i: number) => {
@@ -42,6 +42,10 @@ export function create(parent: ui.Node, { onAdd, onTheme }: { onAdd: () => void;
       <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
         <button class="btn" width={176} height={34} icon={() => ICON[S.dark() ? "light-theme" : "dark-theme"] || undefined} text={() => (S.dark() ? "切换浅色模式" : "切换深色模式")} ref={(b) => { theme = b; }} onActivate={onTheme} />
       </box>
+      <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
+        {THEMES.map((t) => <button class={() => "chip" + (S.themeId() === t.id ? " on" : "")} height={30} padding_l={14} padding_r={14} shrink={0} text={t.name} onActivate={() => onPickTheme(t.id)} />)}
+      </box>
+      <text class="scan-status" width="100%" shrink={0} text="颜色立即生效；部分控件尺寸需重启后完全生效" />
     </box>
   ), parent);
   effect(() => { S.folders(); untrack(() => folders.call("refresh")); });

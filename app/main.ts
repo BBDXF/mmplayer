@@ -7,7 +7,7 @@ import { dg } from "drawgui";
 import * as sys from "sys";
 import { norm, isAudio } from "./util.js";
 import { cfg, saveConfig } from "./config.js";
-import { app, window, K, ICON, setVariant } from "./ctx.js";
+import { app, window, K, ICON, setVariant, setThemePack } from "./ctx.js";
 import * as store from "./store.js";
 import * as S from "./store.js";
 import * as VM from "./vm.js";
@@ -38,7 +38,7 @@ const grp = groups.create(n.content, {
 });
 let onl: ReturnType<typeof onlinePage.create>;
 const view = songs.create(n.content, { addTo: (tracks, anchor) => pls.addMenu(tracks, anchor), nearEnd: () => onl?.nearEnd(), more: (t, a) => onl?.more(t, a), note: (s) => ui.setText(n.sub, s) });
-const page = settings.create(n.page, { onAdd: () => addFolder(), onTheme: () => toggleTheme() });
+const page = settings.create(n.page, { onAdd: () => addFolder(), onTheme: () => toggleTheme(), onPickTheme: (id: string) => pickTheme(id) });
 const nowPage = now.create(n.page);
 const pls = playlists.create(n, {
   onOpen: (p) => store.set({ view: { kind: "playlist", arg: p.id } }),
@@ -92,6 +92,13 @@ export function toggleTheme() {
   saveConfig();
 }
 if (n.theme) ui.on(n.theme, "activate", toggleTheme);
+export function pickTheme(id: string) {
+  if (id === S.themeId.peek()) return;
+  cfg.theme = id;
+  S.themeId.set(id);
+  setThemePack(id);
+  saveConfig();
+}
 
 // --- search ---------------------------------------------------------------------------------------------------------------
 let searchT: ReturnType<typeof setTimeout> | null = null;

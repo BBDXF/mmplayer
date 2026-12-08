@@ -14,12 +14,27 @@ export const app = ui.createApp();
   const families = [...(fam ? [fam] : []), "Noto Sans CJK SC", "Noto Sans", "DejaVu Sans", "Segoe UI", "Microsoft YaHei", "Arial"];
   if (!families.some((f) => dg.dg_app_add_font(app, dir, f) === 0)) console.log("warning: no font family found; text will not render");
 }
-export const theme = dg.dg_theme_load_pack(app, "fluent2");
-if (theme.value === null) console.log("warning: fluent2 theme failed: " + theme.err.status);
-else dg.dg_app_set_theme(app, theme.value);
+let dark = cfg.dark === true;
+function loadTheme(name: string) {
+  const r = dg.dg_theme_load_pack(app, name);
+  if (r.value === null) { console.log("warning: theme " + name + " failed: " + r.err.status); return null; }
+  return r.value;
+}
+export let theme = loadTheme(cfg.theme ?? "fluent2") ?? loadTheme("fluent2");
+if (theme !== null) dg.dg_app_set_theme(app, theme);
 /** light (default) | dark: a variant switch of the theme; the app sheet follows through tokens. */
-export function setVariant(dark: boolean) {
-  if (theme.value !== null) dg.dg_theme_set_variant(theme.value, dark ? "dark" : "light");
+export function setVariant(d: boolean) {
+  dark = d;
+  if (theme !== null) dg.dg_theme_set_variant(theme, d ? "dark" : "light");
+}
+/** switch the drawgui theme pack (fluent2 | material3 | ant | shadcn), keeping the light/dark variant */
+export function setThemePack(name: string) {
+  const t = loadTheme(name);
+  if (t === null) return false;
+  theme = t;
+  dg.dg_theme_set_variant(t, dark ? "dark" : "light");
+  dg.dg_app_set_theme(app, t);
+  return true;
 }
 setVariant(cfg.dark === true);
 
