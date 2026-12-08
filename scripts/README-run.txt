@@ -1,7 +1,7 @@
 mmplayer (Linux x86_64)
 
 Run:      ./run.sh ~/Music        (folder optional; otherwise click "Open folder")
-Missing libs? On Arch:  sudo pacman -S --needed sdl3 libpulse pipewire
+Missing libs? On Arch:  sudo pacman -S --needed sdl3 libdecor libpulse pipewire
 (libSDL3 is bundled in lib/, but the system package is fine too.)
 Needs also: alsa-lib, curl (system).
 Licenses: LICENSES/ (mmplayer MIT; libmpv/FFmpeg LGPL - dynamically loaded; drawgui MIT; SDL3 zlib).

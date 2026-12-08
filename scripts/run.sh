@@ -7,9 +7,9 @@ miss="$({ ldd "$HERE/bin/mmplayer"; ldd "$HERE/lib/libmpv.so.2"; ldd "$HERE/lib/
 if [ -n "$miss" ]; then
   echo "mmplayer: missing shared libraries:" >&2
   echo "$miss" | sed 's/^/  /' >&2
-  if echo "$miss" | grep -qE 'libpulse|libpipewire|libSDL3'; then
+  if echo "$miss" | grep -qE 'libpulse|libpipewire|libSDL3|libdecor'; then
     echo >&2
-    echo "Arch Linux fix (run yourself):  sudo pacman -S --needed sdl3 libpulse pipewire" >&2
+    echo "Arch Linux fix (run yourself):  sudo pacman -S --needed sdl3 libdecor libpulse pipewire" >&2
   else
     echo "Install the packages providing the libraries above, then retry." >&2
   fi
