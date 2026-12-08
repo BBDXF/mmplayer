@@ -43,29 +43,29 @@ export function build() {
           {nav("all")}{nav("artists")}{nav("albums")}{nav("folders")}{nav("now")}{nav("queue")}{nav("online")}
           <box class="nav-head" direction="row" align="center" width="100%" height={32} shrink={0} margin_t={6}>
             <text class="nav-title" grow={1} padding_l={14} text="歌单" />
-            <button class="ghost" width={26} height={28} icon={ICON.add || undefined} tooltip="新建歌单" ref={(b) => { n.plAdd = b; }} />
+            <button class="ghost btn-new-playlist" width={26} height={28} icon={ICON.add || undefined} tooltip="新建歌单" ref={(b) => { n.plAdd = b; }} />
           </box>
           <list class="pl-list" width="100%" grow={1} shrink={1} min_height={0} ref={(l) => { n.plList = l; }} />
           {nav("plugins")}{nav("settings")}
         </box>
         <box class="main" direction="column" grow={1} shrink={1} height="100%" min_width={0} ref={(m) => { n.main = m; }}>
           <box class="page-head" direction="row" align="center" width="100%" height={() => (big() ? 152 : 72)} padding_l={24} padding_r={24} gap={16} shrink={0}>
-            <box class="cover" direction="column" align="center" justify="center" width={112} height={112} shrink={0} overflow="clip" visible={big}>
+            <box class="cover page-cover" direction="column" align="center" justify="center" width={112} height={112} shrink={0} overflow="clip" visible={big}>
               <image width={112} height={112} image_fit="cover" visible={false} ref={(i) => { effect(() => { CV.bind(i, big() ? VM.rows()[0] ?? null : null, 256); }); }} />
               <text class="cover-note" width={112} height={112} text_align="center" text="♪" />
             </box>
-            <box direction="column" grow={1} shrink={1} min_width={0} gap={2}>
+            <box class="page-titles" direction="column" grow={1} shrink={1} min_width={0} gap={2}>
               <text class="page-title" width="100%" text={VM.title} ref={(t) => { n.title = t; }} />
               <text class="page-sub" width="100%" text={VM.sub} ref={(t) => { n.sub = t; }} />
             </box>
             <text_field class="search" width={240} height={34} visible={local} placeholder={() => { const g = VM.groupKind(); return g ? "搜索" + VM.GROUPS[g] : "搜索歌曲、歌手、专辑，支持拼音"; }}
               ref={(t) => { n.search = t; }} />
             {[0, 1, 2].map((i) => <button class="btn" width={112} height={34} visible={false} ref={(b) => { n.act[i] = b; }} />)}
-            <button class="btn" width={128} height={34} text="添加文件夹" icon={ICON["folder-open"] || undefined} visible={() => S.view().kind === "all"} ref={(b) => { n.addFolder = b; }} />
+            <button class="btn btn-add-folder" width={128} height={34} text="添加文件夹" icon={ICON["folder-open"] || undefined} visible={() => S.view().kind === "all"} ref={(b) => { n.addFolder = b; }} />
           </box>
-          <box direction="column" width="100%" grow={1} shrink={1} padding_l={24} padding_r={24} padding_b={14} min_height={0} ref={(p) => { n.page = p; }}>
-            <box direction="column" width="100%" shrink={0} visible={() => S.view().kind === "online"} ref={(o) => { n.onlineHead = o; }} />
-            <box direction="row" width="100%" grow={() => (collapsed() ? 0 : 1)} shrink={() => (collapsed() ? 0 : 1)} height={() => (collapsed() ? 1 : "auto")} min_height={0} gap={12} visible={plain} ref={(c) => { n.content = c; }} />
+          <box class="page" direction="column" width="100%" grow={1} shrink={1} padding_l={24} padding_r={24} padding_b={14} min_height={0} ref={(p) => { n.page = p; }}>
+            <box class="online-head" direction="column" width="100%" shrink={0} visible={() => S.view().kind === "online"} ref={(o) => { n.onlineHead = o; }} />
+            <box class="list-page" direction="row" width="100%" grow={() => (collapsed() ? 0 : 1)} shrink={() => (collapsed() ? 0 : 1)} height={() => (collapsed() ? 1 : "auto")} min_height={0} gap={12} visible={plain} ref={(c) => { n.content = c; }} />
           </box>
         </box>
       </box>
@@ -74,7 +74,7 @@ export function build() {
   ), n.root);
   if (n.titlebar) {
     dg.dg_titlebar_set_icon(n.titlebar.handle, ICON.brandLight);
-    n.theme = ui.button(n.titlebar.part("slot"), { class: "ghost", width: 36, height: 28 });
+    n.theme = ui.button(n.titlebar.part("slot"), { class: "ghost btn-variant", width: 36, height: 28 });
   }
   ui.run(app);
   return n;

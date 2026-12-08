@@ -41,7 +41,7 @@ export function create(n: any, { onOpen, onAdded }: { onOpen: (p: Playlist) => v
     if (ok && cb) cb(ui.getText(field).trim());
   };
   render(() => (
-    <popup modal ref={(p) => { dlg = p; }} direction="column" width={340} padding_l={20} padding_r={20} padding_t={16} padding_b={16} gap={12}
+    <popup class="dialog name-dialog" modal ref={(p) => { dlg = p; }} direction="column" width={340} padding_l={20} padding_r={20} padding_t={16} padding_b={16} gap={12}
       onClose={() => { promptCb = null; }}>
       <text class="dlg-title" width="100%" ref={(t) => { dlgTitle = t; }} />
       <text_field class="search" width="100%" height={34} placeholder="歌单名称" ref={(f) => { field = f; }} onSubmit={() => answer(true)} />
@@ -84,9 +84,9 @@ export function create(n: any, { onOpen, onAdded }: { onOpen: (p: Playlist) => v
   };
   render(() => (
     <>
-      <dialog ref={(d) => { cfmDlg = d; }} title={() => cfm().title} body={() => cfm().body} buttons={() => [[1, cfm().okLabel], [2, "取消"]]}
+      <dialog class="dialog confirm-dialog" ref={(d) => { cfmDlg = d; }} title={() => cfm().title} body={() => cfm().body} buttons={() => [[1, cfm().okLabel], [2, "取消"]]}
         onActivate={(e) => { log("dialog activate " + JSON.stringify(e)); const cb = cfmCb; cfmCb = null; if (e.key === 1 && cb) cb(); }} />
-      <menu ref={(m) => { menu = m; }} items={menuItems} anchor={menuAnchor} onActivate={onMenuActivate}
+      <menu class="menu" ref={(m) => { menu = m; }} items={menuItems} anchor={menuAnchor} onActivate={onMenuActivate}
         onClose={() => setTimeout(() => (menuCtx = null), 0)} /> {/* after the activate event of the same turn */}
     </>
   ), n.root);

@@ -68,7 +68,7 @@ export function create(parent: ui.NodeLike, { addTo, nearEnd, note, more }: { ad
       st.text = label(cell, {});
     } else if (col === 5) {
       const mkb = (name: string, icon: string) => {
-        const b = ui.button(cell, { class: "ghost", width: 32, height: 30, icon: ICON[icon] || undefined });
+        const b = ui.button(cell, { class: name === "rm" ? "ghost row-btn danger" : "ghost row-btn", width: 32, height: 30, icon: ICON[icon] || undefined });
         b.on("activate", () => act(name, st.row, b));
         return b;
       };
@@ -113,7 +113,7 @@ export function create(parent: ui.NodeLike, { addTo, nearEnd, note, more }: { ad
   };
 
   render(() => (
-    <table rowHeight={56} headerHeight={32} grow={1} columns={COLUMNS} ref={(n) => { table = n; }}
+    <table class="song-table" rowHeight={56} headerHeight={32} grow={1} columns={COLUMNS} ref={(n) => { table = n; }}
       provider={{ count: () => rows().length, key: (i: number) => i + 1, cell }}
       onSort={(e) => VM.sortKey.peek() && VM.setSort({ c: e.index, asc: e.value !== 0 })}
       onSelect={(e) => { selectedRow = e.index; }}
