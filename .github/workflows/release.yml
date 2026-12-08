@@ -68,6 +68,7 @@ jobs:
           New-Item -ItemType Directory -Force dist/mmplayer-windows-x64/plugins | Out-Null
           Copy-Item build/bin/* dist/mmplayer-windows-x64/ -Include *.exe,*.dll
           Copy-Item examples/plugins/*.js dist/mmplayer-windows-x64/plugins/
+          Copy-Item plugins/*.js dist/mmplayer-windows-x64/plugins/
           Copy-Item LICENSE dist/mmplayer-windows-x64/LICENSE
           Compress-Archive -Path dist/mmplayer-windows-x64 -DestinationPath dist/mmplayer-windows-x64.zip
       - uses: actions/upload-artifact@v4
@@ -81,6 +82,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
@@ -89,6 +91,7 @@ jobs:
         run: |
           VER="${GITHUB_REF_NAME#v}"
           if [ "${GITHUB_REF_TYPE}" != "tag" ]; then VER="dryrun"; fi
+          (cd plugins && zip -q -r "../artifacts/mmplayer-plugins-${VER}.zip" *.js README.md README.zh-CN.md)
           cd artifacts
           mv mmplayer-linux-x64.tar.gz "mmplayer-${VER}-linux-x64.tar.gz"
           mv mmplayer-windows-x64.zip "mmplayer-${VER}-windows-x64.zip"
@@ -115,7 +118,7 @@ jobs:
           - Zscaler 等代理可能缓冲直播流。
           - 不支持 macOS。
 
-          压缩包内 `plugins/` 仅含示例插件，不含第三方插件。校验：`SHA256SUMS`。
+          压缩包内 `plugins/` 含示例插件和 6 个内置插件（bilibili、netease、radio-cn、lyrics-netease/qq/kuwo，默认启用，可在插件页禁用）；也可单独下载 `mmplayer-plugins-<版本>.zip`。**免责声明**：这些插件调用第三方非官方公开接口，不稳定、可能随时失效，并受频率、账号 / VIP、地区限制；使用风险与合规由你自行负责，详见 `plugins/README.zh-CN.md`。校验：`SHA256SUMS`。
 
           ## English
 
@@ -136,7 +139,7 @@ jobs:
           - Proxies such as Zscaler may buffer live streams.
           - No macOS support.
 
-          The `plugins/` folder in the archives contains only example plugins; no third-party plugins are bundled. Checksums: `SHA256SUMS`.
+          The `plugins/` folder in the archives contains the example plugins and 6 bundled plugins (bilibili, netease, radio-cn, lyrics-netease/qq/kuwo; enabled by default, can be disabled on the plugin page); they are also available as `mmplayer-plugins-<version>.zip`. **Disclaimer**: these plugins use unofficial third-party public APIs that are unstable, may stop working at any time, and are subject to rate, account / VIP and region limits; you are responsible for your use and compliance, see `plugins/README.md`. Checksums: `SHA256SUMS`.
           NOTES
       - name: Create release
         if: github.ref_type == 'tag'

@@ -24,7 +24,7 @@ build/bin/mmplayer ~/Music
 依赖（drawgui、libmmpv、quickjs-ng）会下载到 `build/deps` 并校验 SHA256。
 
 ## Linux 打包
-构建后运行 `scripts/package-linux.sh`，生成 `dist/mmplayer-linux-x64{,.tar.gz}`（RPATH `$ORIGIN/../lib`，包含 libdrawgui、libdrawgui_js、libmpv、libSDL3、许可证、`run.sh`，以及 `bin/plugins/` 下的示例插件）。若找不到 `libSDL3.so.0`，设置 `SDL3_LIB_DIR`。
+构建后运行 `scripts/package-linux.sh`，生成 `dist/mmplayer-linux-x64{,.tar.gz}`（RPATH `$ORIGIN/../lib`，包含 libdrawgui、libdrawgui_js、libmpv、libSDL3、许可证、`run.sh`，以及 `bin/plugins/` 下的示例与内置插件）。若找不到 `libSDL3.so.0`，设置 `SDL3_LIB_DIR`。
 
 ## 构建（Windows，MSVC + vcpkg）
 ```
@@ -35,7 +35,7 @@ cmake --build build --config Release
 `libmpv-2.dll`（mingw）运行时通过 `LoadLibrary` 加载，无需导入库。
 
 ## 插件与数据目录
-插件脚本（兼容 andyplayer）：[docs/plugins.zh-CN.md](docs/plugins.zh-CN.md) / [English](docs/plugins.md)。示例插件在 `examples/plugins/`，随发布包放在可执行文件旁的 `plugins/`；不打包第三方插件。
+插件脚本（兼容 andyplayer）：[docs/plugins.zh-CN.md](docs/plugins.zh-CN.md) / [English](docs/plugins.md)。最小示例在 `examples/plugins/`；6 个真实插件（哔哩哔哩、网易云、国内电台、3 个歌词源）在 [plugins/](plugins/README.zh-CN.md)（第三方接口不稳定，见其中免责声明）。两者都随发布包放在可执行文件旁的 `plugins/`，默认启用，可在插件页禁用，也单独发布为 `mmplayer-plugins-<版本>.zip`。
 数据目录 / 便携模式（`mmplayer.json`）：[docs/config.zh-CN.md](docs/config.zh-CN.md) / [English](docs/config.md)。
 
 ## 使用本地 drawgui 开发

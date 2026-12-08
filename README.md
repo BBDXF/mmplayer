@@ -29,7 +29,7 @@ build/bin/mmplayer ~/Music          # run the player on a folder
 Dependencies (drawgui, libmmpv, quickjs-ng) are downloaded into `build/deps` with SHA256 verification.
 
 ## Linux package
-`scripts/package-linux.sh` (after building) creates `dist/mmplayer-linux-x64{,.tar.gz}` (RPATH `$ORIGIN/../lib`, bundles libdrawgui, libdrawgui_js, libmpv, libSDL3, licenses, `run.sh`, example plugins in `bin/plugins/`). Set `SDL3_LIB_DIR` to the dir with `libSDL3.so.0` if not auto-found.
+`scripts/package-linux.sh` (after building) creates `dist/mmplayer-linux-x64{,.tar.gz}` (RPATH `$ORIGIN/../lib`, bundles libdrawgui, libdrawgui_js, libmpv, libSDL3, licenses, `run.sh`, example + bundled plugins in `bin/plugins/`). Set `SDL3_LIB_DIR` to the dir with `libSDL3.so.0` if not auto-found.
 
 ## Build (Windows, MSVC + vcpkg)
 ```
@@ -41,7 +41,7 @@ cmake --build build --config Release
 
 ## Plugins
 andyplayer-compatible plugin scripts: see [docs/plugins.md](docs/plugins.md) / [中文](docs/plugins.zh-CN.md).
-Example plugins live in `examples/plugins/` and are shipped in the release packages (`plugins/` next to the executable); third-party plugins are not bundled.
+Minimal samples live in `examples/plugins/`. Six real plugins (Bilibili, NetEase, CN radio, 3 lyrics sources) live in [plugins/](plugins/README.md) (unstable third-party APIs, see the disclaimer there); both sets ship in the release packages (`plugins/` next to the executable), enabled by default and switchable on the plugin page. They are also published as `mmplayer-plugins-<version>.zip`.
 Data directory / portable mode (`mmplayer.json`): see [docs/config.md](docs/config.md) / [中文](docs/config.zh-CN.md).
 
 ## License
