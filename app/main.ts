@@ -37,14 +37,14 @@ const grp = groups.create(n.content, {
   onPlay: (g) => g.tracks.length && P.playList(g.tracks, 0),
 });
 let onl: ReturnType<typeof onlinePage.create>;
-const view = songs.create(n.content, { addTo: (tracks, anchor) => pls.addMenu(tracks, anchor), nearEnd: () => onl?.nearEnd(), note: (s) => ui.setText(n.sub, s) });
+const view = songs.create(n.content, { addTo: (tracks, anchor) => pls.addMenu(tracks, anchor), nearEnd: () => onl?.nearEnd(), more: (t, a) => onl?.more(t, a), note: (s) => ui.setText(n.sub, s) });
 const page = settings.create(n.page, { onAdd: () => addFolder(), onTheme: () => toggleTheme() });
 const nowPage = now.create(n.page);
 const pls = playlists.create(n, {
   onOpen: (p) => store.set({ view: { kind: "playlist", arg: p.id } }),
   onAdded: (p, count) => ui.setText(n.sub, `已添加 ${count} 首到「${p.name}」`),
 });
-onl = onlinePage.create(n);
+onl = onlinePage.create(n, { addTo: (tracks, anchor) => pls.addMenu(tracks, anchor) });
 const plgPage = pluginsView.create(n.page, { confirm: pls.confirm });
 // header buttons per view: [label, handler]
 type Act = [string, () => void, string];

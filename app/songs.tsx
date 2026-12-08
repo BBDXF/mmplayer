@@ -20,13 +20,13 @@ const COLUMNS = [
   { title: "歌手", width: 80, min: 80, flex: 2, sortable: true },
   { title: "专辑", width: 80, min: 80, flex: 2, sortable: true },
   { title: "时长", width: 70, min: 56, resizable: false, sortable: true, align: "right" as const },
-  { title: "", width: 124, min: 124, resizable: false },
+  { title: "", width: 156, min: 156, resizable: false },
 ];
 
-interface Cell { m?: string; row: number; col: number; img?: ui.Image; text?: ui.Text; add?: ui.Button; up?: ui.Button; down?: ui.Button; rm?: ui.Button }
+interface Cell { m?: string; row: number; col: number; img?: ui.Image; text?: ui.Text; add?: ui.Button; up?: ui.Button; down?: ui.Button; rm?: ui.Button; more?: ui.Button }
 
 /** hooks: addTo(tracks, anchorNode) opens the "add to playlist" menu; nearEnd() = a row near the end of the online list was bound (load the next page); note(text) = status line. */
-export function create(parent: ui.NodeLike, { addTo, nearEnd, note }: { addTo: (tracks: Track[], anchor: ui.Node) => void; nearEnd?: () => void; note?: (s: string) => void }) {
+export function create(parent: ui.NodeLike, { addTo, nearEnd, note, more }: { addTo: (tracks: Track[], anchor: ui.Node) => void; nearEnd?: () => void; note?: (s: string) => void; more?: (t: Track, anchor: ui.Node) => void }) {
   let selectedRow = -1;
   let binds = 0; // provider cell calls
   const rows = () => VM.rows.peek();
@@ -36,6 +36,7 @@ export function create(parent: ui.NodeLike, { addTo, nearEnd, note }: { addTo: (
     const src = VM.source.peek(), r = rows();
     if (row < 0 || row >= r.length) return;
     if (name === "add") return addTo([r[row]], node);
+    if (name === "more") return more?.(r[row], node);
     if (src.mode === "online") { // up / down buttons = add to queue / play next
       const t = r[row];
       if (!t.online) return;
@@ -75,6 +76,7 @@ export function create(parent: ui.NodeLike, { addTo, nearEnd, note }: { addTo: (
       st.up = mkb("up", "chevron-up");
       st.down = mkb("down", "chevron-down");
       st.rm = mkb("rm", "close");
+      st.more = mkb("more", "list");
     } else {
       st.text = label(cell, col === 0 || col === 4 ? { text_align: "right" } : {});
     }
@@ -82,7 +84,7 @@ export function create(parent: ui.NodeLike, { addTo, nearEnd, note }: { addTo: (
   }
   const textOf = (col: number, r: number) => {
     const t = rows()[r];
-    return col === 0 ? String(VM.srcIndex(r) + 1) : col === 2 ? t?.artist ?? "" : col === 3 ? t?.album ?? "" : col === 4 ? (t?.dur ? fmt(t.dur) : "") : t?.title ?? "";
+    return col === 0 ? String(VM.srcIndex(r) + 1) : col === 2 ? t?.artist ?? "" : col === 3 ? t?.album ?? "" : col === 4 ? (t?.dur ? fmt(t.dur) : "") : (t?.online?.song?.live === true ? "[直播] " : "") + (t?.title ?? "");
   };
   const cell = (r: number, col: number, node: ui.Node) => {
     let st = cells.get(node.handle);
@@ -96,6 +98,7 @@ export function create(parent: ui.NodeLike, { addTo, nearEnd, note }: { addTo: (
     if (col === 5) {
       const q = m === "queue" || m === "playlist", on = m === "online";
       st.add!.set("visible", !q);
+      st.more!.set("visible", on);
       for (const k of ["up", "down", "rm"] as const) st[k]!.set("visible", on ? k !== "rm" : q && (k === "rm" || !S.search.peek()));
       if (st.m !== (on ? "o" : "l")) { // the up / down buttons mean "add to queue / play next" on the online page
         st.m = on ? "o" : "l";

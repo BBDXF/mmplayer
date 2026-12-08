@@ -7,17 +7,27 @@ import { computed, effect, signal, untrack } from "drawgui/reactive";
 import * as PM from "./plugins.js";
 import * as S from "./store.js";
 import { cfg, saveConfig } from "./config.js";
-import { onlineTrack } from "./online.js";
+import * as P from "./player.js";
+import * as CV from "./coverview.js";
+import { onlineTrack, trackFromSong } from "./online.js";
 import type { PluginInfo, Track } from "./model.js";
 
-const CAP = 1000, MAX_ENTRIES = 24;
+const CAP = 1000, CAP_ALBUM = 2000, MAX_ENTRIES = 24;
+const TYPE_LABEL: Record<string, string> = { song: "歌曲", album: "专辑", playlist: "歌单" };
+const URL_RE = /^(https?:\/\/|BV|ml\d|mid:)/i;
 interface Cat { id: string; name: string; children?: Cat[] }
 interface CatState { status: "loading" | "ok" | "error"; error: string; list: Cat[]; group: string; leaf: string }
-interface Entry { key: string; pid: string; page: number; hasMore: boolean; status: "idle" | "loading" | "error"; error: string; loaded: boolean; note: string; seen: Set<string>; tracks: Track[] }
+interface Entry {
+  key: string; pid: string; page: number; hasMore: boolean; status: "idle" | "loading" | "error"; error: string; loaded: boolean; note: string;
+  seen: Set<string>; tracks: Track[]; albums: any[]; seenA: Set<string>; pane: "" | "songs" | "albums"; stype: string;
+  album?: any; cap: number; truncated: boolean; pending?: Promise<void>;
+}
+const newEntry = (key: string, pid: string, stype = "song", album?: any): Entry => ({ key, pid, page: 1, hasMore: true, status: "idle", error: "", loaded: false, note: "", seen: new Set(), tracks: [], albums: [], seenA: new Set(), pane: "", stype, album, cap: album ? CAP_ALBUM : CAP, truncated: false });
+const cnt = (e: Entry | null | undefined) => (e ? e.tracks.length + e.albums.length : 0);
 
 const errMsg = (e: unknown) => String((e as Error)?.message ?? e).replace(/^Error:\s*/, "");
 
-export function create(n: any) {
+export function create(n: any, hooks: { addTo: (tracks: Track[], anchor: ui.Node) => void } = { addTo: () => {} }) {
   const shown = () => S.view().kind === "online";
   const srcs = computed<PluginInfo[]>(() => S.plugins().filter((p) => p.type === "music" && p.status === "ok" && p.enabled));
   const srcKey = computed(() => srcs().map((p) => p.id).join("\n"));
@@ -61,18 +71,39 @@ export function create(n: any) {
   const catOf = (id: string) => cats.get(id);
 
   // --- entries ---
-  function publish() { S.onlineRows.set(curEntry.peek()?.tracks.slice() ?? []); rev.update((v) => v + 1); }
+  // `base` = the query entry (search / category); `stack` = album detail entries opened on top of it (back pops). curEntry = top of the stack, else base.
+  let base: Entry | null = null;
+  const stack: Entry[] = [];
+  const albumRows = signal<any[]>([]);
+  const bulkMsg = signal("");
+  let bulkBusy = false;
+  const stype = signal("song");
+  const types = computed<string[]>(() => { rev(); pid(); srcKey(); const t = info(effPid())?.searchTypes; return t && t.length ? t : ["song"]; });
+  const stypeEff = computed(() => (types().includes(stype()) ? stype() : types()[0]));
+  const depth = computed(() => (rev(), stack.length));
+  const topE = computed<Entry | null>(() => (rev(), curEntry()));
+  const paneOf = (e: Entry | null): "songs" | "albums" => (e && (e.pane === "albums" || (e.pane !== "songs" && !e.tracks.length && e.albums.length)) ? "albums" : "songs");
+
+  function publish() {
+    const e = curEntry.peek();
+    const pane = paneOf(e);
+    S.onlineRows.set(e && pane === "songs" ? e.tracks.slice() : []);
+    albumRows.set(e && pane === "albums" ? e.albums.slice() : []);
+    rev.update((v) => v + 1);
+  }
+  const setCur = () => curEntry.set(stack.length ? stack[stack.length - 1] : base);
   /** resolve the current query to an entry and show it (loads page 1 when new) */
   function sync() {
     gen++;
-    const prev = curEntry.peek();
-    if (prev && prev.status === "loading") prev.status = "idle"; // its in-flight response is dropped by the generation check
+    for (const x of [base, ...stack]) if (x && x.status === "loading") x.status = "idle"; // in-flight responses are dropped by the generation check
+    stack.length = 0;
+    bulkMsg.set("");
     const id = effPid();
     let e: Entry | null = null;
     if (id) {
-      const k = kw.peek();
+      const k = kw.peek(), st = stypeEff.peek();
       let key = "";
-      if (k) key = id + "|s|" + k;
+      if (k) key = id + "|s|" + st + "|" + k;
       else if (has(id, "getRecommendCategories")) {
         const c = catOf(id);
         if (!c) void loadCats(id);
@@ -82,47 +113,73 @@ export function create(n: any) {
         e = entries.get(key) ?? null;
         if (!e) {
           if (entries.size >= MAX_ENTRIES) entries.delete(entries.keys().next().value as string);
-          e = { key, pid: id, page: 1, hasMore: true, status: "idle", error: "", loaded: false, note: "", seen: new Set(), tracks: [] };
-          const typesOk = !k || !info(id)?.searchTypes || info(id)!.searchTypes!.includes("song");
-          if (!typesOk) { e.loaded = true; e.hasMore = false; e.note = "该插件不支持搜索歌曲"; }
+          e = newEntry(key, id, st);
+          const ts = info(id)?.searchTypes;
+          if (k && ts && ts.length && !ts.includes(st)) { e.loaded = true; e.hasMore = false; e.note = "该插件不支持这种搜索"; }
           entries.set(key, e);
         }
       }
     }
-    curEntry.set(e);
+    base = e;
+    setCur();
     publish();
     if (e && !e.loaded && e.status === "idle") void loadMore(e);
   }
-  async function loadMore(e: Entry) {
-    if (e.status === "loading" || !e.hasMore || curEntry.peek() !== e) return;
+  const okAlbum = (a: any) => a && a.id != null && a.id !== "" && a.title != null && String(a.title) !== "";
+  function loadMore(e: Entry): Promise<void> {
+    if (e.status === "loading" || !e.hasMore || curEntry.peek() !== e) return e.pending ?? Promise.resolve();
+    const p = run(e);
+    e.pending = p;
+    return p;
+  }
+  async function run(e: Entry) {
     const g = gen, k = kw.peek();
     e.status = "loading";
     rev.update((v) => v + 1);
     try {
-      const c = catOf(e.pid);
-      const r: any = k ? await PM.call(e.pid, "search", k, e.page, "song") : await PM.call(e.pid, "recommend", e.page, c && c.status === "ok" ? c.leaf : undefined);
-      if (g !== gen || curEntry.peek() !== e) return; // left this query meanwhile
-      const items: any[] = Array.isArray(r?.items) ? r.items : [];
+      let r: any, songsOut: any[] = [], albumsOut: any[] = [];
+      if (e.album) {
+        r = await PM.call(e.pid, "getAlbumInfo", e.album, e.page);
+        if (okAlbum(r?.album)) e.album = { ...e.album, ...r.album };
+        songsOut = Array.isArray(r?.items) ? r.items : [];
+        albumsOut = Array.isArray(r?.albums) ? r.albums : [];
+      } else {
+        const c = catOf(e.pid);
+        r = k ? await PM.call(e.pid, "search", k, e.page, e.stype) : await PM.call(e.pid, "recommend", e.page, c && c.status === "ok" ? c.leaf : undefined);
+        const items: any[] = Array.isArray(r?.items) ? r.items : [], albs: any[] = Array.isArray(r?.albums) ? r.albums : [];
+        if (k && e.stype !== "song") albumsOut = items.concat(albs); else { songsOut = items; albumsOut = albs; }
+      }
+      if (g !== gen) return; // left this query meanwhile
       let added = 0;
-      for (const s of items) {
+      for (const s of songsOut) {
         if (!s || s.id == null || s.id === "") continue;
         const id = String(s.id);
-        if (e.seen.has(id) || e.tracks.length >= CAP) continue;
+        if (e.seen.has(id) || e.tracks.length >= e.cap) continue;
         e.seen.add(id);
         e.tracks.push(onlineTrack(e.pid, s));
         added++;
       }
+      for (const a of albumsOut) {
+        if (!okAlbum(a)) continue;
+        const id = String(a.id);
+        if (e.seenA.has(id) || e.albums.length >= e.cap) continue;
+        e.seenA.add(id);
+        e.albums.push(a);
+        added++;
+      }
       e.page++;
-      e.hasMore = !!r?.hasMore && added > 0 && e.tracks.length < CAP;
+      const more = !!r?.hasMore && added > 0;
+      e.truncated = more && cnt(e) >= e.cap;
+      e.hasMore = more && cnt(e) < e.cap;
       e.loaded = true;
       e.status = "idle";
-      if (!e.tracks.length && Array.isArray(r?.albums) && r.albums.length) e.note = "这里只有专辑 / 歌单（暂不支持），请换一个分类或直接搜索";
+      if (!e.pane || (e.pane === "songs" && !e.tracks.length && e.albums.length)) e.pane = e.tracks.length ? "songs" : "albums";
     } catch (err) {
-      if (g !== gen || curEntry.peek() !== e) return;
+      if (g !== gen) return;
       e.status = "error";
       e.error = errMsg(err);
     }
-    publish();
+    if (curEntry.peek() === e) publish();
   }
   const retry = () => {
     const e = curEntry.peek();
@@ -131,24 +188,163 @@ export function create(n: any) {
     if (id && c?.status === "error") { cats.delete(id); sync(); }
   };
 
+  // --- album detail (navigation stack) ---
+  function openAlbum(pId: string, album: any) {
+    if (!okAlbum(album)) return;
+    bulkMsg.set("");
+    const d = newEntry("d|" + pId + "|" + String(album.id) + "|" + stack.length, pId, "song", album);
+    stack.push(d);
+    setCur();
+    publish();
+    void loadMore(d);
+  }
+  function back() {
+    if (!stack.length) return;
+    const d = stack.pop()!;
+    if (d.status === "loading") d.status = "idle";
+    bulkMsg.set("");
+    setCur();
+    publish();
+    const e = curEntry.peek();
+    if (e && !e.loaded && e.status === "idle") void loadMore(e);
+  }
+  /** read every remaining page of a detail (cap CAP_ALBUM); null = failed / left the page */
+  async function loadAll(e: Entry): Promise<boolean> {
+    let last = -1;
+    while (e.hasMore) {
+      if (curEntry.peek() !== e) return false;
+      bulkMsg.set(`正在读取全部歌曲… 已 ${e.tracks.length} 首`);
+      if (e.status === "loading") await e.pending;
+      else { e.status = "idle"; await loadMore(e); }
+      if ((e.status as string) === "error") { bulkMsg.set("读取失败：" + e.error + "，未执行操作"); return false; }
+      if (e.tracks.length === last && e.hasMore && e.status === "idle" && curEntry.peek() === e && last >= 0 && e.page > 400) return false;
+      last = e.tracks.length;
+    }
+    return curEntry.peek() === e;
+  }
+  let addAllBtn: ui.Node | undefined;
+  async function bulk(kind: "play" | "queue" | "list") {
+    const e = curEntry.peek();
+    if (!e || !e.album || bulkBusy) return;
+    bulkBusy = true;
+    try {
+      if (!(await loadAll(e))) { if (!bulkMsg.peek().includes("失败")) bulkMsg.set(""); return; }
+      if (!e.tracks.length) return bulkMsg.set("没有可处理的歌曲");
+      const tail = e.truncated ? `（歌曲超过 ${e.cap} 首，仅处理前 ${e.cap} 首）` : "";
+      const songs = e.tracks.map((t) => t.online!.song);
+      if (kind === "play") { P.playOnline(songs, 0, e.pid); bulkMsg.set(`正在播放 ${songs.length} 首${tail}`); }
+      else if (kind === "queue") { P.addOnline(songs, e.pid); bulkMsg.set(`已加入播放队列 ${songs.length} 首${tail}`); }
+      else { bulkMsg.set(tail); if (addAllBtn) hooks.addTo(e.tracks.slice(), addAllBtn); }
+    } finally { bulkBusy = false; }
+  }
+
+  // --- resolveUrl: a URL / BV / ml / mid: typed into the search box ---
+  async function tryResolve(text: string): Promise<boolean> {
+    const id = effPid();
+    if (!id || !has(id, "resolveUrl") || !URL_RE.test(text)) return false;
+    const g = ++gen;
+    for (const x of [base, ...stack]) if (x && x.status === "loading") x.status = "idle";
+    stack.length = 0;
+    const key = id + "|u|" + text;
+    let e = entries.get(key) ?? null;
+    if (!e) {
+      e = newEntry(key, id);
+      e.hasMore = false;
+      e.status = "loading";
+      entries.set(key, e);
+    }
+    base = e;
+    setCur();
+    publish();
+    if (e.loaded) return true;
+    try {
+      const r: any = await PM.call(id, "resolveUrl", text);
+      if (g !== gen) return true;
+      if (r?.kind === "song" && r.song && r.song.id != null && r.song.id !== "") { e.tracks.push(onlineTrack(id, r.song)); e.pane = "songs"; }
+      else if (r?.kind === "album" && okAlbum(r.album)) { e.status = "idle"; e.loaded = true; publish(); openAlbum(id, r.album); return true; }
+      else throw new Error("无法识别的链接");
+      e.loaded = true;
+      e.status = "idle";
+    } catch (err) {
+      if (g !== gen) return true;
+      entries.delete(key);
+      return false; // not a link this plugin understands: fall back to the normal search
+    }
+    publish();
+    return true;
+  }
+
+  // --- song row menu: open album / quality ---
+  const menuItems = signal<[number, string][]>([]);
+  const menuAnchor = signal<ui.Node | undefined>(undefined);
+  let menu!: ui.Menu;
+  let mctx: { t: Track; qs: { id: string; label: string }[] } | null = null;
+  const qOf = (pId: string): string | null => { const m = cfg.onlineQuality as Record<string, string> | undefined; return m && typeof m[pId] === "string" ? m[pId] : null; };
+  function more(t: Track, anchor: ui.Node) {
+    const o = t.online;
+    if (!o) return;
+    const items: [number, string][] = [];
+    if (o.song?.albumRef) items.push([1, "打开专辑"]);
+    if (o.song?.live !== true && info(o.plugin)?.capabilities.includes("getQualities")) items.push([2, "音质…"]);
+    if (!items.length) { ui.setText(n.sub, "这首歌没有可用的操作"); return; }
+    mctx = { t, qs: [] };
+    menuItems.set(items);
+    menuAnchor.set(anchor);
+    menu.call("open");
+  }
+  async function onMenu(e: { key: number }) {
+    const c = mctx;
+    if (!c) return;
+    const o = c.t.online!;
+    if (e.key === 1) { mctx = null; return openAlbum(o.plugin, o.song.albumRef); }
+    if (e.key === 2) {
+      try {
+        const qs: any = await PM.call(o.plugin, "getQualities", o.song);
+        c.qs = (Array.isArray(qs) ? qs : []).filter((q: any) => q && q.id != null).map((q: any) => ({ id: String(q.id), label: String(q.label ?? q.id) }));
+      } catch (err) { mctx = null; return ui.setText(n.sub, "获取音质失败：" + errMsg(err)); }
+      if (!c.qs.length) { mctx = null; return ui.setText(n.sub, "没有可选的音质"); }
+      const cur = qOf(o.plugin);
+      menuItems.set([[99, (cur === null ? "✓ " : "") + "最高可用（默认）"], ...c.qs.map((q, i): [number, string] => [100 + i, (cur === q.id ? "✓ " : "") + q.label])]);
+      setTimeout(() => menu.call("open"), 0);
+      return;
+    }
+    mctx = null;
+    const m = { ...((cfg.onlineQuality as Record<string, string>) ?? {}) };
+    if (e.key === 99) delete m[o.plugin];
+    else if (c.qs[e.key - 100]) m[o.plugin] = c.qs[e.key - 100].id;
+    else return;
+    cfg.onlineQuality = m;
+    saveConfig();
+    ui.setText(n.sub, e.key === 99 ? "音质：最高可用（下次播放生效）" : `音质：${c.qs[e.key - 100].label}（下次播放生效）`);
+  }
+
   // --- actions ---
   const pick = (id: string) => { if (id === effPid()) return; pid.set(id); cfg.onlineSource = id; saveConfig(); sync(); };
-  const search = () => { kw.set(ui.getText(field).trim()); sync(); };
+  const search = () => {
+    const text = ui.getText(field).trim();
+    kw.set(text);
+    if (text && URL_RE.test(text) && has(effPid(), "resolveUrl")) void tryResolve(text).then((ok) => { if (!ok) sync(); });
+    else sync();
+  };
+  const pickType = (t: string) => { stype.set(t); sync(); };
+  const pickPane = (p: "songs" | "albums") => { const e = curEntry.peek(); if (!e) return; e.pane = p; publish(); };
   const pickGroup = (id: string) => { const c = catOf(effPid()); if (!c) return; c.group = id; c.leaf = leavesOf(c)[0]?.id ?? ""; rev.update((v) => v + 1); sync(); };
   const pickLeaf = (id: string) => { const c = catOf(effPid()); if (!c) return; c.leaf = id; rev.update((v) => v + 1); sync(); };
 
   // --- derived view state ---
   const cs = computed(() => (rev(), pid(), srcKey(), catOf(effPid())));
-  const twoLevel = computed(() => (rev(), !!cs()?.list.some((x) => x.children?.length) && kw() === ""));
+  const twoLevel = computed(() => (rev(), !!cs()?.list.some((x) => x.children?.length) && kw() === "" && depth() === 0));
   const groupList = computed(() => (rev(), kw() === "" && twoLevel() ? cs()!.list : []));
-  const leafList = computed(() => { rev(); const c = cs(); return kw() === "" && c && c.status === "ok" ? leavesOf(c) : []; });
+  const leafList = computed(() => { rev(); const c = cs(); return kw() === "" && depth() === 0 && c && c.status === "ok" ? leavesOf(c) : []; });
   const rows = () => S.onlineRows();
+  const hasItems = computed(() => (rev(), cnt(curEntry()) > 0));
+  const albumsShown = computed(() => (rev(), albumRows().length > 0));
   const phase = computed<string>(() => {
     rev(); curEntry();
     if (!srcs().length) return "noplugin";
     const e = curEntry.peek(), c = cs();
     if (!e) return kw() === "" ? (c?.status === "error" ? "error" : has(effPid(), "getRecommendCategories") || !has(effPid(), "recommend") && !has(effPid(), "getRecommendCategories") ? (c?.status === "loading" || !c ? "loading" : "empty") : "loading") : "empty";
-    if (e.tracks.length) return e.status === "loading" ? "more" : e.status === "error" ? "moreerr" : "ok";
+    if (cnt(e)) return e.status === "loading" ? "more" : e.status === "error" ? "moreerr" : "ok";
     return e.status === "loading" ? "loading" : e.status === "error" ? "error" : e.note ? "note" : e.loaded ? "empty" : "loading";
   });
   const bigTitle = computed(() => {
@@ -172,13 +368,43 @@ export function create(n: any) {
     const p = phase();
     if (p === "more") return "加载中…";
     if (p === "moreerr") return "加载失败：" + (curEntry()?.error ?? "");
-    if (p === "ok") { const e = curEntry(); return e && !e.hasMore ? (e.tracks.length >= CAP ? `已显示前 ${CAP} 首` : "没有更多了") : ""; }
+    if (p === "ok") { const e = curEntry(); return e && !e.hasMore ? (e.truncated || cnt(e) >= e.cap ? `已显示前 ${cnt(e)} 项` : "没有更多了") : ""; }
     return "";
   });
+  const detailSub = computed(() => {
+    const e = topE();
+    if (!e?.album) return "";
+    const a = e.album;
+    return [a.artist, a.count ? `${a.count} 首` : "", a.description].filter((x) => x != null && String(x).trim() !== "").map(String).join(" · ");
+  });
+  const kindTag = (a: any) => { const k = a?.extra?.kind; return k === "playlist" ? "歌单" : k === "album" ? "专辑" : k === "favorite" ? "收藏夹" : k === "season" ? "合集" : k === "video" ? "视频" : ""; };
 
-  const Chip = (p: { label: string; on: () => boolean; onClick: () => void }) => (
-    <button class={() => "chip" + (p.on() ? " on" : "")} height={30} padding_l={14} padding_r={14} shrink={0} text={p.label} onActivate={p.onClick} />
+  // --- album rows (look = groups.tsx rows) ---
+  interface ARow { row: number; img: ui.Image; name: ui.Text; sub: ui.Text }
+  const arows = new Map<number, ARow>();
+  let alist!: ui.List;
+  const bindAlbum = (i: number, r: ui.Node) => {
+    let st = arows.get(r.handle);
+    if (!st) {
+      const row = ui.box(r, { class: "row-box", direction: "row", align: "center", width: "100%", height: 56, gap: 10, padding_l: 10, padding_r: 10 });
+      const cv = ui.box(row, { class: "cover", width: 40, height: 40, shrink: 0, overflow: "clip" });
+      const img = ui.image(cv, { width: 40, height: 40, image_fit: "cover", visible: false });
+      const box = ui.box(row, { class: "row-box", direction: "column", justify: "center", grow: 1, shrink: 1, min_width: 0, gap: 2 });
+      arows.set(r.handle, (st = { row: -1, img, name: ui.text(box, { class: "group-name", width: "100%" }), sub: ui.text(box, { class: "group-sub", width: "100%" }) }));
+    }
+    st.row = i;
+    const a = albumRows.peek()[i];
+    r.set("class", "group-row");
+    st.name.set("text", a ? String(a.title) : "");
+    st.sub.set("text", a ? [kindTag(a), a.artist, a.count ? `${a.count} 首` : ""].filter((x) => x != null && String(x).trim() !== "").map(String).join(" · ") : "");
+    CV.bind(st.img, a ? trackFromSong(effPid(), { id: "album:" + String(a.id), title: String(a.title), artwork: a.artwork }) : null, 128);
+    if (a && i >= albumRows.peek().length - 6) setTimeout(() => { const e = curEntry.peek(); if (e && shown()) void loadMore(e); }, 0);
+  };
+
+  const Chip = (p: { label: any; on: () => boolean; onClick: () => void; visible?: () => boolean }) => (
+    <button class={() => "chip" + (p.on() ? " on" : "")} height={30} padding_l={14} padding_r={14} shrink={0} text={p.label} visible={p.visible} onActivate={p.onClick} />
   );
+  let hdrImg: ui.Image | undefined;
 
   render(() => (
     <>
@@ -188,8 +414,13 @@ export function create(n: any) {
             {(p: PluginInfo) => <Chip label={p.name} on={() => effPid() === p.id} onClick={() => pick(p.id)} />}
           </For>
         </box>
-        <text_field class="search" grow={1} shrink={1} min_width={120} height={34} placeholder="搜索在线歌曲；留空显示推荐" ref={(f) => { field = f; }} onSubmit={() => search()} />
+        <text_field class="search" grow={1} shrink={1} min_width={120} height={34} placeholder="搜索在线歌曲；留空显示推荐；可粘贴链接 / BV 号" ref={(f) => { field = f; }} onSubmit={() => search()} />
         <button class="btn" width={88} height={34} shrink={0} text="搜索" onActivate={() => search()} />
+      </box>
+      <box direction="row" align="center" gap={6} width="100%" height={36} shrink={0} overflow="clip" visible={() => kw() !== "" && depth() === 0 && types().length > 1}>
+        <For each={types} key={(t: string) => t}>
+          {(t: string) => <Chip label={TYPE_LABEL[t] ?? t} on={() => stypeEff() === t} onClick={() => pickType(t)} />}
+        </For>
       </box>
       <box direction="column" width="100%" shrink={0} gap={6} padding_b={6} visible={() => groupList().length > 0 || leafList().length > 1}>
         <box direction="row" align="center" gap={6} width="100%" height={32} shrink={0} overflow="clip" visible={() => groupList().length > 0}>
@@ -203,18 +434,39 @@ export function create(n: any) {
           </For>
         </box>
       </box>
+      <box direction="row" align="center" width="100%" height={84} gap={12} shrink={0} padding_b={6} visible={() => depth() > 0}>
+        <button class="btn" width={72} height={34} shrink={0} text="返回" onActivate={() => back()} />
+        <box class="cover" width={64} height={64} shrink={0} overflow="clip" ref={(b) => { hdrImg = ui.image(b, { width: 64, height: 64, image_fit: "cover", visible: false }); }} />
+        <box direction="column" grow={1} shrink={1} min_width={0} gap={2}>
+          <text class="section-title" width="100%" text_overflow="ellipsis" text={() => (rev(), topE()?.album?.title ?? "")} />
+          <text class="page-sub" width="100%" text_overflow="ellipsis" text={detailSub} />
+          <text class="scan-status" width="100%" text_overflow="ellipsis" text={bulkMsg} visible={() => bulkMsg() !== ""} />
+        </box>
+        <button class="btn" width={96} height={34} shrink={0} text="播放全部" visible={() => (rev(), (topE()?.tracks.length ?? 0) > 0 || !!topE()?.hasMore)} onActivate={() => void bulk("play")} />
+        <button class="btn" width={132} height={34} shrink={0} text="添加全部到队列" visible={() => (rev(), (topE()?.tracks.length ?? 0) > 0 || !!topE()?.hasMore)} onActivate={() => void bulk("queue")} />
+        <button class="btn" width={132} height={34} shrink={0} text="添加全部到歌单" visible={() => (rev(), (topE()?.tracks.length ?? 0) > 0 || !!topE()?.hasMore)} ref={(b) => { addAllBtn = b; }} onActivate={() => void bulk("list")} />
+      </box>
+      <box direction="row" align="center" gap={6} width="100%" height={36} shrink={0} overflow="clip" visible={() => (rev(), (topE()?.tracks.length ?? 0) > 0 && (topE()?.albums.length ?? 0) > 0)}>
+        <Chip label={() => "歌曲 (" + (rev(), topE()?.tracks.length ?? 0) + ")"} on={() => (rev(), paneOf(topE()) === "songs")} onClick={() => pickPane("songs")} />
+        <Chip label={() => (depth() > 0 ? "合集 / 专辑 (" : "专辑 / 歌单 (") + (rev(), topE()?.albums.length ?? 0) + ")"} on={() => (rev(), paneOf(topE()) === "albums")} onClick={() => pickPane("albums")} />
+      </box>
+      <menu ref={(m) => { menu = m; }} items={menuItems} anchor={menuAnchor} onActivate={(e) => void onMenu(e)} />
     </>
   ), n.onlineHead);
 
   render(() => (
     <>
+      <list class="group-list" width="100%" grow={1} shrink={1} min_height={0} rowHeight={56} ref={(l) => { alist = l; }}
+        visible={() => shown() && albumsShown()}
+        provider={{ count: () => albumRows().length, key: (i: number) => i + 1, bind: bindAlbum }}
+        onSelect={(e) => { const a = albumRows.peek()[e.index]; if (a) openAlbum(effPid(), a); }} />
       <box direction="row" align="center" width="100%" height={30} shrink={0} gap={10} padding_l={4}
-        visible={() => shown() && rows().length > 0 && footer() !== ""}>
+        visible={() => shown() && hasItems() && footer() !== ""}>
         <text class="scan-status" shrink={1} min_width={0} text_overflow="ellipsis" text={footer} />
         <button class="btn" width={64} height={26} shrink={0} text="重试" visible={() => phase() === "moreerr"} onActivate={() => retry()} />
       </box>
       <box direction="column" width="100%" grow={1} shrink={1} min_height={0} align="center" justify="center" gap={10}
-        visible={() => shown() && rows().length === 0}>
+        visible={() => shown() && !hasItems()}>
         <text class="section-title" text={bigTitle} />
         <text class="page-sub" width={440} wrap_text height={subH} text_align="center" visible={() => bigSub() !== ""} text={bigSub} />
         <button class="btn" width={112} height={34} text="重试" visible={() => phase() === "error"} onActivate={() => retry()} />
@@ -223,11 +475,18 @@ export function create(n: any) {
     </>
   ), n.page);
 
+  // album list refresh + header cover follow the current entry
+  effect(() => { albumRows(); untrack(() => alist?.call("refresh")); });
+  effect(() => {
+    rev();
+    const a = topE()?.album;
+    untrack(() => { if (hdrImg) CV.bind(hdrImg, a ? trackFromSong(effPid(), { id: "album:" + String(a.id), title: String(a.title), artwork: a.artwork }) : null, 192); });
+  });
   // the page follows visibility and the plugin set; hidden = nothing is loaded
   effect(() => {
     const on = shown();
     srcKey();
     untrack(() => { if (on) sync(); else gen++; });
   });
-  return { sync, retry, search, pick, pickGroup, pickLeaf, nearEnd: () => { const e = curEntry.peek(); if (e && shown()) void loadMore(e); }, entries, curEntry, phase, field: () => field };
+  return { sync, retry, search, pick, pickGroup, pickLeaf, more, back, openAlbum, nearEnd: () => { const e = curEntry.peek(); if (e && shown()) void loadMore(e); }, entries, curEntry, phase, field: () => field };
 }

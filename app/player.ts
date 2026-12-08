@@ -120,7 +120,7 @@ function startOnline(t: Track, startAt: number, gen: number) {
   const info = S.plugins.peek().find((p) => p.id === o.plugin);
   if (!info || info.type !== "music" || info.status !== "ok" || !info.enabled) return failPlay(t, `插件 ${o.plugin} 不可用`);
   resolving = true;
-  plugins.call<any>(o.plugin, "getMediaSource", o.song).then((r) => {
+  plugins.call<any>(o.plugin, "getMediaSource", o.song, ((cfg.onlineQuality as Record<string, string> | undefined) ?? {})[o.plugin] ?? null).then((r) => {
     if (gen !== playGen) return; // user moved on
     resolving = false;
     const urls = [r?.url, ...(Array.isArray(r?.backupUrls) ? r.backupUrls.slice(0, 8) : [])].filter(okUrl);

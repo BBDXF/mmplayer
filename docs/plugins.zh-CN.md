@@ -105,4 +105,4 @@ mmplayer 不做拼接，如插件在加载时需要它们，请自行把它们�
 
 ## 在线页
 
-侧栏“在线”：已启用的音乐插件显示为 chip（选择记在 config.json 的 `onlineSource`）、搜索框（回车或按钮）；关键词为空时显示推荐：`getRecommendCategories()`（扁平或两级 `{id,name,children}`）生成分类 chip，`recommend(page, categoryId)` 取歌曲；有关键词时调用 `search(keyword, page, 'song')`。结果用普通歌曲表格显示（双击以已加载列表调用 `playOnline` 播放；行内按钮：加入歌单 / 加入队列 / 下一首播放），接近末尾自动翻页（按歌曲 id 去重，最多 1000 首），按 (插件, 分类|关键词) 在运行期内缓存，过期响应被丢弃。结果中的专辑 / 歌单暂时忽略。
+侧栏“在线”列出已启用的音乐插件（chip，记在 config.json 的 `onlineSource`）、搜索框和推荐分类。关键词为空时调用 `recommend(page, categoryId)`；有关键词调用 `search(keyword, page, type)`，类型 chip（歌曲 / 专辑 / 歌单）按 `plugin.searchTypes`（宿主默认 song，有 `getAlbumInfo` 时加 album）。结果为 `{items?, albums?, hasMore}`：歌曲进入通用歌曲表，专辑/歌单显示为封面列表（样式同分组列表），两者都有时用 chip 切换。点开专辑/歌单在页内显示详情（返回、封面、标题、作者、数量），歌曲来自 `getAlbumInfo(album, page)`（自动翻页，最多 2000；详情里的 `albums` 子目录再次列出，可逐级返回），并提供“播放全部 / 添加全部到队列 / 添加全部到歌单”，先读完剩余页（显示进度，截断会提示）。搜索框内容匹配 `^(https?://|BV|ml\d|mid:)` 时先调用 `resolveUrl`（歌曲 → 列表，专辑 → 详情），失败再普通搜索。行内“更多”菜单：打开专辑（歌曲带 `albumRef`）、音质（`getQualities`，选择按插件存入 config.json 的 `onlineQuality`，播放时作为 `getMediaSource` 第 2 参数）。直播歌曲显示“[直播]”。
