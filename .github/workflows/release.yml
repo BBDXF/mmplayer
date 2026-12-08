@@ -107,7 +107,7 @@ jobs:
           - 本地音乐库：多文件夹增量扫描；全部歌曲 / 歌手 / 专辑 / 文件夹分组；歌单、播放队列；搜索（支持拼音与首字母）。
           - libmpv 播放；歌词（本地 LRC / 内嵌 / 插件）；封面（内嵌 / 文件夹）。
           - 亮 / 暗主题，以及 Fluent 2、Material 3、Ant Design、shadcn 四套主题。
-          - 插件系统：兼容 andyplayer 的音乐与歌词插件（放在 `./plugins` 或数据目录）；插件管理页；在线页（搜索、推荐、专辑、歌单、电台）。
+          - 插件：支持音乐与歌词插件（兼容 andyplayer 格式），放入 `./plugins` 或数据目录即可，带插件管理页；示例见 `examples/plugins/` 与 `docs/plugins.md`。
           - 数据目录由 `mmplayer.json` 决定，默认便携（数据在程序目录）。
           - 平台：Linux x64、Windows x64。
 
@@ -118,7 +118,7 @@ jobs:
           - Zscaler 等代理可能缓冲直播流。
           - 不支持 macOS。
 
-          压缩包内 `plugins/` 含示例插件和 6 个内置插件（bilibili、netease、radio-cn、lyrics-netease/qq/kuwo，默认启用，可在插件页禁用）；也可单独下载 `mmplayer-plugins-<版本>.zip`。**免责声明**：这些插件调用第三方非官方公开接口，不稳定、可能随时失效，并受频率、账号 / VIP、地区限制；使用风险与合规由你自行负责，详见 `plugins/README.zh-CN.md`。校验：`SHA256SUMS`。
+          压缩包内 `plugins/` 含示例与可选插件，也可单独下载 `mmplayer-plugins-<版本>.zip`。插件可能调用第三方非官方接口，不稳定、可能随时失效，使用风险与合规由你自行负责，详见 `plugins/README.zh-CN.md`。校验：`SHA256SUMS`。
 
           ## English
 
@@ -128,7 +128,7 @@ jobs:
           - Local library: incremental multi-folder scan; all songs / artists / albums / folders groups; playlists, play queue; search (pinyin and initials supported).
           - libmpv playback; lyrics (local LRC / embedded / plugins); cover art (embedded / folder).
           - Light / dark mode plus four themes: Fluent 2, Material 3, Ant Design, shadcn.
-          - Plugin system: andyplayer-compatible music and lyrics plugins (in `./plugins` or the data directory); plugin manager page; online page (search, recommendations, albums, playlists, live radio).
+          - Plugins: music and lyrics plugins (andyplayer-compatible format), dropped into `./plugins` or the data directory, with a plugin manager page; see `examples/plugins/` and `docs/plugins.md`.
           - Data directory chosen via `mmplayer.json`, portable by default (data next to the executable).
           - Platforms: Linux x64, Windows x64.
 
@@ -139,7 +139,7 @@ jobs:
           - Proxies such as Zscaler may buffer live streams.
           - No macOS support.
 
-          The `plugins/` folder in the archives contains the example plugins and 6 bundled plugins (bilibili, netease, radio-cn, lyrics-netease/qq/kuwo; enabled by default, can be disabled on the plugin page); they are also available as `mmplayer-plugins-<version>.zip`. **Disclaimer**: these plugins use unofficial third-party public APIs that are unstable, may stop working at any time, and are subject to rate, account / VIP and region limits; you are responsible for your use and compliance, see `plugins/README.md`. Checksums: `SHA256SUMS`.
+          The `plugins/` folder in the archives contains example and optional plugins; they are also available as `mmplayer-plugins-<version>.zip`. Plugins may call unofficial third-party APIs that are unstable and may stop working at any time; you are responsible for your use and compliance, see `plugins/README.md`. Checksums: `SHA256SUMS`.
           NOTES
       - name: Create release
         if: github.ref_type == 'tag'

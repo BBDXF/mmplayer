@@ -9,7 +9,7 @@
 - 本地音乐库：多文件夹、增量扫描、标签/封面/时长缓存；全部歌曲 / 歌手 / 专辑 / 文件夹分组；歌单；播放队列与四种播放模式；搜索（支持拼音与首字母）。
 - libmpv 播放；歌词（本地 LRC、内嵌、插件）；封面（内嵌 / 文件夹）。
 - 亮 / 暗模式，以及 Fluent 2、Material 3、Ant Design、shadcn 四套主题。
-- 插件：兼容 andyplayer 的音乐与歌词插件、插件管理页、在线页（搜索、推荐、专辑、歌单、电台）。
+- 插件：支持音乐与歌词插件（兼容 andyplayer 格式），带插件管理页和在线页。
 - 数据目录由 `mmplayer.json` 决定（默认便携）；状态记忆、拖放、全局快捷键。
 
 平台：Linux x64、Windows x64（Windows 尚未在真实机器上验证）。无原生对话框时“打开文件夹”回退为内置浏览器（`MMPLAYER_FORCE_FALLBACK=1` 强制使用）。
@@ -24,7 +24,7 @@ build/bin/mmplayer ~/Music
 依赖（drawgui、libmmpv、quickjs-ng）会下载到 `build/deps` 并校验 SHA256。
 
 ## Linux 打包
-构建后运行 `scripts/package-linux.sh`，生成 `dist/mmplayer-linux-x64{,.tar.gz}`（RPATH `$ORIGIN/../lib`，包含 libdrawgui、libdrawgui_js、libmpv、libSDL3、许可证、`run.sh`，以及 `bin/plugins/` 下的示例与内置插件）。若找不到 `libSDL3.so.0`，设置 `SDL3_LIB_DIR`。
+构建后运行 `scripts/package-linux.sh`，生成 `dist/mmplayer-linux-x64{,.tar.gz}`（RPATH `$ORIGIN/../lib`，包含 libdrawgui、libdrawgui_js、libmpv、libSDL3、许可证、`run.sh`，以及 `bin/plugins/` 下的示例与可选插件）。若找不到 `libSDL3.so.0`，设置 `SDL3_LIB_DIR`。
 
 ## 构建（Windows，MSVC + vcpkg）
 ```
@@ -35,7 +35,7 @@ cmake --build build --config Release
 `libmpv-2.dll`（mingw）运行时通过 `LoadLibrary` 加载，无需导入库。
 
 ## 插件与数据目录
-插件脚本（兼容 andyplayer）：[docs/plugins.zh-CN.md](docs/plugins.zh-CN.md) / [English](docs/plugins.md)。最小示例在 `examples/plugins/`；6 个真实插件（哔哩哔哩、网易云、国内电台、3 个歌词源）在 [plugins/](plugins/README.zh-CN.md)（第三方接口不稳定，见其中免责声明）。两者都随发布包放在可执行文件旁的 `plugins/`，默认启用，可在插件页禁用，也单独发布为 `mmplayer-plugins-<版本>.zip`。
+插件脚本（兼容 andyplayer）：[docs/plugins.zh-CN.md](docs/plugins.zh-CN.md) / [English](docs/plugins.md)。最小示例在 `examples/plugins/`（随发布包放在可执行文件旁的 `plugins/`，可在插件页禁用）；可选的插件集在 [plugins/](plugins/README.zh-CN.md)，也单独发布为 `mmplayer-plugins-<版本>.zip`。插件可能使用不稳定的第三方接口，见其中的免责声明。
 数据目录 / 便携模式（`mmplayer.json`）：[docs/config.zh-CN.md](docs/config.zh-CN.md) / [English](docs/config.md)。
 
 ## 使用本地 drawgui 开发

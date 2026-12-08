@@ -13,7 +13,7 @@ License: MIT (see [License](#license)).
 - Local library: multiple folders, incremental scan, tag/cover/duration cache; all songs / artists / albums / folders groups; playlists; play queue with four play modes; search with pinyin and initials.
 - libmpv playback, lyrics (local LRC, embedded, plugins), cover art (embedded / folder).
 - Light/dark mode and four themes: Fluent 2, Material 3, Ant Design, shadcn.
-- Plugins: andyplayer-compatible music and lyrics plugins, plugin manager page, online page (search, recommendations, albums, playlists, live radio).
+- Plugins: music and lyrics plugins (andyplayer-compatible format) with a plugin manager page and an online page.
 - Data directory chosen by `mmplayer.json` (portable by default), remembered state, drag & drop, global shortcuts.
 
 Platforms: Linux x64, Windows x64 (Windows not yet verified on a real machine). "Open folder" falls back to a built-in folder browser when no native dialog is available (`MMPLAYER_FORCE_FALLBACK=1` forces it).
@@ -29,7 +29,7 @@ build/bin/mmplayer ~/Music          # run the player on a folder
 Dependencies (drawgui, libmmpv, quickjs-ng) are downloaded into `build/deps` with SHA256 verification.
 
 ## Linux package
-`scripts/package-linux.sh` (after building) creates `dist/mmplayer-linux-x64{,.tar.gz}` (RPATH `$ORIGIN/../lib`, bundles libdrawgui, libdrawgui_js, libmpv, libSDL3, licenses, `run.sh`, example + bundled plugins in `bin/plugins/`). Set `SDL3_LIB_DIR` to the dir with `libSDL3.so.0` if not auto-found.
+`scripts/package-linux.sh` (after building) creates `dist/mmplayer-linux-x64{,.tar.gz}` (RPATH `$ORIGIN/../lib`, bundles libdrawgui, libdrawgui_js, libmpv, libSDL3, licenses, `run.sh`, example and optional plugins in `bin/plugins/`). Set `SDL3_LIB_DIR` to the dir with `libSDL3.so.0` if not auto-found.
 
 ## Build (Windows, MSVC + vcpkg)
 ```
@@ -41,7 +41,7 @@ cmake --build build --config Release
 
 ## Plugins
 andyplayer-compatible plugin scripts: see [docs/plugins.md](docs/plugins.md) / [中文](docs/plugins.zh-CN.md).
-Minimal samples live in `examples/plugins/`. Six real plugins (Bilibili, NetEase, CN radio, 3 lyrics sources) live in [plugins/](plugins/README.md) (unstable third-party APIs, see the disclaimer there); both sets ship in the release packages (`plugins/` next to the executable), enabled by default and switchable on the plugin page. They are also published as `mmplayer-plugins-<version>.zip`.
+Minimal samples live in `examples/plugins/` (copied into the release packages as `plugins/` next to the executable, switchable on the plugin page); the optional set in [plugins/](plugins/README.md) is also published as `mmplayer-plugins-<version>.zip`. Plugins may use unstable third-party APIs, see the disclaimer there.
 Data directory / portable mode (`mmplayer.json`): see [docs/config.md](docs/config.md) / [中文](docs/config.zh-CN.md).
 
 ## License
