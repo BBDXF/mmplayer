@@ -95,8 +95,8 @@ if (n.theme) ui.on(n.theme, "activate", toggleTheme);
 export function pickTheme(id: string) {
   if (id === S.themeId.peek()) return;
   cfg.theme = id;
+  setThemePack(id); // before the signal: chip classes changed ahead of dg_app_set_theme keep their old look
   S.themeId.set(id);
-  setThemePack(id);
   saveConfig();
 }
 
