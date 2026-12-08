@@ -55,6 +55,10 @@ foreach(f ${_rt})
   add_custom_command(TARGET mmplayer POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${f}" "$<TARGET_FILE_DIR:mmplayer>")
 endforeach()
+# bundled themes next to the exe: themes/<name>/{theme.json,user.css} (the settings page lists them; see docs/theming.md)
+add_custom_target(mmplayer_themes ALL
+  COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/themes" "${CMAKE_BINARY_DIR}/bin/themes")
+add_dependencies(mmplayer mmplayer_themes)
 # JS app (+ manifest) as bytecode, embedded into the exe; theme/icons come from drawgui's builtin pack
 drawgui_add_pack(mmplayer DIR "${CMAKE_SOURCE_DIR}/app" BYTECODE EMBED EXTERNAL mpv http sys tags media plugin)
 

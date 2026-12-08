@@ -6,13 +6,13 @@ import * as plugins from "./plugins.js";
 import { dg } from "drawgui";
 import * as sys from "sys";
 import { norm, isAudio } from "./util.js";
-import { cfg, saveConfig } from "./config.js";
-import { app, window, K, ICON, setVariant, setThemePack, loadUserCss } from "./ctx.js";
+import { cfg, saveConfig, cli } from "./config.js";
+import { app, window, K, ICON, setVariant } from "./ctx.js";
+import * as Themes from "./themes.js";
 import * as store from "./store.js";
 import * as S from "./store.js";
 import * as VM from "./vm.js";
 import { computed, effect, untrack, bind } from "drawgui/reactive";
-import * as style from "./style.js";
 import * as shell from "./shell.js";
 import * as songs from "./songs.js";
 import * as groups from "./groups.js";
@@ -29,8 +29,9 @@ import { loadLyrics, dropLyrics } from "./lyrics.js";
 import * as onlinePage from "./onlinepage.js";
 import * as pluginsView from "./pluginsview.js";
 
-style.load();
-loadUserCss();
+cfg.theme = Themes.canonTheme(cfg.theme);
+S.themeId.set(cfg.theme);
+Themes.apply(cfg.theme); // default look + selected theme pair + personal / extra files; before the widgets exist (size tokens are read at creation)
 const n = shell.build();
 const bar = { lyricText: VM.lyricText, reloadLyrics: VM.reloadLyrics };
 const grp = groups.create(n.content, {
@@ -70,7 +71,7 @@ const acts = computed<Act[]>(() => {
 });
 n.act.forEach((b: ui.Button, i: number) => {
   ui.on(b, "activate", () => acts.peek()[i]?.[1]());
-  bind(b, { class: () => (i === 0 && (!!VM.groupKind() || S.view().kind === "playlist") ? "accent-btn" : "btn"), visible: () => !!acts()[i], text: () => acts()[i]?.[0] ?? "", icon: () => ICON[acts()[i]?.[2] ?? ""] || undefined });
+  bind(b, { class: () => (i === 0 && (!!VM.groupKind() || S.view().kind === "playlist") ? "accent-btn" : acts()[i]?.[2] === "delete" ? "btn danger" : "btn"), visible: () => !!acts()[i], text: () => acts()[i]?.[0] ?? "", icon: () => ICON[acts()[i]?.[2] ?? ""] || undefined });
 });
 ui.on(n.plAdd, "activate", () => pls.create());
 
@@ -97,7 +98,7 @@ if (n.theme) ui.on(n.theme, "activate", toggleTheme);
 export function pickTheme(id: string) {
   if (id === S.themeId.peek()) return;
   cfg.theme = id;
-  setThemePack(id); // before the signal: chip classes changed ahead of dg_app_set_theme keep their old look
+  Themes.apply(id); // before the signal: chip classes changed ahead of the restyle keep their old look
   S.themeId.set(id);
   saveConfig();
 }
@@ -180,7 +181,7 @@ ui.on(window, "window_closed", () => {
 // --- startup -----------------------------------------------------------------------------------------------------------------------
 P.init();
 {
-  const arg = ui.argv[1];
+  const arg = cli.rest[0];
   if (arg && sys.isDir(norm(arg)) && !cfg.folders.includes(norm(arg))) S.folders.mutate((f) => f.push(norm(arg)));
 }
 L.loadCached();
@@ -190,4 +191,3 @@ if (cfg.folders.length) L.scan();
 plugins.start();
 lyricsrc.watch(P.current, (t) => !!loadLyrics(t), (t) => (dropLyrics(t.path), VM.reloadLyrics()));
 media.init({ raise: () => dg.dg_window_restore(window), quit: () => (plugins.closeAll(), P.flush(), PD.flushPlaylists(), ui.quit(0)) });
-

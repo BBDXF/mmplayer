@@ -1,9 +1,8 @@
 // Shared UI context: drawgui app + window + theme. Created once at import time.
 import * as ui from "drawgui";
 import { dg } from "drawgui";
-import * as sys from "sys";
-import { IS_WIN, dbg } from "./util.js";
-import { cfg, configDir, USER_THEME_DIR } from "./config.js";
+import { IS_WIN } from "./util.js";
+import { cfg } from "./config.js";
 
 export const K = dg.constants;
 export const SYSTEM_FRAME = ui.env("MMPLAYER_SYSTEM_FRAME") === "1";
@@ -16,49 +15,16 @@ export const app = ui.createApp();
   if (!families.some((f) => dg.dg_app_add_font(app, dir, f) === 0)) console.log("warning: no font family found; text will not render");
 }
 let dark = cfg.dark === true;
-function loadTheme(name: string) {
-  const ud = USER_THEME_DIR[name];
-  const r = ud ? dg.dg_theme_load_dir(app, ud) : dg.dg_theme_load_pack(app, name);
-  if (r.value === null) { console.log("warning: theme " + name + " failed: " + r.err.status); return null; }
-  return r.value;
-}
-export let theme = loadTheme(cfg.theme ?? "fluent2") ?? loadTheme("fluent2");
-if (theme !== null) dg.dg_app_set_theme(app, theme);
-applyUserTokens();
-/** <dataDir>/theme.json: app-level token override (same shape as a drawgui theme.json); persists across set_theme. Never throws. */
-export function applyUserTokens() {
-  try {
-    const txt = sys.readFile(configDir() + "/theme.json");
-    if (typeof txt !== "string" || !txt.trim()) return;
-    const doc = JSON.parse(txt);
-    if (doc && typeof doc === "object" && doc.schema_version === undefined) doc.schema_version = 1; // schema_version / base are optional in the user file
-    if (doc && typeof doc === "object" && doc.base === undefined) doc.base = {};
-    const r = dg.dg_app_set_tokens(app, JSON.stringify(doc));
-    { if (r === 0) dbg("user theme.json applied"); else console.log("warning: user theme.json rejected: status " + r + " " + (dg.dg_last_error() ?? "")); }
-  } catch (e) { console.log("warning: user theme.json ignored: " + (e as Error).message); }
-}
-/** <dataDir>/user.css, APP layer; call after the app's own stylesheet so user rules win. */
-export function loadUserCss() {
-  try {
-    const css = sys.readFile(configDir() + "/user.css");
-    if (typeof css !== "string" || !css.trim()) return;
-    const r = ui.loadStyle(app, css, ui.STYLE_LAYER.APP);
-    { if (r < 0) console.log("warning: user.css rejected: status " + r); else dbg("user.css loaded"); }
-  } catch (e) { console.log("warning: user.css ignored: " + (e as Error).message); }
-}
+// drawgui's builtin fluent2 is the base; the selected theme pair / personal files are applied on top by themes.ts
+const loaded = dg.dg_theme_load_pack(app, "fluent2");
+export const theme = loaded.value;
+if (theme === null) console.log("warning: builtin theme fluent2 failed: " + loaded.err.status);
+else dg.dg_app_set_theme(app, theme);
 /** light (default) | dark: a variant switch of the theme; the app sheet follows through tokens. */
+export const isDark = () => dark;
 export function setVariant(d: boolean) {
   dark = d;
   if (theme !== null) dg.dg_theme_set_variant(theme, d ? "dark" : "light");
-}
-/** switch the drawgui theme pack (fluent2 | material3 | ant | shadcn), keeping the light/dark variant */
-export function setThemePack(name: string) {
-  const t = loadTheme(name);
-  if (t === null) return false;
-  theme = t;
-  dg.dg_theme_set_variant(t, dark ? "dark" : "light");
-  dg.dg_app_set_theme(app, t);
-  return true;
 }
 setVariant(cfg.dark === true);
 

@@ -3,7 +3,8 @@ import * as ui from "drawgui";
 import { render } from "drawgui/jsx";
 import { effect, untrack } from "drawgui/reactive";
 import * as L from "./library.js";
-import { dataDirInfo, THEMES } from "./config.js";
+import { dataDirInfo } from "./config.js";
+import { THEMES } from "./themes.js";
 import * as S from "./store.js";
 import { ICON } from "./ctx.js";
 
@@ -40,9 +41,9 @@ export function create(parent: ui.Node, { onAdd, onTheme, onPickTheme }: { onAdd
       <text class="scan-status" width="100%" shrink={0} text={"数据目录: " + dataDirInfo.dir + " (" + dataDirInfo.mode + (dataDirInfo.reason ? "，回退：" + dataDirInfo.reason : "") + ")"} />
       <text class="section-title" width="100%" margin_t={12} text="外观" />
       <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
-        <button class="btn" width={176} height={34} icon={() => ICON[S.dark() ? "light-theme" : "dark-theme"] || undefined} text={() => (S.dark() ? "切换浅色模式" : "切换深色模式")} ref={(b) => { theme = b; }} onActivate={onTheme} />
+        <button class="btn btn-variant" width={176} height={34} icon={() => ICON[S.dark() ? "light-theme" : "dark-theme"] || undefined} text={() => (S.dark() ? "切换浅色模式" : "切换深色模式")} ref={(b) => { theme = b; }} onActivate={onTheme} />
       </box>
-      <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
+      <box class="theme-chips" direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
         {THEMES.map((t) => <button class={() => "chip" + (S.themeId() === t.id ? " on" : "")} height={30} padding_l={14} padding_r={14} shrink={0} text={t.name} onActivate={() => onPickTheme(t.id)} />)}
       </box>
       <text class="scan-status" width="100%" shrink={0} text="颜色立即生效；部分控件尺寸需重启后完全生效" />

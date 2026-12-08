@@ -1,6 +1,7 @@
 // Persistent settings (config dir) and caches (cache dir), JSON written atomically.
 import * as sys from "sys";
 import type { Config, QueueDoc } from "./model.js";
+import * as ui from "drawgui";
 import { norm, home, debounce, dbg } from "./util.js";
 
 const userConfigDir = () => norm(sys.getenv("XDG_CONFIG_HOME") ?? sys.getenv("APPDATA") ?? home() + "/.config") + "/mmplayer";
@@ -11,7 +12,16 @@ const userCacheDir = () => {
 
 export interface DataDirInfo { dir: string; mode: "exe" | "custom" | "user"; reason?: string }
 
-/** Optional bootstrap file <exeDir>/mmplayer.json { "dataDir": "." | "<path>" | "user" } (only read, never written). */
+/** <exeDir>/mmplayer.json (read only): dataDir, themes (extra theme locations), theme / css (extra files applied after the personal ones). */
+export const bootDoc: { dataDir?: unknown; themes?: unknown; theme?: unknown; css?: unknown } = (() => {
+  try {
+    const t = sys.readFile(norm(sys.exeDir()) + "/mmplayer.json");
+    const d = typeof t === "string" ? JSON.parse(t) : null;
+    return d && typeof d === "object" ? d : {};
+  } catch { return {}; }
+})();
+
+/** Data dir from the bootstrap file: { "dataDir": "." | "<path>" | "user" } */
 function resolveDataDir(): { info: DataDirInfo; cfg: string; cache: string } {
   const exe = norm(sys.exeDir());
   const user = (reason?: string) => ({ info: { dir: userConfigDir(), mode: "user" as const, reason }, cfg: userConfigDir(), cache: userCacheDir() });
@@ -19,10 +29,8 @@ function resolveDataDir(): { info: DataDirInfo; cfg: string; cache: string } {
   const txt = sys.readFile(exe + "/mmplayer.json");
   if (typeof txt === "string") {
     hasBoot = true;
-    try {
-      const d = JSON.parse(txt)?.dataDir;
-      if (typeof d === "string" && d.trim()) want = d.trim();
-    } catch (e) { dbg("bad mmplayer.json: " + (e as Error).message); }
+    const d = bootDoc.dataDir;
+    if (typeof d === "string" && d.trim()) want = d.trim();
   }
   if (want === "user") return user();
   if (!hasBoot && !sys.exists(exe + "/config.json") && sys.exists(userConfigDir() + "/config.json")) return user(); // legacy install keeps its data
@@ -61,28 +69,12 @@ export function writeJson(path: string, obj: unknown, pretty = false) {
   return sys.rename(tmp, path) || sys.writeFile(path, JSON.stringify(obj));
 }
 
-export const THEMES = [
-  { id: "fluent2", name: "Fluent 2" }, { id: "material3", name: "Material 3" },
-  { id: "ant", name: "Ant Design" }, { id: "shadcn", name: "shadcn/ui" },
-];
-/** user theme dirs: <dataDir>/themes/<name>/theme.json (full theme packs), listed after the built-ins */
-export const USER_THEME_DIR: Record<string, string> = {};
-try {
-  const list: any[] = sys.readdir(configDir() + "/themes") || [];
-  for (const x of list.filter((x) => x.dir && !x.name.startsWith(".")).sort((a, b) => (a.name < b.name ? -1 : 1))) {
-    const d = configDir() + "/themes/" + x.name;
-    if (!sys.exists(d + "/theme.json")) continue;
-    const id = "user:" + x.name;
-    USER_THEME_DIR[id] = d;
-    THEMES.push({ id, name: x.name });
-  }
-} catch (e) { dbg("user themes scan: " + (e as Error).message); }
 const DEFAULTS: Config = {
   dark: false, theme: "fluent2", folders: [], volume: 100, muted: false, mode: "seq",
   current: -1, pos: 0, lastFolder: "",
 };
 export const cfg: Config = { ...DEFAULTS, ...readJson(configDir() + "/config.json", {}) };
-if (!THEMES.some((t) => t.id === cfg.theme)) cfg.theme = "fluent2";
+if (typeof cfg.theme !== "string" || !cfg.theme) cfg.theme = "fluent2"; // validated against the theme list in themes.ts
 if (!Array.isArray(cfg.folders)) cfg.folders = [];
 if (cfg.lastFolder && !cfg.folders.length) cfg.folders = [cfg.lastFolder]; // migrate the old single folder
 delete cfg.lastFolder;
@@ -98,4 +90,17 @@ export const saveQueueSoon = (() => {
   let get: (() => QueueDoc) | null = null;
   const d = debounce(() => get && saveQueue(get()), 600);
   return (getter: () => QueueDoc) => ((get = getter), d());
+})();
+
+/** command line: --theme <path> / --css <file> (repeatable, also --x=value); `rest` = the other arguments (argv[0] dropped) */
+export const cli: { themes: string[]; css: string[]; rest: string[] } = (() => {
+  const out = { themes: [] as string[], css: [] as string[], rest: [] as string[] };
+  const a = (ui.argv ?? []).slice(1);
+  for (let i = 0; i < a.length; i++) {
+    const m = /^--(theme|css)(?:=(.*))?$/.exec(a[i]);
+    if (!m) { out.rest.push(a[i]); continue; }
+    const v = m[2] ?? a[++i];
+    if (v) (m[1] === "theme" ? out.themes : out.css).push(v);
+  }
+  return out;
 })();
