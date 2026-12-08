@@ -24,6 +24,7 @@ import * as now from "./now.js";
 import * as settings from "./settings.js";
 import * as shortcuts from "./shortcuts.js";
 import * as media from "./media.js";
+import * as pluginsView from "./pluginsview.js";
 
 style.load();
 const n = shell.build();
@@ -39,6 +40,7 @@ const pls = playlists.create(n, {
   onOpen: (p) => store.set({ view: { kind: "playlist", arg: p.id } }),
   onAdded: (p, count) => ui.setText(n.sub, `已添加 ${count} 首到「${p.name}」`),
 });
+const plgPage = pluginsView.create(n.page, { confirm: pls.confirm });
 // header buttons per view: [label, handler]
 type Act = [string, () => void, string];
 const acts = computed<Act[]>(() => {
@@ -143,6 +145,7 @@ ui.on(window, "drop_file", (e) => {
   if (t.status >= 0) dropped.push(t.text.replace(/^file:\/\//, ""));
 });
 export function handleDrop(paths: string[]) {
+  if (S.view.peek().kind === "plugins") { void plgPage.importFiles(paths); return; }
   const dirs = paths.filter((p) => sys.isDir(p));
   const files = paths.filter((p) => !sys.isDir(p) && isAudio(p));
   if (dirs.length) dirs.forEach(addLibraryFolder);
@@ -173,4 +176,3 @@ if (cfg.folders.length) L.scan();
 plugins.start();
 media.init({ raise: () => dg.dg_window_restore(window), quit: () => (plugins.closeAll(), P.flush(), PD.flushPlaylists(), ui.quit(0)) });
 
-setTimeout(() => plugins.setWatching(true), 2000);

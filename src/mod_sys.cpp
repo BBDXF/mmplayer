@@ -20,8 +20,11 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #else
 #include <sys/resource.h>
+#include <sys/wait.h>
+#include <fcntl.h>
 #include <unistd.h>
 #endif
 
@@ -208,6 +211,38 @@ JSValue sys_is_dir(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   return JS_NewBool(ctx, fs::is_directory(to_path(p.s), ec));
 }
 
+// sys.openPath(path): open a file/folder in the OS file manager (fire and forget) -> bool
+JSValue sys_open_path(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  if (argc < 1) return JS_ThrowTypeError(ctx, "openPath(path)");
+  Str p(ctx, argv[0]);
+  if (!p.s) return JS_EXCEPTION;
+#ifdef _WIN32
+  const auto w = to_path(p.s).wstring();
+  return JS_NewBool(ctx, reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", w.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32);
+#else
+#ifdef __APPLE__
+  const char* opener = "open";
+#else
+  const char* opener = "xdg-open";
+#endif
+  const std::string path = p.s;
+  const pid_t pid = fork();
+  if (pid < 0) return JS_FALSE;
+  if (pid == 0) {  // double fork: the grandchild is reparented, so no zombie is left behind
+    if (fork() == 0) {
+      setsid();
+      const int nul = open("/dev/null", O_RDWR);
+      if (nul >= 0) { dup2(nul, 0); dup2(nul, 1); dup2(nul, 2); }
+      execlp(opener, opener, path.c_str(), static_cast<char*>(nullptr));
+    }
+    _exit(0);
+  }
+  int st = 0;
+  waitpid(pid, &st, 0);
+  return JS_TRUE;
+#endif
+}
+
 JSValue sys_cpu_ms(JSContext* ctx, JSValueConst, int, JSValueConst*) {
 #ifdef _WIN32
   FILETIME c, e, k, u;
@@ -240,7 +275,7 @@ const struct {
 } kFns[] = {{"readdir", sys_readdir, 1}, {"writeFile", sys_write_file, 2}, {"mkdir", sys_mkdir, 1},
             {"exists", sys_exists, 1},   {"cpuMs", sys_cpu_ms, 0},         {"tmpdir", sys_tmpdir, 0},
             {"exeDir", sys_exe_dir, 0}, {"rename", sys_rename, 2}, {"readBytes", sys_read_bytes, 1}, {"remove", sys_remove, 1},
-            {"getenv", sys_getenv, 1},   {"readFile", sys_read_file, 1},   {"isDir", sys_is_dir, 1}};
+            {"getenv", sys_getenv, 1},   {"readFile", sys_read_file, 1},   {"isDir", sys_is_dir, 1}, {"openPath", sys_open_path, 1}};
 
 int sys_init(JSContext* ctx, JSModuleDef* m) {
   for (const auto& f : kFns) {

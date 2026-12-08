@@ -73,3 +73,11 @@ mmplayer 不做拼接，如插件在加载时需要它们，请自行把它们�
 （`{disabled: [id], env: {id: {key: value}}}`）；禁用的插件会被关闭（无线程）。store 信号：`plugins`、`pluginLogs`。
 接口：`setEnabled`、`setEnv` / `getEnv`（若插件定义了 `onConfigChanged(key)` 则调用）、`remove`、`importFile`、
 `call<T>(id, fn, ...args)`、`enabledOf(type)`。示例：`examples/plugins/example-music.js`、`example-lyrics.js`（复制到插件目录即可）。
+
+## 插件页
+
+侧栏“插件”（`app/pluginsview.tsx`）：左侧列表（名称、`vX · 类型`、状态点、启用开关），右侧详情：元数据、功能、加载错误、
+按 `userVariables` 生成的配置表单（“保存”经 `setEnv` 写入）、该插件最近 200 行日志（可清空）、删除（带确认）。
+工具栏：重新扫描、打开插件文件夹（`sys.openPath`：xdg-open / ShellExecute / open）、显示文件夹路径；页面可见时把 `.js`
+文件拖到窗口即导入（`importFile`）。目录监视（`setWatching`）仅在该页可见时运行。
+已知缺口：drawgui 的 text_field 暂无密码遮罩，`secret` 变量目前明文显示。

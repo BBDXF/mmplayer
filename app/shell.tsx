@@ -10,9 +10,9 @@ import * as PB from "./playerbar.js";
 
 const NAV: [string, string, string][] = [
   ["all", "全部歌曲", "music-note"], ["artists", "歌手", "person"], ["albums", "专辑", "album"], ["folders", "文件夹", "folder-open"],
-  ["now", "正在播放", "play"], ["queue", "播放队列", "queue-next"], ["settings", "设置", "settings"],
+  ["now", "正在播放", "play"], ["queue", "播放队列", "queue-next"], ["plugins", "插件", "list"], ["settings", "设置", "settings"],
 ];
-const plain = () => { const k = S.view().kind; return k !== "settings" && k !== "now"; };
+const plain = () => { const k = S.view().kind; return k !== "settings" && k !== "now" && k !== "plugins"; };
 
 /** Builds the tree under the window root; returns the named nodes. */
 export function build() {
@@ -38,7 +38,7 @@ export function build() {
             <button class="ghost" width={26} height={28} icon={ICON.add || undefined} tooltip="新建歌单" ref={(b) => { n.plAdd = b; }} />
           </box>
           <list class="pl-list" width="100%" grow={1} shrink={1} min_height={0} ref={(l) => { n.plList = l; }} />
-          {nav("settings")}
+          {nav("plugins")}{nav("settings")}
         </box>
         <box class="main" direction="column" grow={1} shrink={1} height="100%" min_width={0} ref={(m) => { n.main = m; }}>
           <box class="page-head" direction="row" align="center" width="100%" height={72} padding_l={24} padding_r={24} gap={12} shrink={0}>

@@ -11,7 +11,7 @@ import { cmp } from "./util.js";
 import type { FoundLyrics, Group, GroupKind, Playlist, Track } from "./model.js";
 
 export const GROUPS: Record<GroupKind, string> = { artists: "歌手", albums: "专辑", folders: "文件夹" };
-export const TITLES: Record<string, string> = { all: "全部歌曲", queue: "播放队列", settings: "设置", now: "正在播放", ...GROUPS };
+export const TITLES: Record<string, string> = { all: "全部歌曲", queue: "播放队列", settings: "设置", plugins: "插件", now: "正在播放", ...GROUPS };
 
 export const kind = () => S.view().kind;
 export const groupKind = computed<GroupKind | null>(() => (S.view().kind in GROUPS ? (S.view().kind as GroupKind) : null));
@@ -83,6 +83,7 @@ export const title = computed(() => {
 export const sub = computed(() => {
   const k = S.view().kind;
   if (k === "settings" || k === "now") return "";
+  if (k === "plugins") { const l = S.plugins(); return l.length ? `${l.length} 个插件 · ${l.filter((p) => p.enabled).length} 个已启用` : ""; }
   const c = rows().length;
   const gk = groupKind();
   if (gk) return `${groups().length} 个${GROUPS[gk]} · ${c} 首`;

@@ -33,6 +33,8 @@
 - `groups.tsx` 歌手/专辑/文件夹分组列表。
 - `playlists.tsx` 侧栏歌单、命名、加入歌单菜单。
 - `now.tsx` 正在播放页（大封面 + 歌词）。
+- `plugins.ts` 插件管理数据层（扫描 / 热重载 / 启用 / 配置 / 日志，见 docs/plugins.md）。
+- `pluginsview.tsx` 插件页（“插件”）：列表 + 启用开关、详情、按 userVariables 生成的配置表单、日志、删除（确认）、重新扫描 / 打开文件夹 / 拖入 .js 导入；仅在页面可见时监视目录。
 - `settings.tsx` 设置页：库文件夹、主题。
 - `types/` drawgui 类型声明。
 

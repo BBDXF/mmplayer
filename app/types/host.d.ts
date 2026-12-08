@@ -29,6 +29,8 @@ declare module "sys" {
   export function getenv(name: string): string | undefined;
   export function readFile(path: string): any;
   export function isDir(path: string): boolean;
+  /** open a file/folder with the OS (xdg-open / ShellExecute / open); fire and forget */
+  export function openPath(path: string): boolean;
 }
 declare module "tags" {
   export function read(path: string, ...rest: any[]): any;

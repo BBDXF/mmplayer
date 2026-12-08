@@ -70,6 +70,17 @@ export const CSS = `
 .lyr-text { font-size: 18px; color: var(--color-on-surface-muted); transition: color 0.25s, font-size 0.25s; }
 .lyr-tr { font-size: 13px; color: var(--color-on-surface-muted); }
 .lyr-row.cur .lyr-text { font-size: 24px; font-weight: 600; color: var(--color-primary); }
+.plg-dot { border-radius: var(--radius-md); background-color: var(--color-border-strong); }
+.plg-dot.ok { background-color: var(--color-primary); }
+.plg-dot.err { background-color: var(--color-on-surface); }
+.plg-val { font-size: 13px; color: var(--color-on-surface); }
+.plg-err { background-color: var(--color-surface-alt); border-color: var(--color-on-surface); border-width: 1px; border-radius: var(--radius-md); }
+.plg-err-text { font-size: 13px; font-weight: 600; color: var(--color-on-surface); }
+.plg-loglist { background-color: var(--color-surface-alt); border-color: var(--color-border); border-width: 1px; border-radius: var(--radius-md); }
+.plg-log { font-size: 12px; color: var(--color-on-surface-muted); }
+.plg-log-row { background-color: transparent; }
+.plg-log-row:hover, .plg-log-row:selected { background-color: transparent; }
+.plg-log-row.err .plg-log { color: var(--color-on-surface); font-weight: 600; }
 .time { font-size: 12px; color: var(--color-on-surface-muted); }
 `;
 

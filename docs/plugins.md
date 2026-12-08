@@ -78,3 +78,12 @@ Broken plugins stay in the list (`status: 'error'` + message); for duplicate ids
 API: `setEnabled`, `setEnv` / `getEnv` (calls `plugin.onConfigChanged(key)` if defined), `remove`, `importFile`,
 `call<T>(id, fn, ...args)`, `enabledOf(type)`. Examples: `examples/plugins/example-music.js`, `example-lyrics.js`
 (copy them into the plugin directory).
+
+## Plugin page
+
+The sidebar entry "插件" (`app/pluginsview.tsx`) lists the plugins (name, `vX · type`, status dot, enable switch) with a detail
+panel: metadata, capabilities, the load error, a config form generated from `userVariables` (saved through `setEnv`),
+the plugin's last 200 log lines (clear button) and delete (confirm dialog). Toolbar: rescan, open the plugin folder
+(`sys.openPath`: xdg-open / ShellExecute / open) and the folder path; dropping a `.js` file on the window while the page is
+visible imports it (`importFile`). The folder watch (`setWatching`) runs only while the page is visible.
+Known gap: drawgui's text_field has no password masking, so `secret` variables are shown as plain text.
