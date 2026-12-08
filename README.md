@@ -12,7 +12,7 @@ License: MIT (see [License](#license)).
 
 - Local library: multiple folders, incremental scan, tag/cover/duration cache; all songs / artists / albums / folders groups; playlists; play queue with four play modes; search with pinyin and initials.
 - libmpv playback, lyrics (local LRC, embedded, plugins), cover art (embedded / folder).
-- Light/dark mode and four themes: Fluent 2, Material 3, Ant Design, shadcn.
+- Light/dark mode and themes: Fluent 2 built in, Material 3 / Ant Design / shadcn bundled in `themes/`, plus your own (a folder or zip with `theme.json` + `user.css`; see [docs/theming.md](docs/theming.md)).
 - Plugins: music and lyrics plugins (andyplayer-compatible format) with a plugin manager page and an online page.
 - Data directory chosen by `mmplayer.json` (portable by default), remembered state, drag & drop, global shortcuts.
 

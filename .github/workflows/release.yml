@@ -69,6 +69,7 @@ jobs:
           Copy-Item build/bin/* dist/mmplayer-windows-x64/ -Include *.exe,*.dll
           Copy-Item examples/plugins/*.js dist/mmplayer-windows-x64/plugins/
           Copy-Item plugins/*.js dist/mmplayer-windows-x64/plugins/
+          Copy-Item -Recurse themes dist/mmplayer-windows-x64/themes
           Copy-Item LICENSE dist/mmplayer-windows-x64/LICENSE
           Compress-Archive -Path dist/mmplayer-windows-x64 -DestinationPath dist/mmplayer-windows-x64.zip
       - uses: actions/upload-artifact@v4

@@ -1,1 +1,3 @@
-.accent-btn { border-radius: 8px; }
+/* Example user theme: copy this folder to <dataDir>/themes/<name>/ (or zip it as <name>.zip containing a <name>/ folder) and pick it in Settings. */
+.accent-btn, .accent { border-radius: 8px; }
+.page-cover, .now-cover { border-radius: 20px; }

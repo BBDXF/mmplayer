@@ -8,7 +8,7 @@
 ## 功能
 - 本地音乐库：多文件夹、增量扫描、标签/封面/时长缓存；全部歌曲 / 歌手 / 专辑 / 文件夹分组；歌单；播放队列与四种播放模式；搜索（支持拼音与首字母）。
 - libmpv 播放；歌词（本地 LRC、内嵌、插件）；封面（内嵌 / 文件夹）。
-- 亮 / 暗模式，以及 Fluent 2、Material 3、Ant Design、shadcn 四套主题。
+- 亮 / 暗模式；主题：Fluent 2 内置，Material 3 / Ant Design / shadcn 放在 `themes/` 目录，也可以自己做（一个含 `theme.json` + `user.css` 的文件夹或 zip，见 [docs/theming.zh-CN.md](docs/theming.zh-CN.md)）。
 - 插件：支持音乐与歌词插件（兼容 andyplayer 格式），带插件管理页和在线页。
 - 数据目录由 `mmplayer.json` 决定（默认便携）；状态记忆、拖放、全局快捷键。
 

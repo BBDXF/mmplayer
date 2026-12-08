@@ -32,3 +32,15 @@ D/cache/                                                标签缓存、歌词、
 ## 制作便携版
 
 在可执行文件旁放置内容为 `{"dataDir": "."}` 的 `mmplayer.json`（或者直接放一个空的 `config.json`），并确保该目录可写。
+
+## `mmplayer.json` 里的主题字段与命令行
+
+除 `dataDir` 外，`mmplayer.json` 还接受（都可选；相对路径相对于 exe，支持 `~`）：
+
+| 字段 | 含义 |
+|---|---|
+| `"themes": ["<目录或zip>", "<含多个主题的文件夹>"]` | 额外的主题位置，会出现在设置页的主题列表里 |
+| `"theme": "<路径>"` 或 `[...]` | 额外的主题目录 / zip / `.json` / `.css` 文件，在个人文件之后应用（不进列表） |
+| `"css": "<文件>"` 或 `[...]` | 额外的样式表，在个人 `user.css` 之后应用 |
+
+环境变量：`MMPLAYER_THEME`、`MMPLAYER_CSS`（效果同上面的字段）、`MMPLAYER_THEMES`（加入列表）。多个条目用 `:` 分隔（Windows 用 `;`）。命令行（可重复，最后应用）：`--theme <路径>`、`--css <文件>`。顺序与细节见 [theming.zh-CN.md](theming.zh-CN.md)。

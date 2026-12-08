@@ -2,57 +2,88 @@
 
 English: [theming.md](theming.md)
 
-所有文件放在**数据目录**（见 [config.zh-CN.md](config.zh-CN.md)，与 `config.json` 同目录）。均为可选：文件不存在则无影响；文件无效或值被拒绝时忽略并输出一行警告（用 `MMPLAYER_DEBUG=1` 启动可看到应用情况）。修改后需重启。
+**主题** = 一个目录（或 zip），里面有两个可选文件：
 
 | 文件 | 作用 |
 |---|---|
-| `theme.json` | 在当前主题之上覆盖 token（`dg_app_set_tokens`），切换主题/深浅色后仍保留 |
-| `user.css` | 额外样式表，APP 层最后加载，优先于内置样式 |
-| `themes/<名称>/theme.json` | 完整自定义主题包（可带位图资源），在设置页内置主题之后列出，选择会保存到 `config.json` |
+| `theme.json` | 颜色 **token 覆盖**。可以只写要改的；`variants` 可以只有 `light` 或只有 `dark`；`base` 可省略。请写上 `"schema_version": 1`（当前 drawgui 要求这个数字）。 |
+| `user.css` | 样式表：在 token 之上调整形状、阴影、渐变、字体、图标颜色等。 |
 
-## theme.json
+两个文件作为一对一起生效；切换主题会实时替换上一对（颜色和样式无需重启）。
 
-格式同 drawgui 主题：`base`（整数 token：radius/space/size）与 `variants`（必须同时含 `light` 和 `dark`，颜色用 `#RRGGBBAA`）。只写要改的项；出现未知 token 名会导致整个文件被拒绝。`schema_version` 可省略。
+**不支持主题化：** 尺寸 / 间距 / 圆角这类 *token*，以及布局（宽高、位置由程序固定）。主题只改颜色，以及通过下面的类名改元素的外观（圆角、阴影、渐变、字体、图标颜色、边框、透明度）。
+
+## 加载顺序（后者覆盖前者）
+
+1. drawgui 内置 `fluent2` 的 token。
+2. mmplayer 默认外观：内置在 exe 里的 `theme-default/user.css`（最低的样式层，下面所有都能覆盖它）。
+3. **所选主题**：`theme.json` 的 token + `user.css`（drawgui 的 THEME 层）。
+4. 数据目录里的**个人文件**：`<数据目录>/theme.json`（token）和 `<数据目录>/user.css`（APP 层，始终在主题之上）。适合自己的小改动，切换主题后依然有效。
+5. **额外文件**，按顺序：`mmplayer.json` 的 `"theme"` / `"css"`、环境变量 `MMPLAYER_THEME` / `MMPLAYER_CSS`（多个用 `:` 分隔，Windows 用 `;`）、命令行 `--theme <路径>` / `--css <文件>`（可重复）。
+
+额外的“theme”可以是目录 / zip（应用其中的 `theme.json` 与 `user.css`），也可以是单个 `.json` / `.css` 文件。路径不存在时静默忽略；文件无效只打印一行 `warning:`，其余照常加载（加 `MMPLAYER_DEBUG=1` 可看到实际应用了什么）。
+
+## 主题从哪里找（设置页列表）
+
+`Fluent 2`（drawgui 内置，始终排第一；选它即清除主题），加上以下位置里找到的所有主题：
+
+1. exe 同级的 `themes/` —— **自带**：`material3`、`ant`、`shadcn`（随发布包提供）；
+2. `<数据目录>/themes/` —— 你自己的；与自带主题同名时以你的为准；
+3. `mmplayer.json` 的 `"themes": [...]`（主题目录 / zip，或装有多个主题的文件夹）以及环境变量 `MMPLAYER_THEMES`。
+
+`config.json` 保存主题*名字*（临时路径则保存绝对路径）。旧值 `material3` / `ant` / `shadcn` 仍然有效；未知名字回退到 Fluent 2。显示名取 `theme.json` 的 `"name"`，没有则用文件夹名。
+
+### 做自己的主题
+
+```
+<数据目录>/themes/mytheme/theme.json
+<数据目录>/themes/mytheme/user.css
+```
+
+可从 [`examples/theme/`](../examples/theme/)（粉色强调色示例）或 `themes/` 里的自带主题复制开始。也可以用 **zip**：`mytheme.zip` 里放一个顶层文件夹 `mytheme/`，内含这两个文件（文件夹名必须与 zip 名相同）。
 
 ```json
-{
-  "base": { "radius.md": 12, "radius.control": 10 },
-  "variants": {
-    "light": { "color.primary": "#E91E63FF" },
-    "dark":  { "color.primary": "#F48FB1FF" }
-  }
-}
+{ "schema_version": 1, "name": "我的主题",
+  "variants": { "light": { "color.primary": "#E91E63FF" }, "dark": { "color.primary": "#F48FB1FF" } } }
 ```
 
-颜色 token 立即生效；整数 token（圆角/间距/尺寸）在创建控件时读取，需**重启**才能完全生效。token 全表见 drawgui `themes/schema.toml`。
-
-## user.css
+颜色写 `#RRGGBB` 或 `#RRGGBBAA`。常用 token：`color.primary`（及 `-hover`、`-pressed`、`-subtle`、`on-primary`、`on-primary-subtle`）、`color.surface` / `surface-alt` / `surface-raised` / `surface-overlay`、`color.on-surface` / `on-surface-muted`、`color.border` / `border-strong`、`color.hover` / `pressed` / `selected`、`color.shadow`，以及状态色 `success`、`warning`、`danger`、`info`（各带 `-hover`、`-pressed`、`-subtle`、`on-…`）。完整列表见 drawgui 的 `themes/schema.toml`。
 
 ```css
-.accent-btn { border-radius: 8px; }
+.accent-btn, .accent { border-radius: 8px; }
+.playerbar { background: linear-gradient(180deg, var(--color-surface-raised) 0%, var(--color-surface-alt) 100%); }
+.nav-item.active .icon { icon-color: var(--color-primary); }
 ```
 
-示例见 [`examples/theme/`](../examples/theme/)。
+颜色请写成 `var(--color-…)`，这样深浅色切换仍然有效。
 
-## 稳定的类名（受支持的自定义入口）
+## 自带主题
 
-| 类名 | 元素 |
+| 主题 | 特点 |
 |---|---|
-| `.app-root`、`.main` | 窗口根 / 主内容区 |
-| `.sidebar`、`.nav-head`、`.nav-title`、`.nav-item` | 左侧导航 |
-| `.playerbar`、`.bar-sec`、`.bar-lyric`、`.time` | 底部播放栏 |
-| `.btn`、`.ghost`、`.accent-btn`、`.chip` | 按钮（普通/扁平/强调/主题芯片） |
-| `.search` | 搜索框 |
-| `.cover`、`.cover-click`、`.cover-note` | 封面（可点击进入正在播放） |
-| `.row-box`、`.track-title`、`.track-sub` | 歌曲列表行 |
-| `.group-list`、`.group-row`、`.group-name`、`.group-sub` | 歌手/专辑分组 |
-| `.lyr-list`、`.lyr-row`、`.lyr-text`、`.lyr-tr` | 歌词 |
-| `.now-title`、`.now-artist` | 正在播放页 |
-| `.page-head`、`.page-title`、`.page-sub`、`.section-title` | 页面标题 |
-| `.folder-list`、`.folder-row`、`.scan-status` | 设置页 |
+| `material3` | 色调分层的表面、胶囊导航与按钮、大圆角、柔和投影 |
+| `ant` | 6px 利落圆角、细线边框、扁平表头、实心主按钮 |
+| `shadcn` | 黑白扁平：用边框代替阴影、淡淡的悬停底色、无渐变 |
 
-其他类名属内部实现，版本间可能变化。`:hover`、`:selected` 等状态选择器用法同 drawgui。
+## 稳定的类名（支持的自定义入口）
 
-## 自定义主题包
+| 区域 | 类名 |
+|---|---|
+| 窗口 / 表面 | `.app-root`、`.main`、`.page`、`.list-page`、`.online-head` |
+| 侧边栏 | `.sidebar`、`.nav-head`、`.nav-title`、`.nav-item`（`.active` = 选中）、`.pl-list`、`.btn-new-playlist` |
+| 页头 | `.page-head`、`.page-titles`、`.page-title`、`.page-sub`、`.page-cover`（专辑 / 歌手 / 歌单页）、`.search`、`.btn-add-folder` |
+| 按钮 | `.btn`、`.ghost`（`.on` = 激活）、`.accent`、`.accent-btn`、`.chip`（`.on`）、状态修饰 `.danger`（如 `.btn.danger`）、`.btn-variant`（深浅色） |
+| 歌曲表格 | `.song-table`、`.header` / `.header .cell`、单元格 `.tc`（`.sec` = 歌手/专辑/时长，`.cur` = 正在播放的行，`.playing` = 正在播放的标题）、`.cover-row`、`.row-btn` |
+| 分组 | `.group-list`、`.group-row`（`.active`）、`.group-name`、`.group-sub`、`.row-box` |
+| 播放栏 | `.playerbar`、`.bar-track`、`.bar-center`、`.bar-transport`、`.bar-progress`、`.bar-volume`、`.bar-sec`、`.cover` + `.cover-click`、`.cover-note`、`.track-title`、`.track-sub`、`.bar-lyric`、`.time`、`.btn-mode`（`.on`）、`.btn-prev`、`.btn-play`、`.btn-next`、`.btn-mute`、`.seek`、`.volume` |
+| 正在播放 | `.now-view`、`.now-side`、`.now-glow`（模糊封面光晕）、`.now-cover`、`.now-title`、`.now-artist`、`.cover-note-big` |
+| 歌词 | `.lyr-list`、`.lyr-row`（`.cur`、`.past`）、`.lyr-text`、`.lyr-tr`、`.lyr-empty` |
+| 设置页 | `.settings`、`.section-title`、`.folder-list`、`.folder-row`、`.folder-path`、`.scan-status`、`.theme-chips` |
+| 对话框 / 菜单 | `.dialog`（`.name-dialog`、`.confirm-dialog`）、`.menu`、`.dlg-title` |
+| 插件页 | `.plg-dot`（`.ok` / `.err`）、`.plg-val`、`.plg-err`、`.plg-err-text`、`.plg-loglist`、`.plg-log-row`、`.plg-log` |
 
-把 drawgui 主题（`theme.json`，格式同 `app/themes/*/theme.json`，可带资源）放入 `<数据目录>/themes/<名称>/`，设置页会以 `<名称>` 列出。
+其他类名属于内部实现，可能变动。按钮里的图标是 `.icon` 部件：`.nav-item.active .icon { icon-color: … }`。
+
+## 需要了解的 drawgui 限制
+
+样式表语法是子集：没有 `@media`、`calc()`、`::before` / `::after`、属性选择器、`!important`，也没有 `.parent:hover .child`。`background: none` 不被接受，去掉渐变请用 `background-image: none`。样式表里的布局 / 尺寸属性不属于支持的入口。

@@ -32,3 +32,15 @@ Plugins are also scanned from `<exeDir>/plugins/`; if the same plugin id exists 
 ## Make it portable
 
 Put `mmplayer.json` with `{"dataDir": "."}` next to the executable (or just create an empty `config.json` there), keep the folder on a writable drive.
+
+## Theme fields in `mmplayer.json` and command line
+
+Besides `dataDir`, `mmplayer.json` accepts (all optional; relative paths are relative to the executable, `~` works):
+
+| Field | Meaning |
+|---|---|
+| `"themes": ["<dir or zip>", "<folder of themes>"]` | extra theme locations that appear in the Settings theme list |
+| `"theme": "<path>"` or `[...]` | extra theme dirs / zips / `.json` / `.css` files applied after your personal files (not listed) |
+| `"css": "<file>"` or `[...]` | extra stylesheets applied after your personal `user.css` |
+
+Environment: `MMPLAYER_THEME`, `MMPLAYER_CSS` (applied like the fields above), `MMPLAYER_THEMES` (list entries). Several entries are separated by `:` (`;` on Windows). Command line (repeatable, applied last): `--theme <path>`, `--css <file>`. Order and details: [theming.md](theming.md).

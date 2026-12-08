@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "base": { "radius.md": 12, "radius.control": 10 },
+  "name": "Pink example",
   "variants": {
-    "light": { "color.primary": "#E91E63FF" },
-    "dark": { "color.primary": "#F48FB1FF" }
+    "light": { "color.primary": "#E91E63FF", "color.primary-hover": "#F06292FF", "color.primary-pressed": "#C2185BFF", "color.primary-subtle": "#E91E6326", "color.on-primary-subtle": "#880E4FFF" },
+    "dark": { "color.primary": "#F48FB1FF", "color.primary-hover": "#F8BBD0FF", "color.primary-pressed": "#F06292FF", "color.primary-subtle": "#F48FB133", "color.on-primary-subtle": "#FCE4ECFF" }
   }
 }

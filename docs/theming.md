@@ -2,57 +2,88 @@
 
 中文: [theming.zh-CN.md](theming.zh-CN.md)
 
-All files live in the **data directory** (see [config.md](config.md); next to `config.json`). Every file is optional; a missing file does nothing, and an invalid file or rejected value is ignored with one warning line (run with `MMPLAYER_DEBUG=1` to see what was applied). Restart the app after editing.
+A **theme** is a directory (or a zip) holding two optional files:
 
 | File | Purpose |
 |---|---|
-| `theme.json` | Token overrides on top of the selected theme (`dg_app_set_tokens`). Survives theme/light-dark switches. |
-| `user.css` | Extra stylesheet, loaded last at the APP layer, so your rules win over the built-in look. |
-| `themes/<name>/theme.json` | A full custom theme pack (may ship bitmap resources). Listed in Settings after the built-in themes; the choice is saved in `config.json`. |
+| `theme.json` | Colour **token overrides**. Partial is fine: list only what you change; `variants` may hold only `light` or only `dark`; `base` may be omitted. Include `"schema_version": 1` (the current drawgui requires the number). |
+| `user.css` | A stylesheet: shapes, shadows, gradients, fonts, icon colours on top of the tokens. |
 
-## theme.json
+The two files together are applied as one pair; switching themes replaces the previous pair live (no restart for colours and styles).
 
-Same shape as a drawgui theme: `base` (integer tokens: radius/space/size) and `variants` with **both** `light` and `dark` (colours as `#RRGGBBAA`). Only list what you change; unknown token names reject the whole file. `schema_version` is optional.
+**Not themeable:** size / spacing / radius *tokens* and the layout (widths, heights, positions are fixed by the app). A theme changes colours and the *look* (border-radius, shadow, gradient, font, icon colour, borders, opacity) of the elements through the class names below.
+
+## Load order (later wins)
+
+1. drawgui builtin `fluent2` tokens.
+2. mmplayer's default look: `theme-default/user.css` embedded in the exe (lowest stylesheet layer, so everything below can override it).
+3. The **selected theme** pair (`theme.json` tokens + `user.css` in drawgui's THEME layer).
+4. **Personal files** in the data directory: `<dataDir>/theme.json` (tokens) and `<dataDir>/user.css` (APP layer, always above the theme). Use these for your own small tweaks; they survive theme switches.
+5. **Extra files**, in this order: `mmplayer.json` `"theme"` / `"css"`, env `MMPLAYER_THEME` / `MMPLAYER_CSS` (several entries separated by `:`, `;` on Windows), command line `--theme <path>` / `--css <file>` (repeatable).
+
+A "theme" extra is a directory / zip (its `theme.json` + `user.css` are applied) or a single `.json` / `.css` file. A missing path is silently ignored; an invalid file prints one `warning:` line and the rest still loads (run with `MMPLAYER_DEBUG=1` to see what was applied).
+
+## Where themes are found (the Settings list)
+
+`Fluent 2` (drawgui builtin, always first; picking it clears the theme) plus every theme in:
+
+1. `themes/` next to the executable — **bundled**: `material3`, `ant`, `shadcn` (shipped in the release packages),
+2. `<dataDir>/themes/` — yours; a theme with the same name as a bundled one wins,
+3. paths in `mmplayer.json` `"themes": [...]` (a theme dir / zip, or a folder of themes) and in env `MMPLAYER_THEMES`.
+
+`config.json` stores the theme *name* (or an absolute path for ad-hoc ones). The old values `material3` / `ant` / `shadcn` still work; an unknown name falls back to Fluent 2. The display name is the `"name"` field of `theme.json` (else the folder name).
+
+### Make your own
+
+```
+<dataDir>/themes/mytheme/theme.json
+<dataDir>/themes/mytheme/user.css
+```
+
+Start from [`examples/theme/`](../examples/theme/) (a pink accent theme) or copy a bundled one from `themes/`. A **zip** works too: `mytheme.zip` containing one top-level folder `mytheme/` with the two files (the folder name must equal the zip name).
 
 ```json
-{
-  "base": { "radius.md": 12, "radius.control": 10 },
-  "variants": {
-    "light": { "color.primary": "#E91E63FF" },
-    "dark":  { "color.primary": "#F48FB1FF" }
-  }
-}
+{ "schema_version": 1, "name": "My theme",
+  "variants": { "light": { "color.primary": "#E91E63FF" }, "dark": { "color.primary": "#F48FB1FF" } } }
 ```
 
-Colour tokens apply immediately; integer tokens (radius / space / size) are read when widgets are created, so **restart** to fully apply them. Full token list: drawgui `themes/schema.toml`.
-
-## user.css
+Colours are `#RRGGBB` or `#RRGGBBAA`. Useful tokens: `color.primary` (+ `-hover`, `-pressed`, `-subtle`, `on-primary`, `on-primary-subtle`), `color.surface` / `surface-alt` / `surface-raised` / `surface-overlay`, `color.on-surface` / `on-surface-muted`, `color.border` / `border-strong`, `color.hover` / `pressed` / `selected`, `color.shadow`, and the status families `success`, `warning`, `danger`, `info` (each with `-hover`, `-pressed`, `-subtle`, `on-…`). Full list: drawgui `themes/schema.toml`.
 
 ```css
-.accent-btn { border-radius: 8px; }
+.accent-btn, .accent { border-radius: 8px; }
+.playerbar { background: linear-gradient(180deg, var(--color-surface-raised) 0%, var(--color-surface-alt) 100%); }
+.nav-item.active .icon { icon-color: var(--color-primary); }
 ```
 
-A sample of both files is in [`examples/theme/`](../examples/theme/).
+Write colours as `var(--color-…)` so light/dark switching keeps working.
+
+## Bundled themes
+
+| Theme | Character |
+|---|---|
+| `material3` | tonal surfaces, pill navigation and buttons, big corner radii, soft elevation |
+| `ant` | crisp 6px corners, hairline borders, flat header, solid primary actions |
+| `shadcn` | monochrome and flat: borders instead of shadows, quiet hover fills, no gradients |
 
 ## Stable class names (supported hooks)
 
-| Class | Element |
+| Region | Classes |
 |---|---|
-| `.app-root`, `.main` | window root / main content area |
-| `.sidebar`, `.nav-head`, `.nav-title`, `.nav-item` | left navigation |
-| `.playerbar`, `.bar-sec`, `.bar-lyric`, `.time` | bottom player bar |
-| `.btn`, `.ghost`, `.accent-btn`, `.chip` | buttons (normal / flat / accent / theme chip) |
-| `.search` | search box |
-| `.cover`, `.cover-click`, `.cover-note` | cover art (clickable → now playing) |
-| `.row-box`, `.track-title`, `.track-sub` | song list rows |
-| `.group-list`, `.group-row`, `.group-name`, `.group-sub` | artist/album groups |
-| `.lyr-list`, `.lyr-row`, `.lyr-text`, `.lyr-tr` | lyrics |
-| `.now-title`, `.now-artist` | now-playing page |
-| `.page-head`, `.page-title`, `.page-sub`, `.section-title` | page headers |
-| `.folder-list`, `.folder-row`, `.scan-status` | settings page |
+| Window / surfaces | `.app-root`, `.main`, `.page`, `.list-page`, `.online-head` |
+| Sidebar | `.sidebar`, `.nav-head`, `.nav-title`, `.nav-item` (`.active` = selected), `.pl-list`, `.btn-new-playlist` |
+| Page header | `.page-head`, `.page-titles`, `.page-title`, `.page-sub`, `.page-cover` (album / artist / playlist pages), `.search`, `.btn-add-folder` |
+| Buttons | `.btn`, `.ghost` (`.on` = active), `.accent`, `.accent-btn`, `.chip` (`.on`), status modifier `.danger` (e.g. `.btn.danger`), `.btn-variant` (light/dark) |
+| Song table | `.song-table`, `.header` / `.header .cell`, cells `.tc` (`.sec` = artist/album/time, `.cur` = playing row, `.playing` = playing title), `.cover-row`, `.row-btn` |
+| Groups | `.group-list`, `.group-row` (`.active`), `.group-name`, `.group-sub`, `.row-box` |
+| Player bar | `.playerbar`, `.bar-track`, `.bar-center`, `.bar-transport`, `.bar-progress`, `.bar-volume`, `.bar-sec`, `.cover` + `.cover-click`, `.cover-note`, `.track-title`, `.track-sub`, `.bar-lyric`, `.time`, `.btn-mode` (`.on`), `.btn-prev`, `.btn-play`, `.btn-next`, `.btn-mute`, `.seek`, `.volume` |
+| Now playing | `.now-view`, `.now-side`, `.now-glow` (blurred cover halo), `.now-cover`, `.now-title`, `.now-artist`, `.cover-note-big` |
+| Lyrics | `.lyr-list`, `.lyr-row` (`.cur`, `.past`), `.lyr-text`, `.lyr-tr`, `.lyr-empty` |
+| Settings | `.settings`, `.section-title`, `.folder-list`, `.folder-row`, `.folder-path`, `.scan-status`, `.theme-chips` |
+| Dialogs / menus | `.dialog` (`.name-dialog`, `.confirm-dialog`), `.menu`, `.dlg-title` |
+| Plugins page | `.plg-dot` (`.ok` / `.err`), `.plg-val`, `.plg-err`, `.plg-err-text`, `.plg-loglist`, `.plg-log-row`, `.plg-log` |
 
-Other classes are internal and may change between versions. State selectors such as `:hover`, `:selected` work as in drawgui.
+Other classes are internal and may change. Icons inside buttons are the `.icon` part: `.nav-item.active .icon { icon-color: … }`.
 
-## Custom theme packs
+## drawgui limits to keep in mind
 
-Put a drawgui theme (`theme.json`, same format as `app/themes/*/theme.json`, plus optional resources) in `<dataDir>/themes/<name>/`. It appears in Settings as `<name>`.
+Stylesheet syntax is a subset: no `@media`, no `calc()`, no `::before` / `::after`, no attribute selectors, no `!important`, and no `.parent:hover .child`. `background: none` is not accepted; use `background-image: none` to remove a gradient. Layout and size properties in a stylesheet are not part of the supported hooks.

@@ -43,6 +43,8 @@ for f in "$SDL"/../share/licenses/*/LICENSE.txt "$SDL"/../LICENSE.txt; do
 done
 mkdir -p "$OUT/bin/plugins"
 cp "$ROOT"/examples/plugins/*.js "$ROOT"/plugins/*.js "$OUT/bin/plugins/"   # examples + bundled plugins (exe dir is scanned)
+mkdir -p "$OUT/bin/themes"
+cp -r "$ROOT"/themes/. "$OUT/bin/themes/"   # bundled themes (theme.json + user.css), listed on the settings page
 cp "$ROOT/scripts/run.sh" "$OUT/run.sh"; chmod +x "$OUT/run.sh"
 cp "$ROOT/scripts/README-run.txt" "$OUT/README-run.txt"
 tar -C "$ROOT/dist" -czf "$OUT.tar.gz" mmplayer-linux-x64

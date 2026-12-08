@@ -1,0 +1,21 @@
+/* Ant Design: crisp 6px corners, hairline borders, solid primary actions, flat surfaces. */
+.nav-item { border-radius: 6px; }
+.nav-item.active { background-color: var(--color-selected); color: var(--color-primary); }
+.btn { border-radius: 6px; border-color: var(--color-border-strong); }
+.btn:hover { border-color: var(--color-primary); color: var(--color-primary); background-color: var(--color-control); }
+.accent, .accent-btn { border-radius: 6px; box-shadow: 0 2px 0 var(--color-shadow); }
+.ghost, .playerbar .ghost, .row-btn { border-radius: 6px; }
+.chip { border-radius: 6px; }
+.chip.on { background-color: var(--color-selected); color: var(--color-primary); }
+.search { border-radius: 6px; }
+.cover, .page-cover { border-radius: 4px; }
+.now-cover { border-radius: 8px; box-shadow: 0 6px 16px var(--color-shadow); }
+.cover-row { border-radius: 4px; }
+.group-row, .folder-list { border-radius: 6px; }
+.playerbar { background-color: var(--color-surface); box-shadow: 0 -2px 8px var(--color-shadow); }
+.page-head { background-image: none; background-color: var(--color-surface); border-color: var(--color-border); border-width: 0 0 1px 0; }
+.header { background-color: var(--color-surface-alt); }
+.header .cell { color: var(--color-on-surface); font-size: 12px; }
+.tc.cur, .tc.playing { background-color: var(--color-selected); }
+.tc.playing, .tc.playing Label { color: var(--color-primary); }
+.dialog, .menu { border-radius: 8px; border-width: 0; }

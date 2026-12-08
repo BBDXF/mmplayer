@@ -37,7 +37,7 @@
 - `plugins.ts` 插件管理数据层（扫描 / 热重载 / 启用 / 配置 / 日志，见 docs/plugins.md）。
 - `pluginsview.tsx` 插件页（“插件”）：列表 + 启用开关、详情、按 userVariables 生成的配置表单、日志、删除（确认）、重新扫描 / 打开文件夹 / 拖入 .js 导入；仅在页面可见时监视目录。
 - `onlinepage.tsx` 在线页（“在线”，含专辑/歌单/详情）：音乐插件 chip、搜索框（回车 / 按钮）、推荐分类 chip（支持两级）；结果（歌曲 → `store.onlineRows`；专辑/歌单 → 封面列表；详情页用导航栈 + `getAlbumInfo`，`resolveUrl`，音质菜单见 plugins.md）写入，由 `songs.tsx` 的虚拟化表格显示（vm 的 `online` 模式：双击 = `playOnline`，行内按钮 = 加入歌单 / 加入队列 / 下一首播放）；按 (插件, 分类|关键词) 缓存，代数计数丢弃过期响应，滚动到末尾自动翻页（去重，最多 1000 首）；页面隐藏时不做任何事。
-- `settings.tsx` 设置页：库文件夹、外观（明暗切换 + 主题包 fluent2 / material3 / ant / shadcn，存 `cfg.theme`，后三者的 theme.json 随 app/themes 内嵌）。
+- `settings.tsx` 设置页：库文件夹、外观（明暗切换 + 主题 = 目录/zip（theme.json + user.css）：fluent2 为 drawgui 内置，material3 / ant / shadcn 在 `themes/` 随包提供，另可放用户主题，见 docs/theming.md；存 `cfg.theme`）。
 - `types/` drawgui 类型声明。
 
 ## 开发流程
