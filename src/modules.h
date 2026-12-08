@@ -21,12 +21,14 @@ bool register_http(JSContext* ctx);
 bool register_sys(JSContext* ctx);
 bool register_tags(JSContext* ctx);
 bool register_media(JSContext* ctx);
+bool register_plugin(JSContext* ctx);
 
 // Main-thread pumps, called by the host loop after every wake-up. They run JS
 // callbacks; return false when a callback left an exception pending.
 bool pump_mpv(JSContext* ctx);
 bool pump_http(JSContext* ctx);
 bool pump_media(JSContext* ctx);
+bool pump_plugin(JSContext* ctx);
 // Absolute now_ms() deadline the loop must wake at, or -1.
 double mpv_next_deadline();
 
@@ -34,6 +36,7 @@ double mpv_next_deadline();
 void shutdown_mpv(JSContext* ctx);
 void shutdown_http(JSContext* ctx);
 void shutdown_media(JSContext* ctx);
+void shutdown_plugin(JSContext* ctx);
 
 std::string exe_dir();
 

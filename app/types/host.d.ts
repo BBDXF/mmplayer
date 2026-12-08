@@ -41,3 +41,12 @@ declare module "media" {
   export function seeked(pos: number): void;
   export function onCommand(cb: (cmd: any) => void): void;
 }
+declare module "plugin" {
+  /** Evaluates an andyplayer-compatible plugin script on its own thread; resolves to metadata JSON. */
+  export function open(id: string, source: string, opts: { storageDir: string }): Promise<string>;
+  /** Calls plugin[fn](...JSON.parse(argsJson)); resolves to the JSON result string (or null). */
+  export function call(id: string, fn: string, argsJson: string): Promise<string | null>;
+  export function setEnv(id: string, env: Record<string, string>): void;
+  export function close(id: string): void;
+  export function onLog(cb: (id: string, level: "log" | "warn" | "error", text: string) => void): void;
+}

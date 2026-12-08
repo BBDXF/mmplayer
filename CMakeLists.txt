@@ -28,7 +28,7 @@ find_package(Threads REQUIRED)
 
 # --- host: main over drawgui::js (libdrawgui_js: QuickJS + dg bindings); mpv/http/sys registered on its engine ------------------------------------------------------------------------------
 add_executable(mmplayer
-  src/main.cpp src/mod_mpv.cpp src/mod_http.cpp src/mod_sys.cpp src/mod_tags.cpp src/mod_media.cpp)
+  src/main.cpp src/mod_mpv.cpp src/mod_http.cpp src/mod_sys.cpp src/mod_tags.cpp src/mod_media.cpp src/mod_plugin.cpp)
 target_include_directories(mmplayer PRIVATE src "${MMPV_ROOT}/include")
 target_link_libraries(mmplayer PRIVATE drawgui::js CURL::libcurl Threads::Threads ${CMAKE_DL_LIBS})
 if(UNIX)
@@ -56,5 +56,5 @@ foreach(f ${_rt})
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${f}" "$<TARGET_FILE_DIR:mmplayer>")
 endforeach()
 # JS app (+ manifest) as bytecode, embedded into the exe; theme/icons come from drawgui's builtin pack
-drawgui_add_pack(mmplayer DIR "${CMAKE_SOURCE_DIR}/app" BYTECODE EMBED EXTERNAL mpv http sys tags media)
+drawgui_add_pack(mmplayer DIR "${CMAKE_SOURCE_DIR}/app" BYTECODE EMBED EXTERNAL mpv http sys tags media plugin)
 

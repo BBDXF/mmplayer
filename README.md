@@ -35,6 +35,9 @@ cmake --build build --config Release
 ```
 `libmpv-2.dll` (mingw) is loaded at runtime via `LoadLibrary`, so no import library is needed.
 
+## Plugins
+andyplayer-compatible plugin scripts: see [docs/plugins.md](docs/plugins.md) / [中文](docs/plugins.zh-CN.md).
+
 ## License
 mmplayer's own code is MIT-licensed (see `LICENSE`, © 2026 BBDXF). The JS runtime comes from drawgui's `drawgui_js` library (MIT, includes quickjs-ng, MIT).
 

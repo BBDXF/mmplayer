@@ -53,11 +53,12 @@ void run_signal(JSContext* ctx) {
 }
 
 int register_all(JSContext* ctx, void*) {
-  return mm::register_mpv(ctx) && mm::register_http(ctx) && mm::register_sys(ctx) && mm::register_tags(ctx) && mm::register_media(ctx) ? 0 : -1;
+  return mm::register_mpv(ctx) && mm::register_http(ctx) && mm::register_sys(ctx) && mm::register_tags(ctx) && mm::register_media(ctx) && mm::register_plugin(ctx) ? 0 : -1;
 }
 double hook_deadline(void*) { return mm::mpv_next_deadline(); }
-int hook_pump(JSContext* ctx, void*) { run_signal(ctx); return mm::pump_http(ctx) && mm::pump_mpv(ctx) && mm::pump_media(ctx) ? 1 : 0; }
+int hook_pump(JSContext* ctx, void*) { run_signal(ctx); return mm::pump_http(ctx) && mm::pump_mpv(ctx) && mm::pump_media(ctx) && mm::pump_plugin(ctx) ? 1 : 0; }
 void hook_shutdown(JSContext* ctx, void*) {
+  mm::shutdown_plugin(ctx);
   mm::shutdown_media(ctx);
   mm::shutdown_http(ctx);
   mm::shutdown_mpv(ctx);

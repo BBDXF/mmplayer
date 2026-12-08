@@ -1,0 +1,67 @@
+# Plugins
+
+mmplayer runs plugin scripts in the **andyplayer plugin format** (see andyplayer's
+`docs/PLUGIN_API.md`); existing andyplayer music/lyrics plugins load unchanged.
+Native module: `src/mod_plugin.cpp` (`import * as plugin from "plugin"`).
+
+## Plugin format
+
+A plugin is one ES5-style script that defines a global `var plugin = {...}`:
+
+```js
+var plugin = {
+  id: 'my.music', name: 'My Music', version: '1.0.0', author: 'me',
+  type: 'music',                       // 'music' | 'lyrics'
+  userVariables: [],                   // optional settings form (read with env.get)
+  searchTypes: ['song'],               // optional
+  search: function (keyword, page) { return {items: [], hasMore: false}; },
+  getMediaSource: function (song) { return {url: '...', headers: {}}; }
+};
+```
+
+Rules: `id` matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`; `name` 1..100 chars; `version` 1..40;
+`type` is `music` or `lyrics`. `capabilities` = the functions that really exist on `plugin`.
+All functions are synchronous (a returned thenable is an error); results must be JSON-serialisable (max 3 MB).
+
+## Sandbox
+
+Each plugin has its own QuickJS runtime on a dedicated thread (calls are serialized),
+32 MB heap, 1 MB stack, standard ES builtins only: no `std`/`os`/modules/`import`, no
+filesystem, no host objects. Each call has a 15 s wall-clock budget (a real interrupt
+aborts infinite loops) -> rejection `Error("plugin call timed out")`.
+`MMPLAYER_PLUGIN_TIMEOUT_MS` overrides the budget (testing).
+
+## APIs available inside a plugin (all synchronous)
+
+| API | Notes |
+| --- | --- |
+| `http.get(url, headers?, opts?)` | -> `{status, headers (lowercase keys), body}` |
+| `http.post(url, body, headers?, opts?)` | string body is sent as-is, otherwise `JSON.stringify` + `Content-Type: application/json` |
+| `storage.get(k)` / `set(k, v)` / `remove(k)` | JSON values, persisted to `<storageDir>/<pluginId>.json` |
+| `env.get(k)` / `env.getAll()` | read-only, filled by the host (`plugin.setEnv`); unknown -> `null` |
+| `crypto.md5(s)` / `crypto.hmacMd5(key, s)` | UTF-8 -> lowercase hex |
+| `util.base64Encode(s)` / `base64Decode(b64)` | UTF-8 |
+| `console.log/warn/error` | forwarded to `plugin.onLog` (truncated to 4000 chars) |
+
+`opts`: `{followRedirects: true, timeoutMs: 100..12000 (default 12000)}`. Responses are limited to 3 MB.
+Network errors throw; HTTP 4xx/5xx return normally.
+
+## Host API (`import * as plugin from "plugin"`, see `app/types/host.d.ts`)
+
+```ts
+plugin.open(id, source, {storageDir}): Promise<string>   // metadata JSON: id,name,version,author,type,userVariables,searchTypes,capabilities
+plugin.call(id, fn, argsJson): Promise<string | null>     // plugin[fn](...JSON.parse(argsJson)) -> JSON string
+plugin.setEnv(id, {key: "value"})                         // replaces the env map (strings only)
+plugin.close(id)                                          // stops the thread, pending calls reject
+plugin.onLog((id, level, text) => {})
+```
+
+`open` only evaluates the script (no other side effects) and rejects with a readable
+Error if validation fails; `id` must equal the script's `plugin.id`. Requires `ui.run(app)` first
+(results are delivered through the app event loop, like the `http` module).
+
+## Compatibility notes
+
+andyplayer's Android host concatenates shared helpers (`lyrics_common.js`, `config_common.js`)
+in front of some plugins; mmplayer does not do that, so prepend them yourself to the source passed to `open`
+if a plugin needs them at load time.

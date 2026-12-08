@@ -1,0 +1,64 @@
+# 插件
+
+mmplayer 运行 **andyplayer 插件格式**的脚本（参见 andyplayer 的 `docs/PLUGIN_API.md`），
+现有 andyplayer 的音乐/歌词插件无需修改即可加载。
+原生模块：`src/mod_plugin.cpp`（`import * as plugin from "plugin"`）。
+
+## 插件格式
+
+插件是一个 ES5 风格脚本，定义全局 `var plugin = {...}`：
+
+```js
+var plugin = {
+  id: 'my.music', name: 'My Music', version: '1.0.0', author: 'me',
+  type: 'music',                       // 'music' | 'lyrics'
+  userVariables: [],                   // 可选：设置表单（用 env.get 读取）
+  searchTypes: ['song'],               // 可选
+  search: function (keyword, page) { return {items: [], hasMore: false}; },
+  getMediaSource: function (song) { return {url: '...', headers: {}}; }
+};
+```
+
+规则：`id` 匹配 `^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`；`name` 1..100 字符；`version` 1..40；
+`type` 为 `music` 或 `lyrics`。`capabilities` = `plugin` 上实际存在的函数名。
+所有函数同步（返回 thenable 视为错误）；结果须可 JSON 序列化（最大 3 MB）。
+
+## 沙箱
+
+每个插件独占一个 QuickJS 运行时与专用线程（同一插件的调用串行），堆 32 MB、栈 1 MB，
+仅有标准 ES 内置对象：无 `std`/`os`/模块/`import`，不能访问文件系统或任何宿主对象。
+每次调用有 15 秒墙钟预算（真正的中断，可终止死循环），超时则以 `Error("plugin call timed out")` 拒绝。
+环境变量 `MMPLAYER_PLUGIN_TIMEOUT_MS` 可覆盖预算（测试用）。
+
+## 插件内可用 API（均为同步）
+
+| API | 说明 |
+| --- | --- |
+| `http.get(url, headers?, opts?)` | -> `{status, headers（小写键）, body}` |
+| `http.post(url, body, headers?, opts?)` | 字符串 body 原样发送，否则 `JSON.stringify` 并默认 `Content-Type: application/json` |
+| `storage.get(k)` / `set(k, v)` / `remove(k)` | JSON 值，持久化到 `<storageDir>/<pluginId>.json` |
+| `env.get(k)` / `env.getAll()` | 只读，由宿主通过 `plugin.setEnv` 提供；未知键返回 `null` |
+| `crypto.md5(s)` / `crypto.hmacMd5(key, s)` | UTF-8 -> 小写十六进制 |
+| `util.base64Encode(s)` / `base64Decode(b64)` | UTF-8 |
+| `console.log/warn/error` | 转发给 `plugin.onLog`（截断 4000 字符） |
+
+`opts`：`{followRedirects: true, timeoutMs: 100..12000（默认 12000）}`。响应最大 3 MB。
+网络错误抛出异常；HTTP 4xx/5xx 正常返回。
+
+## 宿主 API（`import * as plugin from "plugin"`，见 `app/types/host.d.ts`）
+
+```ts
+plugin.open(id, source, {storageDir}): Promise<string>   // 元数据 JSON：id,name,version,author,type,userVariables,searchTypes,capabilities
+plugin.call(id, fn, argsJson): Promise<string | null>     // plugin[fn](...JSON.parse(argsJson)) -> JSON 字符串
+plugin.setEnv(id, {key: "value"})                         // 替换环境表（仅字符串）
+plugin.close(id)                                          // 停止线程，未完成的调用被拒绝
+plugin.onLog((id, level, text) => {})
+```
+
+`open` 只执行脚本求值（无其他副作用），校验失败时以可读的 Error 拒绝；`id` 必须与脚本中的 `plugin.id` 一致。
+需先调用 `ui.run(app)`（结果经应用事件循环回送，与 `http` 模块相同）。
+
+## 兼容性说明
+
+andyplayer 的 Android 宿主会把共享脚本（`lyrics_common.js`、`config_common.js`）拼接到部分插件前面；
+mmplayer 不做拼接，如插件在加载时需要它们，请自行把它们拼到传给 `open` 的源码前面。
