@@ -42,7 +42,7 @@ cmake --build build --config Release
 ## Plugins
 andyplayer-compatible plugin scripts: see [docs/plugins.md](docs/plugins.md) / [中文](docs/plugins.zh-CN.md).
 Minimal samples live in `examples/plugins/` (copied into the release packages as `plugins/` next to the executable, switchable on the plugin page); the optional set in [plugins/](plugins/README.md) is also published as `mmplayer-plugins-<version>.zip`. Plugins may use unstable third-party APIs, see the disclaimer there.
-Data directory / portable mode (`mmplayer.json`): see [docs/config.md](docs/config.md) / [中文](docs/config.zh-CN.md).
+Data directory / portable mode (`mmplayer.json`): see [docs/config.md](docs/config.md) / [中文](docs/config.zh-CN.md). Theming / customisation: [docs/theming.md](docs/theming.md) / [中文](docs/theming.zh-CN.md).
 
 ## License
 mmplayer's own code is MIT-licensed (see `LICENSE`, © 2026 BBDXF). The JS runtime comes from drawgui's `drawgui_js` library (MIT, includes quickjs-ng, MIT).

@@ -65,6 +65,18 @@ export const THEMES = [
   { id: "fluent2", name: "Fluent 2" }, { id: "material3", name: "Material 3" },
   { id: "ant", name: "Ant Design" }, { id: "shadcn", name: "shadcn/ui" },
 ];
+/** user theme dirs: <dataDir>/themes/<name>/theme.json (full theme packs), listed after the built-ins */
+export const USER_THEME_DIR: Record<string, string> = {};
+try {
+  const list: any[] = sys.readdir(configDir() + "/themes") || [];
+  for (const x of list.filter((x) => x.dir && !x.name.startsWith(".")).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    const d = configDir() + "/themes/" + x.name;
+    if (!sys.exists(d + "/theme.json")) continue;
+    const id = "user:" + x.name;
+    USER_THEME_DIR[id] = d;
+    THEMES.push({ id, name: x.name });
+  }
+} catch (e) { dbg("user themes scan: " + (e as Error).message); }
 const DEFAULTS: Config = {
   dark: false, theme: "fluent2", folders: [], volume: 100, muted: false, mode: "seq",
   current: -1, pos: 0, lastFolder: "",

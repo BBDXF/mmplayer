@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "base": { "radius.md": 12, "radius.control": 10 },
+  "variants": {
+    "light": { "color.primary": "#E91E63FF" },
+    "dark": { "color.primary": "#F48FB1FF" }
+  }
+}

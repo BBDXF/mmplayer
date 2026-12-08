@@ -36,7 +36,7 @@ cmake --build build --config Release
 
 ## 插件与数据目录
 插件脚本（兼容 andyplayer）：[docs/plugins.zh-CN.md](docs/plugins.zh-CN.md) / [English](docs/plugins.md)。最小示例在 `examples/plugins/`（随发布包放在可执行文件旁的 `plugins/`，可在插件页禁用）；可选的插件集在 [plugins/](plugins/README.zh-CN.md)，也单独发布为 `mmplayer-plugins-<版本>.zip`。插件可能使用不稳定的第三方接口，见其中的免责声明。
-数据目录 / 便携模式（`mmplayer.json`）：[docs/config.zh-CN.md](docs/config.zh-CN.md) / [English](docs/config.md)。
+数据目录 / 便携模式（`mmplayer.json`）：[docs/config.zh-CN.md](docs/config.zh-CN.md) / [English](docs/config.md)。 主题与自定义：[docs/theming.zh-CN.md](docs/theming.zh-CN.md) / [English](docs/theming.md)。
 
 ## 使用本地 drawgui 开发
 默认构建下载固定版本并校验的 drawgui（`cmake/Deps.cmake`）。要使用本地 drawgui 安装，设置 `MMPLAYER_DRAWGUI_LOCAL`（cmake 选项或环境变量）：

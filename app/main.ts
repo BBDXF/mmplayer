@@ -7,7 +7,7 @@ import { dg } from "drawgui";
 import * as sys from "sys";
 import { norm, isAudio } from "./util.js";
 import { cfg, saveConfig } from "./config.js";
-import { app, window, K, ICON, setVariant, setThemePack } from "./ctx.js";
+import { app, window, K, ICON, setVariant, setThemePack, loadUserCss } from "./ctx.js";
 import * as store from "./store.js";
 import * as S from "./store.js";
 import * as VM from "./vm.js";
@@ -30,6 +30,7 @@ import * as onlinePage from "./onlinepage.js";
 import * as pluginsView from "./pluginsview.js";
 
 style.load();
+loadUserCss();
 const n = shell.build();
 const bar = { lyricText: VM.lyricText, reloadLyrics: VM.reloadLyrics };
 const grp = groups.create(n.content, {
