@@ -95,7 +95,7 @@ export const sub = computed(() => {
 // --- the playing track, its cover and lyrics (player bar + now-playing page) ---
 /** the playing Track (changes only when it is another one) */
 export const track = computed<Track | null>(() => (S.trackRev(), P.current()));
-export const hasCover = computed(() => { const t = track(); return !!(t && coverBytes(t)); });
+export const hasCover = computed(() => { S.coverRev(); const t = track(); return !!(t && coverBytes(t)); });
 const lyricsRev = signal(0);
 /** re-read the lyrics of the playing track (after the .lrc file changed) */
 export const reloadLyrics = () => lyricsRev.update((v) => v + 1);

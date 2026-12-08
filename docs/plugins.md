@@ -99,4 +99,16 @@ enabled lyrics plugins in parallel (errors go to the plugin log and do not abort
 differ > 10 s), -0.2 for a version mismatch (live / instrumental ...), accept >= 0.72, text normalised (case, punctuation, NFKC; CJK kept).
 The first keyword round with an acceptable candidate wins; `getLyricById` is tried on its best 3 and the first valid LRC is cached.
 If every plugin answered but nothing matched, a `.none` marker is written for 3 days (not written when any plugin errored).
-A translation line at the same timestamp is shown as a smaller second line. Music plugins' `getLyric` (online tracks) is not used yet.
+A translation line at the same timestamp is shown as a smaller second line.
+
+## Online songs
+
+Songs returned by a `music` plugin are first-class tracks (`Track.online = {plugin, song}`). Their key (used as `Track.path`,
+in the queue and in playlists) is `online:<pluginId>:<songId>`; the same key is the same song. `queue.json` and `playlists.json`
+keep the key strings and add a side map `online: {"<key>": {plugin, song}}` containing only the referenced entries
+(`playlists.json` stays a bare array when no playlist holds an online song, else `{playlists, online}`), so a restored list
+rebuilds its tracks; if the plugin is missing/disabled the item stays and playing it fails with "插件 X 不可用".
+The URL is never stored: at play time `getMediaSource(song)` is called, only `http(s)` URLs are accepted, `headers` are handed to mpv
+(User-Agent / Referer as mpv options, the rest via `http-header-fields`), `backupUrls` are tried in order, and a stale result of a
+skipped track is dropped. `live` songs have no duration and ignore seeking. Lyrics: the plugin's own `getLyric(song)` first, then
+the lyrics plugins; the artwork URL is fetched through the `http` module.

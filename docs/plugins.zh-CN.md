@@ -92,3 +92,13 @@ mmplayer 不做拼接，如插件在加载时需要它们，请自行把它们�
 首个出现达标候选的关键词轮次即停止；对前 3 名依次调用 `getLyricById`，第一份有效 LRC 写入缓存。
 所有插件均正常返回但无候选时写入 3 天的 `.none` 未命中标记（有插件出错则不写）。同一时间戳的译文显示为原文下方的小字。
 音乐插件的 `getLyric`（在线曲目）暂未使用。
+
+## 在线歌曲
+
+音乐插件返回的歌曲是一等曲目（`Track.online = {plugin, song}`）。其 key（用作 `Track.path`，也是队列 / 歌单里保存的字符串）为
+`online:<pluginId>:<songId>`，key 相同即同一首歌。`queue.json` 与 `playlists.json` 保存 key 字符串，并增加 side map
+`online: {"<key>": {plugin, song}}`（只写被引用的条目；没有歌单含在线歌曲时 `playlists.json` 仍是纯数组，否则为 `{playlists, online}`），
+重启后据此重建曲目；插件缺失 / 被禁用时条目保留，播放时报“插件 X 不可用”。
+播放地址从不保存：播放时才调用 `getMediaSource(song)`，仅接受 `http(s)` 地址，`headers` 交给 mpv（User-Agent / Referer 作为 mpv 选项，
+其余走 `http-header-fields`），按序尝试 `backupUrls`，已被切走的曲目的迟到结果会被丢弃。`live` 歌曲无时长、忽略 seek。
+歌词：先用该插件自己的 `getLyric(song)`，再走歌词插件；封面通过 `http` 模块取 `artwork` 地址。

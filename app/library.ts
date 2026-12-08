@@ -6,6 +6,7 @@ import { norm, base, stem, join, isAudio, cmp, dbg, debounce } from "./util.js";
 import type { Track, LibraryState, Group, GroupKind } from "./model.js";
 import * as S from "./store.js";
 import { libRev } from "./store.js";
+import { ensureOnline, isOnlineKey } from "./online.js";
 import { cfg, cacheDir, configDir, readJson, writeJson } from "./config.js";
 
 export const lib: LibraryState = {
@@ -125,6 +126,7 @@ function setTracks(arr: Track[]) {
 
 // Track for any path (queue restore, dropped file): library entry, or a one-off with tags read right away.
 export function ensureTrack(path: string): Track {
+  if (isOnlineKey(path)) return ensureOnline(path); // online songs never touch the library / tag code
   path = norm(path);
   let t = lib.byPath.get(path);
   if (t) return t;

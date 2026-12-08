@@ -21,6 +21,8 @@ export interface Track {
   tTitle: string; tArtist: string; tAlbum: string; tTrack: string | number;
   fnArtist: string; fnTitle: string;
   adhoc?: boolean; // not in the library (dropped / restored file)
+  /** online song from a music plugin: `path` is the synthetic key `online:<plugin>:<songId>`, `song` the original plugin JSON */
+  online?: { plugin: string; song: any };
 }
 
 export interface Group {
@@ -33,6 +35,8 @@ export interface Group {
 export type GroupKind = "artists" | "albums" | "folders";
 
 export interface Playlist { id: number; name: string; tracks: string[] }
+/** side map stored next to track-key lists (queue.json / playlists.json) for online tracks */
+export type OnlineMap = Record<string, { plugin: string; song: any }>;
 
 /** Player state (the `pl` object). */
 export interface PlayerState {
@@ -64,7 +68,7 @@ export interface Config {
   [k: string]: unknown;
 }
 /** queue.json */
-export interface QueueDoc { items: string[]; orig: string[] | null }
+export interface QueueDoc { items: string[]; orig: string[] | null; online?: Record<string, { plugin: string; song: any }> }
 
 export interface LyricLine { t: number; text: string; tr?: string }
 export interface Lyrics { synced: boolean; lines: LyricLine[] }

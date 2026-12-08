@@ -26,7 +26,11 @@ const keyOf = (title: string, artist: string) => {
 };
 const dir = () => cacheDir() + "/lyrics";
 const nameOf = (t: Track) => ({ title: (t.title || stem(base(t.path))).trim(), artist: (t.artist || "").trim() });
-const fileOf = (t: Track) => { const n = nameOf(t); return dir() + "/" + keyOf(n.title, n.artist); };
+const fileOf = (t: Track) => {
+  if (t.online) { const k = t.path; return dir() + "/o" + h32(k, 0x811c9dc5) + h32(k, 0x1234567) + h32(k.split("").reverse().join(""), 0x9e3779b1); } // plugin + song id
+  const n = nameOf(t);
+  return dir() + "/" + keyOf(n.title, n.artist);
+};
 const isLrc = (s: unknown): s is string => typeof s === "string" && /\[\d{1,3}:\d{1,2}/.test(s);
 
 /** cached plugin lyric text for a track, or "" */
@@ -135,17 +139,29 @@ export function lookup(t: Track): Promise<string> {
 }
 
 async function doLookup(t: Track): Promise<string> {
-  const ids = enabledOf("lyrics");
-  if (!ids.length) return "";
   const cached = cachedText(t);
   if (cached) return cached;
+  const state = { errored: false };
+  if (t.online) {
+    const o = t.online;
+    if (o.song?.live === true) return "";
+    // the music plugin's own getLyric(song) first (only when it has that capability)
+    const info = S.plugins.peek().find((p) => p.id === o.plugin);
+    if (info && info.enabled && info.status === "ok" && info.capabilities.includes("getLyric")) {
+      try {
+        const lrc = await call<unknown>(o.plugin, "getLyric", { ...o.song, durationMs: Number(o.song?.duration) || 0 });
+        if (isLrc(lrc)) { sys.mkdir(dir()); sys.writeFile(fileOf(t) + ".lrc", lrc); return lrc; }
+      } catch (e) { state.errored = true; }
+    }
+  }
+  const ids = enabledOf("lyrics");
+  if (!ids.length) return "";
   if (negFresh(t)) return "";
   const { title, artist } = nameOf(t);
-  const durationMs = t.dur > 0 ? Math.round(t.dur * 1000) : 0;
-  const rawName = stem(base(t.path));
+  const durationMs = t.dur > 0 ? Math.round(t.dur * 1000) : t.online ? Number(t.online.song?.duration) || 0 : 0;
+  const rawName = t.online ? title : stem(base(t.path));
   const kws: string[] = [];
   for (const k of [(title + " " + artist).trim(), title, rawName]) if (k && !kws.includes(k)) kws.push(k);
-  const state = { errored: false };
   const tried = new Set<string>();
   for (const keyword of kws) {
     const cs = await searchRound(ids, { keyword, title, artist, durationMs }, state);

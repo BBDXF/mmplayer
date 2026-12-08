@@ -5,6 +5,8 @@ import { dbg, DEBUG, base, shuffleInPlace } from "./util.js";
 import type { PlayerState, PlayMode, Track } from "./model.js";
 import { cfg, saveConfigSoon, loadQueue, saveQueueSoon, saveConfig, saveQueue } from "./config.js";
 import { ensureTrack } from "./library.js";
+import { isOnline, onlineTrack, onlineMapOf, loadOnlineMap } from "./online.js";
+import * as plugins from "./plugins.js";
 import * as S from "./store.js";
 import { batch } from "drawgui/reactive";
 
@@ -64,12 +66,92 @@ function onMpv(e: any) {
   } else if (e.event === "end-file" && e.reason === "eof") {
     onEnded();
   } else if (e.event === "end-file" && e.reason === "error") {
+    if (tryBackup()) return;
     const t = current();
     pl.error = "无法播放 " + (t ? t.title : "") + "：" + (e.error ?? "error") + (lastMpvError ? " (" + lastMpvError + ")" : "");
     pl.errors++;
     pl.loaded = false;
-    if (pl.errors < 3 && pl.cur + 1 < pl.queue.length) setTimeout(() => next(true), 300); // skip broken files, but not forever
+    skipAfterError();
   }
+}
+// skip broken files, but not forever (3 in a row), and only if the user did not start something else meanwhile
+function skipAfterError() {
+  const g = playGen;
+  if (pl.errors < 3 && pl.cur + 1 < pl.queue.length) setTimeout(() => g === playGen && next(true), 300);
+}
+
+// --- online songs: the media URL is resolved at play time (never stored) ------------------------------------------
+let playGen = 0; // bumps on every play request: a late resolve of an older request is dropped
+let resolving = false;
+let srcState: { gen: number; urls: string[]; i: number; opts: string[]; hs: string[]; startAt: number } | null = null;
+const u8len = (s: string) => unescape(encodeURIComponent(s)).length;
+const opt = (k: string, v: string) => `${k}=%${u8len(v)}%${v}`; // mpv option syntax with explicit byte length (no escaping issues)
+const okUrl = (u: unknown): u is string => typeof u === "string" && /^https?:\/\/\S+$/i.test(u);
+
+// http-header-fields is a global string list (values may hold commas): set it with change-list before every loadfile, cleared for everything else
+function setHeaders(hs: string[]) {
+  try {
+    mpv.command(["change-list", "http-header-fields", "clr", ""]);
+    for (const h of hs) mpv.command(["change-list", "http-header-fields", "append", h]);
+  } catch (e) { dbg("http-header-fields: " + (e as Error).message); }
+}
+function loadUrl(url: string, opts: string[], startAt: number, hs: string[]) {
+  setHeaders(hs);
+  const o = opts.slice();
+  if (startAt > 0) o.push("start=" + startAt);
+  mpv.command(["loadfile", url, "replace", "-1", o.join(",")]);
+}
+function tryBackup(): boolean {
+  const s = srcState;
+  if (!s || s.gen !== playGen || s.i + 1 >= s.urls.length) return false;
+  s.i++;
+  dbg("backup url " + s.i);
+  try { loadUrl(s.urls[s.i], s.opts, s.startAt, s.hs); return true; } catch { return false; }
+}
+function failPlay(t: Track, msg: string) {
+  pl.error = "无法播放 " + t.title + "：" + msg;
+  pl.errors++;
+  pl.loaded = false;
+  pl.paused = true;
+  skipAfterError();
+}
+function startOnline(t: Track, startAt: number, gen: number) {
+  const o = t.online!;
+  const info = S.plugins.peek().find((p) => p.id === o.plugin);
+  if (!info || info.type !== "music" || info.status !== "ok" || !info.enabled) return failPlay(t, `插件 ${o.plugin} 不可用`);
+  resolving = true;
+  plugins.call<any>(o.plugin, "getMediaSource", o.song).then((r) => {
+    if (gen !== playGen) return; // user moved on
+    resolving = false;
+    const urls = [r?.url, ...(Array.isArray(r?.backupUrls) ? r.backupUrls.slice(0, 8) : [])].filter(okUrl);
+    if (!okUrl(r?.url) || !urls.length) return batch(() => failPlay(t, "插件没有返回有效的 http(s) 地址"));
+    const opts: string[] = [];
+    const hs: string[] = [];
+    const h = r.headers && typeof r.headers === "object" ? r.headers : {};
+    for (const k of Object.keys(h)) {
+      const v = String(h[k]);
+      if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/.test(k) || /[\r\n]/.test(v)) continue;
+      const lk = k.toLowerCase();
+      if (lk === "user-agent") opts.push(opt("user-agent", v));
+      else if (lk === "referer" || lk === "referrer") opts.push(opt("referrer", v));
+      else hs.push(`${k}: ${v}`);
+    }
+    batch(() => {
+      lastMpvError = "";
+      srcState = { gen, urls, i: 0, opts, hs, startAt: o.song?.live === true ? 0 : startAt };
+      try {
+        loadUrl(urls[0], opts, srcState.startAt, hs);
+        mpv.setProperty("pause", false);
+        pl.paused = false;
+        pl.loaded = true;
+      } catch (err) { failPlay(t, (err as Error).message); }
+      touchTrack();
+    });
+  }, (err) => {
+    if (gen !== playGen) return;
+    resolving = false;
+    batch(() => { failPlay(t, String((err as Error)?.message ?? err)); touchTrack(); });
+  });
 }
 
 function onEnded() {
@@ -88,13 +170,26 @@ function onEnded() {
 // --- playing --------------------------------------------------------------------------------------------
 function playIndex0(i: number, startAt = 0) {
   if (i < 0 || i >= pl.queue.length) return;
+  const gen = ++playGen;
+  resolving = false;
+  srcState = null;
   pl.cur = i;
   pl.pos = startAt;
   pl.duration = pl.queue[i].dur || 0;
   pl.error = "";
   lastMpvError = "";
   const t = pl.queue[i];
+  if (isOnline(t)) {
+    try { mpv.command(["stop"]); } catch (e) {}
+    pl.loaded = false;
+    dbg("resolve " + t.path);
+    startOnline(t, startAt, gen);
+    touchTrack();
+    persist();
+    return;
+  }
   dbg("loadfile " + t.path);
+  setHeaders([]);
   try {
     mpv.command(startAt > 0 ? ["loadfile", t.path, "replace", "-1", "start=" + startAt] : ["loadfile", t.path]);
     mpv.setProperty("pause", false);
@@ -142,6 +237,7 @@ function reshuffle(keepCurrent: boolean) {
 
 export function togglePause() {
   if (pl.cur < 0) return pl.queue.length ? playIndex(0) : undefined;
+  if (resolving) return;
   if (!pl.loaded) return playIndex(pl.cur, pl.startAt || (pl.pos > 1 ? pl.pos : 0)), (pl.startAt = 0);
   mpv.setProperty("pause", !pl.paused);
 }
@@ -160,6 +256,7 @@ export function prev() {
 }
 export function seekTo(sec: number) {
   sec = Math.max(0, sec);
+  if (current()?.online?.song?.live === true) return; // live streams have no timeline
   if (!pl.loaded) {
     pl.startAt = sec;
     pl.pos = sec;
@@ -260,7 +357,11 @@ export function jumpTo(i: number) {
 }
 
 // --- persistence ------------------------------------------------------------------------------------------------------
-const queueDoc = () => ({ items: pl.queue.map((t) => t.path), orig: pl.orig ? pl.orig.map((t) => t.path) : null });
+const queueDoc = () => {
+  const items = pl.queue.map((t) => t.path), orig = pl.orig ? pl.orig.map((t) => t.path) : null;
+  const online = onlineMapOf(orig ? [...items, ...orig] : items); // only referenced entries
+  return online ? { items, orig, online } : { items, orig };
+};
 function persist() {
   cfg.current = pl.cur;
   saveConfigSoon();
@@ -284,6 +385,7 @@ export function flush() {
 // restore the saved queue paused: nothing is loaded into mpv until the user presses play
 function restore0() {
   const q = loadQueue();
+  loadOnlineMap(q.online);
   pl.queue = (q.items ?? []).map(ensureTrack);
   pl.orig = pl.mode === "shuffle" && q.orig ? q.orig.map(ensureTrack) : null;
   if (pl.mode === "shuffle" && !pl.orig) pl.orig = pl.queue.slice();
@@ -302,3 +404,21 @@ export const setMode = (m: PlayMode) => batch(() => setMode0(m));
 export const stop = () => batch(() => stop0());
 
 export const restore = () => batch(() => restore0());
+
+// --- API for online browsing (songs come from music plugin `pluginId`) -------------------------------------------------------
+const tracksOf = (songs: any[], pluginId: string) => songs.filter((s) => s && s.id != null && s.id !== "").map((s) => onlineTrack(pluginId, s));
+/** replace the queue with `songs` and start at `index` (like playList for library lists) */
+export function playOnline(songs: any[], index: number, pluginId: string) {
+  const tracks = tracksOf(songs, pluginId);
+  if (tracks.length) playList(dedupe(tracks), Math.max(0, Math.min(index, tracks.length - 1)));
+}
+/** append (or insert after the current track with `next`); `play` replaces the queue and starts the first */
+export function addOnline(songs: any[], pluginId: string, o: { play?: boolean; next?: boolean } = {}) {
+  const tracks = dedupe(tracksOf(songs, pluginId));
+  if (o.play) return playList(tracks, 0);
+  if (o.next) return playNext(tracks.filter((t) => !pl.queue.includes(t)));
+  enqueue(tracks.filter((t) => !pl.queue.includes(t)));
+}
+const dedupe = (ts: Track[]) => [...new Set(ts)];
+/** append tracks to the queue (same as enqueue) */
+export const queueAdd = enqueue;

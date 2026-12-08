@@ -25,6 +25,8 @@ export const error = signal("");
 export const queue = signal<Track[]>([]);
 /** bumps on every (re)start of a track, even the same index: lyrics / cover reload */
 export const trackRev = signal(0);
+/** bumps when an online cover finished loading (or failed) */
+export const coverRev = signal(0);
 
 // --- data versions ---
 export const libRev = signal(0); // library tracks / tags / scan progress changed (throttled while scanning)

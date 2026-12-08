@@ -65,6 +65,11 @@ export function loadLyrics(t: Track | null): FoundLyrics | null {
   return res;
 }
 function find(t: Track): FoundLyrics | null {
+  if (t.online) { // no local files: only the cached plugin lyric
+    const c = t.online.song?.live === true ? "" : cachedText(t);
+    const r = c ? parseLrc(c) : null;
+    return r && r.lines.length ? { src: "plugin", ...r } : null;
+  }
   const dir = parentOf(t.path);
   const cands = [stem(t.path) + ".lrc", stem(t.path) + ".LRC"];
   if (t.artist && t.title) cands.push(`${dir}/${t.artist} - ${t.title}.lrc`);

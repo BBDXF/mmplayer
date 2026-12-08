@@ -8,7 +8,7 @@
 import * as ui from "drawgui";
 import { dg } from "drawgui";
 import { K, app } from "./ctx.js";
-import { coverKey, peek, coverBytes } from "./covers.js";
+import { coverKey, peek, coverBytes, onReady } from "./covers.js";
 
 const PER_TICK = 2, MAX_IMAGES = 600;
 const want = new Map(); // node -> {key, t, max} | null
@@ -76,6 +76,11 @@ function pump() {
   }
   if (queue.length) timer = setTimeout(pump, 0);
 }
+// an online cover arrived: re-queue the nodes that want it
+onReady((k) => {
+  for (const [node, w] of want) if (w && w.key.startsWith(k + "\0") && shown.get(node) !== w.key) queue.push(node);
+  if (queue.length && timer === null) timer = setTimeout(pump, 0);
+});
 /** `max`: longest side in px to keep (≈2x the shown size; use the same value for the same album to share one decode). t = null clears the node. */
 export function bind(node: any, t: any, max = 128) {
   node = ui.unwrap(node); // key the maps by the raw handle
