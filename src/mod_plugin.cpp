@@ -163,7 +163,7 @@ struct Out {
   std::string plugin;
   int id = 0;
   bool ok = true, is_open = false;
-  std::string text, level;
+  std::string text, level, real;  // real: adopted id (open with null id)
 };
 struct Plug {
   std::string id, storage_dir;
@@ -179,6 +179,7 @@ struct Plug {
   std::map<std::string, std::string> store;     // plugin thread only (JSON text per key)
   JSContext* ctx = nullptr;
   bool opened = false;                          // main thread
+  bool adopt = false;                           // opened with a null id: take plugin.id from the script
 };
 struct State {
   std::mutex mu;
@@ -526,7 +527,8 @@ bool run_open(Plug* p, const std::string& src, std::string* res) {
   std::string id = sprop("id"), name = sprop("name"), ver = sprop("version"), type = sprop("type");
   static const std::regex idre("^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$");
   if (!std::regex_match(id, idre)) return fail("invalid plugin.id");
-  if (id != p->id) return fail("plugin.id '" + id + "' does not match requested id '" + p->id + "'");
+  if (p->adopt) { p->id = id; p->adopt = false; load_store(p); }
+  else if (id != p->id) return fail("plugin.id '" + id + "' does not match requested id '" + p->id + "'");
   if (name.empty() || name.size() > 100) return fail("plugin.name must be 1..100 chars");
   if (ver.empty() || ver.size() > 40) return fail("plugin.version must be 1..40 chars");
   if (type != "music" && type != "lyrics") return fail("plugin.type must be 'music' or 'lyrics'");
@@ -636,6 +638,7 @@ void thread_main(std::shared_ptr<Plug> p) {
     p->deadline = steady_ms() + budget_ms();
     Out o; o.plugin = p->id; o.id = t.id; o.is_open = t.open;
     o.ok = t.open ? run_open(p.get(), t.text, &o.text) : run_call(p.get(), t, &o.text);
+    if (t.open && o.ok) o.real = p->id;
     if (!o.ok && p->timed_out) o.text = "plugin call timed out";
     JS_FreeValue(ctx, JS_GetException(ctx));
     if (t.open && !o.ok) { push(std::move(o)); break; }
@@ -694,9 +697,11 @@ JSValue js_open(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   if (argc < 3) return JS_ThrowTypeError(ctx, "plugin.open(id, source, {storageDir})");
   dg_app_t* app = host_app();
   if (!app) return JS_ThrowInternalError(ctx, "plugin.open: call ui.run(app) first");
-  std::string id = tostr(ctx, argv[0]), src = tostr(ctx, argv[1]);
-  static const std::regex idre("^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$");
-  if (!std::regex_match(id, idre)) return JS_ThrowTypeError(ctx, "plugin.open: invalid plugin id");
+  bool adopt = JS_IsNull(argv[0]) || JS_IsUndefined(argv[0]);
+  static int probe_n = 0;
+  std::string id = adopt ? "__probe" + std::to_string(++probe_n) : tostr(ctx, argv[0]), src = tostr(ctx, argv[1]);
+  static const std::regex idre("^[A-Za-z0-9_][A-Za-z0-9._-]{0,79}$");
+  if (!adopt && !std::regex_match(id, idre)) return JS_ThrowTypeError(ctx, "plugin.open: invalid plugin id");
   if (S.plugs.count(id)) return JS_ThrowTypeError(ctx, "plugin.open: plugin '%s' already open", id.c_str());
   std::string dir;
   if (JS_IsObject(argv[2])) { JSValue d = JS_GetPropertyStr(ctx, argv[2], "storageDir"); dir = JS_IsString(d) ? tostr(ctx, d) : ""; JS_FreeValue(ctx, d); }
@@ -707,7 +712,7 @@ JSValue js_open(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   JSValue pr = new_pending(ctx, id, true, &rid);
   if (JS_IsException(pr)) return pr;
   auto p = std::make_shared<Plug>();
-  p->id = id; p->storage_dir = dir;
+  p->id = id; p->storage_dir = dir; p->adopt = adopt;
   S.plugs[id] = p;
   p->th = std::thread(thread_main, p);
   Task t; t.id = rid; t.open = true; t.text = src;
@@ -801,6 +806,10 @@ bool pump_plugin(JSContext* ctx) {
     if (it == S.pending.end()) continue;  // plugin closed meanwhile
     auto pd = it->second;
     S.pending.erase(it);
+    if (o.ok && o.is_open && !o.real.empty() && o.real != o.plugin) {  // adopted id: rekey, or reject a duplicate
+      if (S.plugs.count(o.real)) { o.ok = false; o.text = "duplicate plugin id '" + o.real + "'"; }
+      else { auto pl = S.plugs[o.plugin]; S.plugs.erase(o.plugin); S.plugs[o.real] = pl; }
+    }
     JSValue v = o.ok ? (o.text == "null" && !o.is_open ? JS_NULL : JS_NewStringLen(ctx, o.text.data(), o.text.size())) : make_err(ctx, o.text);
     JSValue r = JS_Call(ctx, o.ok ? pd.res : pd.rej, JS_UNDEFINED, 1, &v);
     if (JS_IsException(r)) ok = false;

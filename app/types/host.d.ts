@@ -43,7 +43,8 @@ declare module "media" {
 }
 declare module "plugin" {
   /** Evaluates an andyplayer-compatible plugin script on its own thread; resolves to metadata JSON. */
-  export function open(id: string, source: string, opts: { storageDir: string }): Promise<string>;
+  /** `id` may be null: the id is then taken from the script's plugin.id (duplicates of an already open id reject). */
+  export function open(id: string | null, source: string, opts: { storageDir: string }): Promise<string>;
   /** Calls plugin[fn](...JSON.parse(argsJson)); resolves to the JSON result string (or null). */
   export function call(id: string, fn: string, argsJson: string): Promise<string | null>;
   export function setEnv(id: string, env: Record<string, string>): void;

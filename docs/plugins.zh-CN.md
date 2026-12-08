@@ -48,7 +48,7 @@ var plugin = {
 ## 宿主 API（`import * as plugin from "plugin"`，见 `app/types/host.d.ts`）
 
 ```ts
-plugin.open(id, source, {storageDir}): Promise<string>   // 元数据 JSON：id,name,version,author,type,userVariables,searchTypes,capabilities
+plugin.open(id | null, source, {storageDir}): Promise<string>   // 元数据 JSON：id,name,version,author,type,userVariables,searchTypes,capabilities
 plugin.call(id, fn, argsJson): Promise<string | null>     // plugin[fn](...JSON.parse(argsJson)) -> JSON 字符串
 plugin.setEnv(id, {key: "value"})                         // 替换环境表（仅字符串）
 plugin.close(id)                                          // 停止线程，未完成的调用被拒绝
@@ -62,3 +62,14 @@ plugin.onLog((id, level, text) => {})
 
 andyplayer 的 Android 宿主会把共享脚本（`lyrics_common.js`、`config_common.js`）拼接到部分插件前面；
 mmplayer 不做拼接，如插件在加载时需要它们，请自行把它们拼到传给 `open` 的源码前面。
+
+## 插件目录与管理器（`app/plugins.ts`）
+
+插件放在 `<configDir>/plugins/`（如 `~/.config/mmplayer/plugins/`，缺失时自动创建），其中每个 `*.js` 都是候选插件。
+`plugins.ts` 在启动后不久扫描一次，插件管理页可见时每 3 秒扫描（`setWatching(true)`），也可按需 `scan()`。
+按文件内容哈希热重载：变化的文件关闭后重开，删除的关闭，新增的打开，未变化的不动。
+出错的插件仍留在列表中（`status: 'error'` + 原因）；id 重复时按文件名顺序第一个生效。
+`plugin.open(null, source, opts)` 直接从脚本读取 id。状态保存在配置目录 `plugins.json`
+（`{disabled: [id], env: {id: {key: value}}}`）；禁用的插件会被关闭（无线程）。store 信号：`plugins`、`pluginLogs`。
+接口：`setEnabled`、`setEnv` / `getEnv`（若插件定义了 `onConfigChanged(key)` 则调用）、`remove`、`importFile`、
+`call<T>(id, fn, ...args)`、`enabledOf(type)`。示例：`examples/plugins/example-music.js`、`example-lyrics.js`（复制到插件目录即可）。

@@ -49,7 +49,7 @@ Network errors throw; HTTP 4xx/5xx return normally.
 ## Host API (`import * as plugin from "plugin"`, see `app/types/host.d.ts`)
 
 ```ts
-plugin.open(id, source, {storageDir}): Promise<string>   // metadata JSON: id,name,version,author,type,userVariables,searchTypes,capabilities
+plugin.open(id | null, source, {storageDir}): Promise<string>   // metadata JSON: id,name,version,author,type,userVariables,searchTypes,capabilities
 plugin.call(id, fn, argsJson): Promise<string | null>     // plugin[fn](...JSON.parse(argsJson)) -> JSON string
 plugin.setEnv(id, {key: "value"})                         // replaces the env map (strings only)
 plugin.close(id)                                          // stops the thread, pending calls reject
@@ -65,3 +65,16 @@ Error if validation fails; `id` must equal the script's `plugin.id`. Requires `u
 andyplayer's Android host concatenates shared helpers (`lyrics_common.js`, `config_common.js`)
 in front of some plugins; mmplayer does not do that, so prepend them yourself to the source passed to `open`
 if a plugin needs them at load time.
+
+## Plugin directory and manager (`app/plugins.ts`)
+
+Plugins live in `<configDir>/plugins/` (e.g. `~/.config/mmplayer/plugins/`; created on demand); every `*.js`
+file there is a candidate. `plugins.ts` scans it at startup (shortly after the first frame), every 3 s while the plugin
+manager page is visible (`setWatching(true)`) and on demand (`scan()`). A per-file content hash drives
+hot reload: changed files are closed + reopened, removed files closed, new files opened, unchanged ones untouched.
+Broken plugins stay in the list (`status: 'error'` + message); for duplicate ids the first file (name order) wins.
+`plugin.open(null, source, opts)` takes the id from the script itself. State: `plugins.json` in the config dir
+(`{disabled: [ids], env: {id: {key: value}}}`); disabled plugins are closed (no thread). Store signals: `plugins`, `pluginLogs`.
+API: `setEnabled`, `setEnv` / `getEnv` (calls `plugin.onConfigChanged(key)` if defined), `remove`, `importFile`,
+`call<T>(id, fn, ...args)`, `enabledOf(type)`. Examples: `examples/plugins/example-music.js`, `example-lyrics.js`
+(copy them into the plugin directory).

@@ -2,6 +2,7 @@
 //   mmplayer [folder]   (a folder argument is added to the library)
 // Env: MMPLAYER_SYSTEM_FRAME=1 system title bar.
 import * as ui from "drawgui";
+import * as plugins from "./plugins.js";
 import { dg } from "drawgui";
 import * as sys from "sys";
 import { norm, isAudio } from "./util.js";
@@ -151,12 +152,13 @@ ui.on(window, "drop_complete", () => handleDrop(dropped.splice(0)));
 
 ui.on(window, "window_closed", () => {
   media.cleanup();
+  plugins.closeAll();
   P.flush();
   PD.flushPlaylists();
   ui.quit(0);
 });
 // clean shutdown on SIGTERM/SIGINT (stray processes would keep the MPRIS bus name)
-(globalThis as any).__mmOnSignal = () => (media.cleanup(), P.flush(), PD.flushPlaylists(), saveConfig(), ui.quit(0));
+(globalThis as any).__mmOnSignal = () => (media.cleanup(), plugins.closeAll(), P.flush(), PD.flushPlaylists(), saveConfig(), ui.quit(0));
 
 // --- startup -----------------------------------------------------------------------------------------------------------------------
 P.init();
@@ -168,5 +170,7 @@ L.loadCached();
 L.warmSearch();
 P.restore();
 if (cfg.folders.length) L.scan();
-media.init({ raise: () => dg.dg_window_restore(window), quit: () => (P.flush(), PD.flushPlaylists(), ui.quit(0)) });
+plugins.start();
+media.init({ raise: () => dg.dg_window_restore(window), quit: () => (plugins.closeAll(), P.flush(), PD.flushPlaylists(), ui.quit(0)) });
 
+setTimeout(() => plugins.setWatching(true), 2000);

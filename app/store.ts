@@ -2,7 +2,7 @@
 // Logic modules stay UI-free: they only import this file (and drawgui/reactive), never ctx or drawgui nodes.
 import { signal, batch } from "drawgui/reactive";
 import { cfg } from "./config.js";
-import type { Playlist, PlayMode, Track, View } from "./model.js";
+import type { PluginInfo, PluginLog, Playlist, PlayMode, Track, View } from "./model.js";
 
 // --- UI state ---
 /** kind: all | artists | albums | folders (arg = group key) | playlist (arg = id) | queue | settings | now */
@@ -41,3 +41,8 @@ export function set(patch: { view?: View; search?: string; dark?: boolean }) {
 }
 /** any signal (for lookup tables) */
 export type Sig = ReturnType<typeof signal<any>>;
+
+// --- plugins (plugins.ts owns the writes) ---
+export const plugins = signal<PluginInfo[]>([]);
+/** ring of the last 500 plugin log lines, newest last */
+export const pluginLogs = signal<PluginLog[]>([]);

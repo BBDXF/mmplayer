@@ -82,3 +82,17 @@ export interface LibraryState {
 
 export type ViewKind = "all" | "artists" | "albums" | "folders" | "playlist" | "queue" | "settings" | "now";
 export interface View { kind: ViewKind | (string & {}); arg: any }
+
+export interface PluginVar { key: string; name: string; hint?: string; secret?: boolean; multiline?: boolean }
+export interface PluginInfo {
+  id: string; name: string; version: string; author: string;
+  type: "music" | "lyrics";
+  file: string;
+  enabled: boolean;
+  status: "ok" | "error";
+  error?: string;
+  capabilities: string[];
+  userVariables: PluginVar[];
+  searchTypes?: string[];
+}
+export interface PluginLog { t: number; id: string; level: string; text: string }
