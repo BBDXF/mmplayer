@@ -18,7 +18,7 @@ export function create(parent: ui.Node) {
   const lines = () => VM.lyr()?.lines ?? [];
   const pad = () => (VM.lyr()?.synced ? PAD : 0);
   let pausedUntil = 0; // manual scrolling pauses auto-follow
-  let root!: ui.Box, img!: ui.Image, list!: ui.List;
+  let root!: ui.Box, img!: ui.Image, bg!: ui.Image, scrim!: ui.Box, stackN!: ui.Box, list!: ui.List;
   const rowsState = new Map<number, { root: ui.Node; row: number; text: ui.Text; tr: ui.Text }>(); // row root handle -> row widgets
 
   const bindRow = (row: number, r: ui.Node) => {
@@ -38,20 +38,23 @@ export function create(parent: ui.Node) {
   };
 
   render(() => (
-    <box class="now-view" ref={(b) => { root = b; }} direction="row" align="center" justify="center" width="100%" height="100%" grow={1} shrink={1} gap={() => (showLyrics() ? 56 : 0)}
+    <stack class="now-stack" ref={(b) => { stackN = b; }} width="100%" height="100%" overflow="clip" visible={() => S.view().kind === "now"}>
+    <image class="now-bg" width="100%" height="100%" image_fit="cover" image_blur={28} visible={false} ref={(i) => { bg = i; }} />
+    <box class="now-scrim" width="100%" height="100%" visible={() => VM.hasCover()} ref={(b) => { scrim = b; }} />
+    <box class="now-view" ref={(b) => { root = b; }} direction="row" align="center" justify="center" width="100%" height="100%" gap={() => (showLyrics() ? 56 : 0)}
       visible={() => S.view().kind === "now"}>
       <box class="now-side" direction="column" align="start" justify="center" width={SIZE} shrink={0} gap={20}>
         <box class="cover now-cover" width={SIZE} height={SIZE} shrink={0} overflow="clip">
           <image width={SIZE} height={SIZE} image_fit="cover" visible={false} ref={(i) => { img = i; }} />
           <text class="cover-note-big" width={SIZE} height={SIZE} text_align="center" text="♪" visible={() => !VM.hasCover()} />
         </box>
-        <box direction="column" justify="center" width={SIZE} shrink={1} gap={6}>
+        <box class="now-info" direction="column" justify="center" width={SIZE} shrink={1} gap={6}>
           <text class="now-title" width="100%" text={() => VM.track()?.title ?? "未在播放"} />
           <text class="now-artist" width="100%" text={() => VM.track()?.artist ?? ""} />
           <text class="page-sub" width="100%" text={() => VM.track()?.album ?? ""} />
         </box>
       </box>
-      <box direction="column" grow={1} shrink={1} min_width={0} height="100%" visible={showLyrics}>
+      <box class="now-lyrics" direction="column" grow={1} shrink={1} min_width={0} height="100%" visible={showLyrics}>
         <text class="lyr-empty" width="100%" height="100%" text_align="center" text="暂无歌词" visible={() => !VM.lyr()} />
         <list class="lyr-list" width="100%" grow={1} shrink={1} min_height={0} visible={() => !!VM.lyr()} ref={(l) => { list = l; }}
           rowHeight={ROW}
@@ -69,6 +72,7 @@ export function create(parent: ui.Node) {
           }} />
       </box>
     </box>
+    </stack>
   ), parent);
 
   // cover: decoded only while the page is shown
@@ -76,6 +80,7 @@ export function create(parent: ui.Node) {
     if (S.view().kind !== "now") return;
     const t = VM.track();
     CV.bind(img, VM.hasCover() && t ? t : null, SIZE * 2);
+    CV.bind(bg, VM.hasCover() && t ? t : null, 256);
   });
   // lyrics: repaint rows when the lyrics / current line change; keep the current line centred (unless the user scrolled; a new track / page forces it)
   let lastLyr: unknown = null, wasShown = false;
@@ -92,7 +97,7 @@ export function create(parent: ui.Node) {
   });
 
   return {
-    root, img, list, listNode: list,
+    root, img, bg, scrim, stack: stackN, list, listNode: list,
     rowNode: (i: number) => [...rowsState.values()].find((st) => st.row === i)?.root,
     range() { let first = 1e9, last = -1; for (const st of rowsState.values()) if (st.row >= 0) (first = Math.min(first, st.row), (last = Math.max(last, st.row))); return { first: last < 0 ? -1 : first, last }; },
     lyrics: () => { const l = VM.lyr(); return { shown: showLyrics.peek(), synced: !!l?.synced, cur: VM.lyricLine.peek(), count: lines().length, has: !!l, pausedUntil }; },

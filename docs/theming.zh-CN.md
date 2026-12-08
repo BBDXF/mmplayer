@@ -77,7 +77,7 @@ English: [theming.md](theming.md)
 | 歌曲表格 | `.song-table`（`border: none` 可去掉表格外框）、`.header` / `.header .cell`、单元格 `.tc`（`.sec` = 歌手/专辑/时长，`.cur` = 正在播放的行，`.playing` = 正在播放的标题）、`.cover-row`、`.row-btn` |
 | 分组 | `.group-list`、`.group-row`（`.active`）、`.group-name`、`.group-sub`、`.row-box` |
 | 播放栏 | `.playerbar`、`.bar-track`、`.bar-center`、`.bar-transport`、`.bar-progress`、`.bar-volume`、`.bar-sec`、`.cover` + `.cover-click`、`.cover-note`、`.track-title`、`.track-sub`、`.bar-lyric`、`.time`、`.btn-mode`（`.on`）、`.btn-prev`、`.btn-play`、`.btn-next`、`.btn-mute`、`.seek`、`.volume`（细轨道 / 滑块可用 `.dg-slider .track`、`.dg-slider .thumb` 设置高度、宽度和颜色；`.dg-slider:hover .thumb` 控制悬停时显示滑块） |
-| 正在播放 | `.now-view`、`.now-side`、`.now-cover`、`.now-title`、`.now-artist`、`.cover-note-big` |
+| 正在播放 | `.now-stack`、`.now-bg`（模糊封面背景）、`.now-scrim`（其上的半透明遮罩）、`.now-view`、`.now-side`、`.now-info`、`.now-lyrics`、`.now-cover`、`.now-title`、`.now-artist`、`.cover-note-big` |
 | 歌词 | `.lyr-list`、`.lyr-row`（`.cur`、`.past`）、`.lyr-text`、`.lyr-tr`、`.lyr-empty` |
 | 设置页 | `.settings`、`.section-title`、`.folder-list`、`.folder-row`、`.folder-path`、`.scan-status`、`.theme-chips` |
 | 对话框 / 菜单 | `.dialog`（`.name-dialog`、`.confirm-dialog`）、`.menu`、`.dlg-title` |
@@ -87,10 +87,12 @@ English: [theming.md](theming.md)
 
 ## 支持的 CSS
 
-样式表引擎支持 CSS 的一个子集，确切的选择器与属性清单见 drawgui 参考文档：[stylesheet.md](https://github.com/BBDXF/drawgui/blob/master/doc/reference/stylesheet.md)。简单说：类 / 类型 / `#id` 选择器、后代组合、状态伪类（`:hover :active :focus :focus-visible :checked :selected :disabled`）和 `var(--token)` 颜色。也支持**祖先**带状态的规则：`.nav-item:hover .icon { icon-color: var(--color-primary); }`（祖先上可用 `:hover :active :focus :focus-visible :checked :selected`，不支持 `:disabled`）。这类规则在状态变化时会让 drawgui 重新匹配整棵子树，请少用并写具体（用在一行或一个按钮上，不要用在页面或窗口根节点上）。
+样式表引擎支持 CSS 的一个子集，确切的选择器与属性清单见 drawgui 参考文档：[stylesheet.md](https://github.com/BBDXF/drawgui/blob/master/doc/reference/stylesheet.md)。简单说：类 / 类型 / `#id` 选择器、后代组合、状态伪类（`:hover :active :focus :focus-visible :focus-within :checked :selected :disabled`）和 `var(--token)` 颜色。也支持**祖先**带状态的规则：`.nav-item:hover .icon { icon-color: var(--color-primary); }`（祖先上可用 `:hover :active :focus :focus-visible :checked :selected`，不支持 `:disabled`）。这类规则在状态变化时会让 drawgui 重新匹配整棵子树，请少用并写具体（用在一行或一个按钮上，不要用在页面或窗口根节点上）。
 
-不支持（该规则会被跳过并给出警告，其余照常加载）：`@media` / `@import` 等 at-rule、`calc()`、属性选择器、`+` / `~`、`:not()`、`:focus-within`、`:first-child` 等、伪元素（`::before`）、同一复合选择器上的两个伪类（`:checked:hover`）、`!important`。属性请查参考文档。
+不支持（该规则会被跳过并给出警告，其余照常加载）：`@media` / `@import` 等 at-rule、`calc()`、属性选择器、`+` / `~`、`:not()`、`:first-child` 等、伪元素（`::before`）、同一复合选择器上的两个伪类（`:checked:hover`）、`!important`。属性请查参考文档。
 
 ## 需要了解的 drawgui 限制
+
+普通 box 默认有**不透明的填充**（`color.surface`）。想让背景透出来（如正在播放页的封面背景），要在其上每一层都写 `background-color: transparent`；遮罩 `.now-scrim`（surface 颜色加 `opacity`）是唯一的半透明层。`.search:focus-within` 用于高亮获得焦点的输入框。
 
 样式表语法是子集：没有 `@media`、`calc()`、`::before` / `::after`、属性选择器、`!important`，也没有 `.parent:hover .child`。`background: none` 不被接受，去掉渐变请用 `background-image: none`。样式表里的布局 / 尺寸属性不属于支持的入口。

@@ -39,6 +39,7 @@
 .page-title { font-size: 30px; font-weight: 700; color: var(--color-on-surface); background-color: transparent; }
 .page-sub { font-size: 13px; color: var(--color-on-surface-muted); background-color: transparent; }
 .page-cover { border-radius: 12px; background-color: var(--color-surface-alt); box-shadow: 0 6px 20px var(--color-shadow); }
+.search:focus-within { border-color: var(--color-primary); }
 .search { background-color: var(--color-surface-alt); border-color: var(--color-border); border-width: 1px; border-radius: 8px; }
 .page-head .search { background-color: var(--color-surface-alt); }
 
@@ -114,8 +115,11 @@
 .dg-slider:hover .thumb, .dg-slider .thumb:active { opacity: 1; }
 
 /* ---- now playing ---- */
-.now-view { background-color: var(--color-surface); }
-.now-side { background-color: transparent; }
+.now-stack { background-color: var(--color-surface); }
+.now-bg { background-color: transparent; }
+.now-scrim { background-color: var(--color-surface); opacity: 0.72; }
+.now-view { background-color: transparent; }
+.now-side, .now-info, .now-lyrics { background-color: transparent; }
 .now-cover { border-radius: 14px; box-shadow: 0 16px 40px var(--color-shadow); }
 .cover-note-big { color: var(--color-on-surface-muted); font-size: 96px; }
 .now-title { font-size: 28px; font-weight: 700; color: var(--color-on-surface); background-color: transparent; }
