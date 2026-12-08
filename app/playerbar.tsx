@@ -18,19 +18,19 @@ const volText = () => Math.round(S.muted() ? 0 : S.volume()) + "%";
 export function PlayerBar({ n }: { n: any }) {
   return (
     <box class="playerbar" direction="row" align="center" width="100%" height={84} shrink={0} padding_l={20} padding_r={20} gap={16} ref={(b) => { n.bar = b; }}>
-      <box direction="row" align="center" grow={1} shrink={1} basis={0} min_width={0} gap={12}>
+      <box class="bar-sec" direction="row" align="center" grow={1} shrink={1} basis={0} min_width={0} gap={12}>
         <box class="cover" direction="column" align="center" justify="center" width={56} height={56} shrink={0} overflow="clip">
           <image width={56} height={56} image_fit="cover" visible={false} ref={(i) => { n.coverImg = i; effect(() => { const t = track(); CV.bind(i, hasCover() ? t : null, 128); }); }} />
           <text class="cover-note" width={56} height={56} text_align="center" text="♪" visible={() => !hasCover()} />
         </box>
-        <box direction="column" grow={1} shrink={1} min_width={0} gap={2}>
+        <box class="bar-sec" direction="column" grow={1} shrink={1} min_width={0} gap={2}>
           <text class="track-title" width="100%" text={() => { const t = track(); return t ? t.title : S.error() ? "" : "未在播放"; }} />
-          <text class="track-sub" width="100%" text={() => { const t = track(); return S.error() ? S.error() : t ? `${t.artist} · ${t.album}` : ""; }} />
+          <text class="track-sub" width="100%" text={() => { const t = track(); return S.error() ? S.error() : t ? `${t.artist || "未知歌手"} · ${t.album || "未知专辑"}` : ""; }} />
           <text class="bar-lyric" width="100%" text={lyricText} ref={(t) => { n.blyric = t; }} />
         </box>
       </box>
-      <box direction="column" align="center" grow={0} shrink={1} width={420} min_width={0} gap={6}>
-        <box direction="row" align="center" justify="center" gap={10} height={40}>
+      <box class="bar-sec" direction="column" align="center" grow={0} shrink={1} width={420} min_width={0} gap={6}>
+        <box class="bar-sec" direction="row" align="center" justify="center" gap={10} height={40}>
           <button class={() => (S.mode() === "seq" ? "ghost" : "ghost on")} width={36} height={36} icon={() => ico(MODE_ICON[S.mode()])}
             tooltip={() => P.MODE_NAME[S.mode()] + "（Ctrl+M 切换）"} ref={(b) => { n.mode = b; }} onActivate={() => P.cycleMode()} />
           <button class="ghost" width={36} height={36} icon={ico("previous")} tooltip="上一首" ref={(b) => { n.prev = b; }} onActivate={() => P.prev()} />
@@ -38,14 +38,14 @@ export function PlayerBar({ n }: { n: any }) {
             ref={(b) => { n.play = b; }} onActivate={() => P.togglePause()} />
           <button class="ghost" width={36} height={36} icon={ico("next")} tooltip="下一首" ref={(b) => { n.next = b; }} onActivate={() => P.next()} />
         </box>
-        <box direction="row" align="center" width="100%" gap={6} height={22}>
+        <box class="bar-sec" direction="row" align="center" width="100%" gap={6} height={22}>
           <text class="time" width={40} text_align="right" text={() => fmt(S.pos())} />
           <slider grow={1} height={22} min={0} max={1} step={0.001} value={() => (S.duration() > 0 ? Math.min(1, S.pos() / S.duration()) : 0)}
             ref={(s) => { n.seek = s; }} onChange={(e) => P.seekFrac(e.value)} />
           <text class="time" width={40} text={() => (S.duration() > 0 ? fmt(S.duration()) : "0:00")} />
         </box>
       </box>
-      <box direction="row" align="center" justify="end" grow={1} shrink={1} basis={0} min_width={0} gap={8}>
+      <box class="bar-sec" direction="row" align="center" justify="end" grow={1} shrink={1} basis={0} min_width={0} gap={8}>
         <button class="ghost" width={36} height={36} icon={() => ico(S.muted() || S.volume() === 0 ? "mute" : "volume")} ref={(b) => { n.mute = b; }} onActivate={() => P.toggleMute()} />
         <slider width={100} height={22} min={0} max={1} step={0.01} value={() => (S.muted() ? 0 : S.volume() / 100)} ref={(s) => { n.vol = s; }} onChange={(e) => P.setVolume(e.value)} />
         <text class="time" width={36} text_align="right" tooltip={() => "音量 " + volText()} text={() => (S.muted() ? "静音" : volText())} />

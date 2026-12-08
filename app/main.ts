@@ -68,7 +68,7 @@ const acts = computed<Act[]>(() => {
 });
 n.act.forEach((b: ui.Button, i: number) => {
   ui.on(b, "activate", () => acts.peek()[i]?.[1]());
-  bind(b, { visible: () => !!acts()[i], text: () => acts()[i]?.[0] ?? "", icon: () => ICON[acts()[i]?.[2] ?? ""] || undefined });
+  bind(b, { class: () => (i === 0 && (!!VM.groupKind() || S.view().kind === "playlist") ? "accent-btn" : "btn"), visible: () => !!acts()[i], text: () => acts()[i]?.[0] ?? "", icon: () => ICON[acts()[i]?.[2] ?? ""] || undefined });
 });
 ui.on(n.plAdd, "activate", () => pls.create());
 

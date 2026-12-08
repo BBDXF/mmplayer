@@ -7,6 +7,8 @@ import { app, window, ICON, SYSTEM_FRAME } from "./ctx.js";
 import * as S from "./store.js";
 import * as VM from "./vm.js";
 import * as PB from "./playerbar.js";
+import * as CV from "./coverview.js";
+import { effect } from "drawgui/reactive";
 
 const NAV: [string, string, string][] = [
   ["all", "全部歌曲", "music-note"], ["artists", "歌手", "person"], ["albums", "专辑", "album"], ["folders", "文件夹", "folder-open"],
@@ -16,6 +18,8 @@ const plain = () => { const k = S.view().kind; return k !== "settings" && k !== 
 /** the global search box filters local lists only */
 /** online page without rows: the table box collapses (hiding it would blank the window) and the state box takes the room */
 const collapsed = () => S.view().kind === "online" && S.onlineRows().length === 0;
+/** album / artist / folder / playlist pages get the big header (cover + accent play button) */
+const big = () => !!VM.groupKind() || S.view().kind === "playlist";
 const local = () => plain() && S.view().kind !== "online";
 
 /** Builds the tree under the window root; returns the named nodes. */
@@ -26,7 +30,7 @@ export function build() {
   n.root = ui.wrap(rootHandle);
   n.root.set({ direction: "column", width: "100%", height: "100%", class: "app-root" });
   const NavBtn = (p: { k: string; label: string; icon: string }) => (
-    <button class={() => "nav-item" + (S.view().kind === p.k ? " active" : "")} width="100%" height={34} shrink={0} text={p.label} icon={ICON[p.icon] || undefined}
+    <button class={() => "nav-item" + (S.view().kind === p.k ? " active" : "")} width="100%" height={34} shrink={0} text={p.label} icon={() => (S.view().kind === p.k ? ICON[p.icon + "-f"] : ICON[p.icon]) || undefined}
       ref={(b) => { n.nav[p.k] = b; }} onActivate={() => S.set({ view: { kind: p.k, arg: null } })} />
   );
   const nav = (k: string) => { const [, label, icon] = NAV.find((x) => x[0] === k)!; return <NavBtn k={k} label={label} icon={icon} />; };
@@ -45,7 +49,11 @@ export function build() {
           {nav("plugins")}{nav("settings")}
         </box>
         <box class="main" direction="column" grow={1} shrink={1} height="100%" min_width={0} ref={(m) => { n.main = m; }}>
-          <box class="page-head" direction="row" align="center" width="100%" height={72} padding_l={24} padding_r={24} gap={12} shrink={0}>
+          <box class="page-head" direction="row" align="center" width="100%" height={() => (big() ? 152 : 72)} padding_l={24} padding_r={24} gap={16} shrink={0}>
+            <box class="cover" direction="column" align="center" justify="center" width={112} height={112} shrink={0} overflow="clip" visible={big}>
+              <image width={112} height={112} image_fit="cover" visible={false} ref={(i) => { effect(() => { CV.bind(i, big() ? VM.rows()[0] ?? null : null, 256); }); }} />
+              <text class="cover-note" width={112} height={112} text_align="center" text="♪" />
+            </box>
             <box direction="column" grow={1} shrink={1} min_width={0} gap={2}>
               <text class="page-title" width="100%" text={VM.title} ref={(t) => { n.title = t; }} />
               <text class="page-sub" width="100%" text={VM.sub} ref={(t) => { n.sub = t; }} />

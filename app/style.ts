@@ -7,11 +7,11 @@ export const CSS = `
 .app-root { background-color: var(--color-surface-alt); color: var(--color-on-surface); }
 .sidebar { background-color: var(--color-surface-alt); border-color: var(--color-border); border-width: 0 1px 0 0; }
 .nav-head { background-color: transparent; border-width: 0; }
-.nav-title { color: var(--color-on-surface-muted); font-size: 12px; }
+.nav-title { color: var(--color-on-surface-muted); font-size: 12px; font-weight: 600; }
 .nav-item { background-color: transparent; color: var(--color-on-surface); border-width: 0; border-radius: var(--radius-md); justify-content: flex-start; padding: 0 12px; gap: 10px; }
 .nav-item:hover { background-color: var(--color-hover); }
 .nav-item:active { background-color: var(--color-pressed); }
-.nav-item.active { background-color: var(--color-selected); font-weight: 600; }
+.nav-item.active { background-color: var(--color-selected); color: var(--color-primary); font-weight: 600; }
 
 .pl-list { background-color: transparent; border-width: 0; }
 .group-list { background-color: var(--color-surface); border-color: var(--color-border); border-width: 0 1px 0 0; }
@@ -24,7 +24,7 @@ export const CSS = `
 
 .main { background-color: var(--color-surface); }
 .page-head { background-color: var(--color-surface); }
-.page-title { font-size: 22px; font-weight: 600; color: var(--color-on-surface); }
+.page-title { font-size: 26px; font-weight: 600; color: var(--color-on-surface); }
 .page-sub { font-size: 13px; color: var(--color-on-surface-muted); }
 .search { background-color: var(--color-control); border-color: var(--color-border-strong); border-width: 1px; border-radius: var(--radius-md); }
 .btn { background-color: var(--color-control); color: var(--color-on-surface); border-color: var(--color-border-strong); border-width: 1px; border-radius: var(--radius-md); }
@@ -43,9 +43,14 @@ export const CSS = `
 .chip.on { background-color: var(--color-selected); color: var(--color-primary); border-color: var(--color-primary); font-weight: 600; }
 
 .header { background-color: var(--color-surface); border-color: var(--color-border); border-width: 0 0 1px 0; }
-.header .cell { color: var(--color-on-surface-muted); font-size: 12px; font-weight: 600; }
+.header .cell { color: var(--color-on-surface-muted); font-size: 11px; font-weight: 600; }
 .tc { color: var(--color-on-surface); font-size: 14px; }
+.tc.sec, .tc.sec Label { color: var(--color-on-surface-muted); font-size: 13px; }
+.tc.cur, .tc.playing { background-color: var(--color-selected); }
 .tc.playing, .tc.playing Label { color: var(--color-primary); font-weight: 600; }
+.ind { background-color: transparent; color: var(--color-primary); border-width: 0; }
+.ind:hover, .ind:active { background-color: transparent; }
+.cover-row { border-radius: 8px; }
 .accent-btn { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: var(--radius-md); }
 .accent-btn:hover { background-color: var(--color-primary-hover); }
 .dlg-title { font-size: 16px; font-weight: 600; color: var(--color-on-surface); }
@@ -57,8 +62,9 @@ export const CSS = `
 .folder-row:selected { background-color: var(--color-selected); }
 .folder-path { font-size: 14px; color: var(--color-on-surface); }
 
-.playerbar { background-color: var(--color-surface); border-color: var(--color-border); border-width: 1px 0 0 0; }
-.cover { background-color: var(--color-surface-alt); border-radius: 6px; }
+.playerbar { background-color: var(--color-control); border-color: var(--color-border); border-width: 1px 0 0 0; box-shadow: 0 -4px 16px var(--color-shadow); }
+.bar-sec, .track-title, .track-sub, .bar-lyric, .time { background-color: transparent; }
+.cover { background-color: var(--color-surface-alt); border-radius: var(--radius-md); }
 .cover-note { color: var(--color-on-surface-muted); font-size: 22px; }
 .track-title { font-size: 14px; font-weight: 600; color: var(--color-on-surface); }
 .bar-lyric { font-size: 12px; color: var(--color-primary); }
