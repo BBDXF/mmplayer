@@ -214,6 +214,7 @@ export function create(parent: ui.Node, { confirm, onNote }: { confirm: (t: stri
         s.hint.set("visible", !!v.hint);
         s.hint.set("text", v.hint ?? "");
         s.field.set("visible", !v.multiline);
+        s.field.set("mask_char", v.secret ? 8226 : 0);
         s.area.set("visible", !!v.multiline);
         ui.setText(v.multiline ? s.area : s.field, env[v.key] ?? "");
       });
