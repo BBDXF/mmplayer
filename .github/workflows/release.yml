@@ -102,42 +102,32 @@ jobs:
           cat > notes.md <<'NOTES'
           ## 中文
 
-          mmplayer 首个正式版本：基于 drawgui 的便携桌面音乐播放器（QuickJS 应用层 + libmpv 播放）。
-
-          ### 功能
-          - 本地音乐库：多文件夹增量扫描；全部歌曲 / 歌手 / 专辑 / 文件夹分组；歌单、播放队列；搜索（支持拼音与首字母）。
-          - libmpv 播放；歌词（本地 LRC / 内嵌 / 插件）；封面（内嵌 / 文件夹）。
-          - 亮 / 暗主题，以及 Fluent 2、Material 3、Ant Design、shadcn 四套主题。
-          - 插件：支持音乐与歌词插件（兼容 andyplayer 格式），放入 `./plugins` 或数据目录即可，带插件管理页；示例见 `examples/plugins/` 与 `docs/plugins.md`。
-          - 数据目录由 `mmplayer.json` 决定，默认便携（数据在程序目录）。
-          - 平台：Linux x64、Windows x64。
+          ### 本次更新
+          - 界面整体重做：扁平、深色优先的新默认外观；更细的进度条和音量条；点击左下角封面跳转到“正在播放”；专辑 / 歌手 / 文件夹 / 歌单页头显示所选名称并完整显示封面；正在播放页使用模糊封面作为整页背景。
+          - 主题系统：一个主题就是一个目录（`theme.json` + `user.css`），可在设置页运行时切换；随包带 Material 3、Ant Design、shadcn 和 vivid，位于程序旁的 `themes/`，也可放在数据目录、`mmplayer.json` 里指定的位置，或用 `--theme` / `--css` 指定；用户自己的 `theme.json` / `user.css` 始终最后生效。详见 `docs/theming.md`。
+          - 默认外观与主题 CSS 随程序内嵌，不需要额外文件。
+          - 依赖 drawgui 升级到 v0.5.0（语义色、半透明、渐变、封面模糊、图标颜色、叠放容器等）。
+          - Windows 基本功能已在真机上验证。
 
           ### 已知限制
-          - Windows 版尚未在真实机器上验证。
           - drawgui ABI 仍为 0.x，可能变动。
-          - 文本输入框暂无密码掩码。
-          - Zscaler 等代理可能缓冲直播流。
+          - 在线功能受网络环境影响；Zscaler 等代理可能缓冲直播流。
           - 不支持 macOS。
 
           压缩包内 `plugins/` 含示例与可选插件，也可单独下载 `mmplayer-plugins-<版本>.zip`。插件可能调用第三方非官方接口，不稳定、可能随时失效，使用风险与合规由你自行负责，详见 `plugins/README.zh-CN.md`。校验：`SHA256SUMS`。
 
           ## English
 
-          First formal release of mmplayer: a portable desktop music player built on drawgui (QuickJS app layer) with libmpv playback.
-
-          ### Features
-          - Local library: incremental multi-folder scan; all songs / artists / albums / folders groups; playlists, play queue; search (pinyin and initials supported).
-          - libmpv playback; lyrics (local LRC / embedded / plugins); cover art (embedded / folder).
-          - Light / dark mode plus four themes: Fluent 2, Material 3, Ant Design, shadcn.
-          - Plugins: music and lyrics plugins (andyplayer-compatible format), dropped into `./plugins` or the data directory, with a plugin manager page; see `examples/plugins/` and `docs/plugins.md`.
-          - Data directory chosen via `mmplayer.json`, portable by default (data next to the executable).
-          - Platforms: Linux x64, Windows x64.
+          ### What's new
+          - A redesigned UI: a flat, dark-first default look; thinner progress and volume bars; clicking the cover at the bottom left opens Now Playing; album / artist / folder / playlist headers show the selected name with the full cover; Now Playing uses the blurred cover as a page-wide backdrop.
+          - Theme system: a theme is a directory (`theme.json` + `user.css`), switchable at run time in Settings. Material 3, Ant Design, shadcn and vivid ship in `themes/` next to the executable; you can also put themes in the data directory, in locations listed in `mmplayer.json`, or pass `--theme` / `--css`; your own `theme.json` / `user.css` always apply last. See `docs/theming.md`.
+          - The default look and its CSS are embedded in the executable; no extra files are needed.
+          - Built on drawgui v0.5.0 (semantic colours, translucency, gradients, image blur, icon colours, stack container, ...).
+          - Windows basics have been verified on a real machine.
 
           ### Known limitations
-          - The Windows build has not been verified on a real machine.
           - The drawgui ABI is still 0.x and may change.
-          - Text fields have no password masking.
-          - Proxies such as Zscaler may buffer live streams.
+          - Online features depend on the network; proxies such as Zscaler may buffer live streams.
           - No macOS support.
 
           The `plugins/` folder in the archives contains example and optional plugins; they are also available as `mmplayer-plugins-<version>.zip`. Plugins may call unofficial third-party APIs that are unstable and may stop working at any time; you are responsible for your use and compliance, see `plugins/README.md`. Checksums: `SHA256SUMS`.

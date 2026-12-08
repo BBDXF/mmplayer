@@ -3,7 +3,7 @@
 [English](README.md)
 
 便携桌面音乐播放器：[drawgui](https://github.com/BBDXF/drawgui) 界面 + QuickJS（JS 应用逻辑）+ libmpv（[libmmpv](https://github.com/BBDXF/libmmpv)）。
-状态：**v1.0.0**，见 [docs/plan.md](docs/plan.md)。许可证：MIT。
+状态：**v1.1.0**，见 [docs/plan.md](docs/plan.md)。许可证：MIT。
 
 ## 功能
 - 本地音乐库：多文件夹、增量扫描、标签/封面/时长缓存；全部歌曲 / 歌手 / 专辑 / 文件夹分组；歌单；播放队列与四种播放模式；搜索（支持拼音与首字母）。
@@ -12,7 +12,7 @@
 - 插件：支持音乐与歌词插件（兼容 andyplayer 格式），带插件管理页和在线页。
 - 数据目录由 `mmplayer.json` 决定（默认便携）；状态记忆、拖放、全局快捷键。
 
-平台：Linux x64、Windows x64（Windows 尚未在真实机器上验证）。无原生对话框时“打开文件夹”回退为内置浏览器（`MMPLAYER_FORCE_FALLBACK=1` 强制使用）。
+平台：Linux x64、Windows x64（Windows 基本功能已在真机验证）。无原生对话框时“打开文件夹”回退为内置浏览器（`MMPLAYER_FORCE_FALLBACK=1` 强制使用）。
 
 ## 构建（Linux）
 需要：cmake ≥ 3.20、ninja/make、g++（C++20）、libcurl 开发包（`libcurl4-openssl-dev`）、python3、运行时 SDL3 ≥ 3.2（`libsdl3-dev`，或用 `CMAKE_PREFIX_PATH` + `LD_LIBRARY_PATH` 指向自编译版本），以及 libmpv 需要的 libpulse/libpipewire。

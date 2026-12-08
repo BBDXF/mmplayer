@@ -6,18 +6,18 @@
 
 set(MMPLAYER_DEPS_DIR "${CMAKE_BINARY_DIR}/deps" CACHE PATH "Download/extract cache for pinned deps")
 
-set(DG_VER "0.4.0")
-set(DG_TAG "v0.4.0")
+set(DG_VER "0.5.0")
+set(DG_TAG "v0.5.0")
 set(MMPV_TAG "v0.1.0")
 
 if(WIN32)
   set(DG_PKG "drawgui-${DG_VER}-windows-x64.zip")
-  set(DG_SHA "5297831735260d56f295d3049764ec9539e8cd93924a7db985081a8a688ee34e")
+  set(DG_SHA "3e8a8a3c897058f805f2ed77aa75bcdcb5dcb64dd507778f286af0ddc5353c06")
   set(MMPV_PKG "libmmpv-music-win-x86_64-net.zip")
   set(MMPV_SHA "e08d77f25846b0b5dcbef9ada362f02af38976d292adf9022752e709fab3af5a")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(DG_PKG "drawgui-${DG_VER}-linux-x64.tar.gz")
-  set(DG_SHA "bbdf1f602892bd296be358c1046ca66f2e000963d71ce565b8e73a2b2c4337bc")
+  set(DG_SHA "c8f771a2380ae1133d3c82d5dca76e761a91441f18e6006f32259c7a450b847d")
   set(MMPV_PKG "libmmpv-music-linux-x86_64-net.tar.gz")
   set(MMPV_SHA "6af3bdc0c12c1e8f8f78e013e9480ca0cfcc40d487be7f52f5b35841264ad121")
 else()

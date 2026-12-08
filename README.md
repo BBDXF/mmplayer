@@ -1,7 +1,7 @@
 # mmplayer
 
 Portable desktop music player: [drawgui](https://github.com/BBDXF/drawgui) UI + QuickJS (JS app logic) + libmpv ([libmmpv](https://github.com/BBDXF/libmmpv)).
-Status: **v1.0.0** — see [docs/plan.md](docs/plan.md).
+Status: **v1.1.0** — see [docs/plan.md](docs/plan.md).
 
 [简体中文](README.zh-CN.md)
 
@@ -16,7 +16,7 @@ License: MIT (see [License](#license)).
 - Plugins: music and lyrics plugins (andyplayer-compatible format) with a plugin manager page and an online page.
 - Data directory chosen by `mmplayer.json` (portable by default), remembered state, drag & drop, global shortcuts.
 
-Platforms: Linux x64, Windows x64 (Windows not yet verified on a real machine). "Open folder" falls back to a built-in folder browser when no native dialog is available (`MMPLAYER_FORCE_FALLBACK=1` forces it).
+Platforms: Linux x64, Windows x64 (Windows basics verified on a real machine). "Open folder" falls back to a built-in folder browser when no native dialog is available (`MMPLAYER_FORCE_FALLBACK=1` forces it).
 
 ## Build (Linux)
 Needs: cmake ≥ 3.20, ninja/make, g++ (C++20), libcurl dev (`libcurl4-openssl-dev`), python3, system SDL3 ≥ 3.2 at runtime
