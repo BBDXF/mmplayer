@@ -23,13 +23,13 @@ export function PlayerBar({ n }: { n: any }) {
           <image width={56} height={56} image_fit="cover" visible={false} ref={(i) => { n.coverImg = i; effect(() => { const t = track(); CV.bind(i, hasCover() ? t : null, 128); }); }} />
           <text class="cover-note" width={56} height={56} text_align="center" text="♪" visible={() => !hasCover()} />
         </box>
-        <box direction="column" height="auto" grow={1} shrink={1} min_width={0} gap={2}>
-          <text class="track-title" width="100%" height="auto" text={() => { const t = track(); return t ? t.title : S.error() ? "" : "未在播放"; }} />
-          <text class="track-sub" width="100%" height="auto" text={() => { const t = track(); return S.error() ? S.error() : t ? `${t.artist} · ${t.album}` : ""; }} />
-          <text class="bar-lyric" width="100%" height="auto" text={lyricText} ref={(t) => { n.blyric = t; }} />
+        <box direction="column" grow={1} shrink={1} min_width={0} gap={2}>
+          <text class="track-title" width="100%" text={() => { const t = track(); return t ? t.title : S.error() ? "" : "未在播放"; }} />
+          <text class="track-sub" width="100%" text={() => { const t = track(); return S.error() ? S.error() : t ? `${t.artist} · ${t.album}` : ""; }} />
+          <text class="bar-lyric" width="100%" text={lyricText} ref={(t) => { n.blyric = t; }} />
         </box>
       </box>
-      <box direction="column" align="center" grow={0} shrink={1} width={420} height="auto" min_width={0} gap={6}>
+      <box direction="column" align="center" grow={0} shrink={1} width={420} min_width={0} gap={6}>
         <box direction="row" align="center" justify="center" gap={10} height={40}>
           <button class={() => (S.mode() === "seq" ? "ghost" : "ghost on")} width={36} height={36} icon={() => ico(MODE_ICON[S.mode()])}
             tooltip={() => P.MODE_NAME[S.mode()] + "（Ctrl+M 切换）"} ref={(b) => { n.mode = b; }} onActivate={() => P.cycleMode()} />

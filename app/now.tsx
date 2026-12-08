@@ -40,12 +40,12 @@ export function create(parent: ui.Node) {
   render(() => (
     <box ref={(b) => { root = b; }} direction="row" align="center" justify="center" width="100%" height="100%" grow={1} shrink={1} gap={() => (showLyrics() ? 40 : 0)}
       visible={() => S.view().kind === "now"}>
-      <box direction="column" align="center" justify="center" width={SIZE} height="auto" shrink={0} gap={16}>
+      <box direction="column" align="center" justify="center" width={SIZE} shrink={0} gap={16}>
         <box class="cover" direction="column" align="center" justify="center" width={SIZE} height={SIZE} shrink={0} overflow="clip">
           <image width={SIZE} height={SIZE} image_fit="cover" visible={false} ref={(i) => { img = i; }} />
           <text class="cover-note-big" width={SIZE} height={SIZE} text_align="center" text="♪" visible={() => !VM.hasCover()} />
         </box>
-        <box direction="column" justify="center" width={SIZE} height="auto" shrink={1} gap={6}>
+        <box direction="column" justify="center" width={SIZE} shrink={1} gap={6}>
           <text class="now-title" width="100%" text={() => VM.track()?.title ?? "未在播放"} />
           <text class="now-artist" width="100%" text={() => VM.track()?.artist ?? ""} />
           <text class="page-sub" width="100%" text={() => VM.track()?.album ?? ""} />
