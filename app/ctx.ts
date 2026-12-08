@@ -51,7 +51,7 @@ for (const [k, argb] of [["brandLight", 0xff0f6cbd], ["brandDark", 0xff479ef5]])
   ICON[k] = id > 0 ? id : 0;
 }
 // filled variants (selected nav item / playing); a pack without them falls back to the regular glyph
-for (const n of ["music-note", "person", "album", "folder-open", "play", "queue-next", "list", "settings", "volume"]) {
+for (const n of ["music-note", "person", "album", "folder-open", "play", "queue-next", "list", "settings"]) {
   const id = dg.dg_app_load_icon(app, n, "filled", 0);
   ICON[n + "-f"] = id > 0 ? id : ICON[n];
 }

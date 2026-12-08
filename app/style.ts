@@ -48,8 +48,6 @@ export const CSS = `
 .tc.sec, .tc.sec Label { color: var(--color-on-surface-muted); font-size: 13px; }
 .tc.cur, .tc.playing { background-color: var(--color-selected); }
 .tc.playing, .tc.playing Label { color: var(--color-primary); font-weight: 600; }
-.ind { background-color: transparent; color: var(--color-primary); border-width: 0; }
-.ind:hover, .ind:active { background-color: transparent; }
 .cover-row { border-radius: 8px; }
 .accent-btn { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: var(--radius-md); }
 .accent-btn:hover { background-color: var(--color-primary-hover); }

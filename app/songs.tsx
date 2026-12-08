@@ -23,7 +23,7 @@ const COLUMNS = [
   { title: "", width: 156, min: 156, resizable: false },
 ];
 
-interface Cell { m?: string; ind?: ui.Button; row: number; col: number; img?: ui.Image; text?: ui.Text; add?: ui.Button; up?: ui.Button; down?: ui.Button; rm?: ui.Button; more?: ui.Button }
+interface Cell { m?: string; row: number; col: number; img?: ui.Image; text?: ui.Text; add?: ui.Button; up?: ui.Button; down?: ui.Button; rm?: ui.Button; more?: ui.Button }
 
 /** hooks: addTo(tracks, anchorNode) opens the "add to playlist" menu; nearEnd() = a row near the end of the online list was bound (load the next page); note(text) = status line. */
 export function create(parent: ui.NodeLike, { addTo, nearEnd, note, more }: { addTo: (tracks: Track[], anchor: ui.Node) => void; nearEnd?: () => void; note?: (s: string) => void; more?: (t: Track, anchor: ui.Node) => void }) {
@@ -63,7 +63,6 @@ export function create(parent: ui.NodeLike, { addTo, nearEnd, note, more }: { ad
   function build(col: number, cell: ui.Node): Cell {
     const st: Cell = { row: -1, col };
     if (col === 1) {
-      st.ind = ui.button(cell, { class: "ind", width: 20, height: 20, shrink: 0, icon: ICON["volume-f"] || undefined, visible: false, margin_r: 6 });
       const cv = ui.box(cell, { class: "cover cover-row", width: 44, height: 44, shrink: 0, overflow: "clip", margin_r: 12 });
       st.img = ui.image(cv, { width: 44, height: 44, image_fit: "cover", visible: false });
       st.text = label(cell, {});
@@ -96,7 +95,6 @@ export function create(parent: ui.NodeLike, { addTo, nearEnd, note, more }: { ad
     const m = VM.source.peek().mode;
     const cur = isCur(r);
     node.set("class", "tc" + (col >= 2 && col <= 4 ? " sec" : "") + (cur ? (col === 1 ? " playing" : " cur") : ""));
-    if (col === 1) st.ind!.set("visible", cur);
     if (col === 0 && m === "online" && r >= rows().length - 8 && nearEnd) setTimeout(nearEnd, 0); // auto paging
     if (col === 5) {
       const q = m === "queue" || m === "playlist", on = m === "online";
