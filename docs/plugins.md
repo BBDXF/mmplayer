@@ -87,3 +87,16 @@ the plugin's last 200 log lines (clear button) and delete (confirm dialog). Tool
 (`sys.openPath`: xdg-open / ShellExecute / open) and the folder path; dropping a `.js` file on the window while the page is
 visible imports it (`importFile`). The folder watch (`setWatching`) runs only while the page is visible.
 Known gap: drawgui's text_field has no password masking, so `secret` variables are shown as plain text.
+
+## Lyrics (`app/lyricsrc.ts`)
+
+Lookup order for the playing track: local same-name `.lrc` -> embedded tag lyrics -> cached plugin lyrics
+(`<cacheDir>/lyrics/<hash of title+artist>.lrc`) -> enabled `lyrics` plugins. The first three are instant; the plugin lookup runs
+asynchronously after the track starts (at most one per track) and fills the lyric view only if that track is still current.
+For the keywords "title artist", "title", file-name stem (in that order) `searchLyrics({keyword,title,artist,durationMs})` is called on all
+enabled lyrics plugins in parallel (errors go to the plugin log and do not abort the others); candidates are merged and scored by the host:
+0.6 * title edit-distance similarity + 0.3 * artist overlap + 0.1 * duration similarity (0.5 when unknown, rejected when both known and
+differ > 10 s), -0.2 for a version mismatch (live / instrumental ...), accept >= 0.72, text normalised (case, punctuation, NFKC; CJK kept).
+The first keyword round with an acceptable candidate wins; `getLyricById` is tried on its best 3 and the first valid LRC is cached.
+If every plugin answered but nothing matched, a `.none` marker is written for 3 days (not written when any plugin errored).
+A translation line at the same timestamp is shown as a smaller second line. Music plugins' `getLyric` (online tracks) is not used yet.

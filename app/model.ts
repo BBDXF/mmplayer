@@ -68,7 +68,7 @@ export interface QueueDoc { items: string[]; orig: string[] | null }
 
 export interface LyricLine { t: number; text: string; tr?: string }
 export interface Lyrics { synced: boolean; lines: LyricLine[] }
-export interface FoundLyrics extends Lyrics { src: "lrc" | "embedded" }
+export interface FoundLyrics extends Lyrics { src: "lrc" | "embedded" | "plugin" }
 
 export interface LibraryState {
   tracks: Track[];

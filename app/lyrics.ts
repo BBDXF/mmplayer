@@ -3,6 +3,7 @@ import * as sys from "sys";
 import * as tags from "tags";
 import type { Track, Lyrics, LyricLine, FoundLyrics } from "./model.js";
 import { stem, parentOf, base } from "./util.js";
+import { cachedText } from "./lyricsrc.js";
 
 // Parse LRC text -> { synced, lines: [{ t (sec), text, tr? }] }.
 //  - several [mm:ss.xx] stamps on one line, [offset:ms] tag, <mm:ss.xx> word stamps stripped,
@@ -54,6 +55,7 @@ const decode = (bytes: ArrayBuffer | null | undefined) => (bytes && bytes.byteLe
 // Lyrics for a track: { src: "lrc" | "embedded", synced, lines } or null.
 const cache = new Map<string, FoundLyrics | null>();
 export const clearLyricsCache = () => cache.clear();
+export const dropLyrics = (path: string) => cache.delete(path);
 export function loadLyrics(t: Track | null): FoundLyrics | null {
   if (!t) return null;
   if (cache.has(t.path)) return cache.get(t.path)!;
@@ -77,6 +79,11 @@ function find(t: Track): FoundLyrics | null {
   if (emb && emb.lyrics) {
     const r = parseLrc(emb.lyrics);
     if (r.lines.length) return { src: "embedded", ...r };
+  }
+  const c = cachedText(t); // lyrics fetched earlier from the lyrics plugins
+  if (c) {
+    const r = parseLrc(c);
+    if (r.lines.length) return { src: "plugin", ...r };
   }
   return null;
 }

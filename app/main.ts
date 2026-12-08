@@ -24,6 +24,8 @@ import * as now from "./now.js";
 import * as settings from "./settings.js";
 import * as shortcuts from "./shortcuts.js";
 import * as media from "./media.js";
+import * as lyricsrc from "./lyricsrc.js";
+import { loadLyrics, dropLyrics } from "./lyrics.js";
 import * as pluginsView from "./pluginsview.js";
 
 style.load();
@@ -174,5 +176,6 @@ L.warmSearch();
 P.restore();
 if (cfg.folders.length) L.scan();
 plugins.start();
+lyricsrc.watch(P.current, (t) => !!loadLyrics(t), (t) => (dropLyrics(t.path), VM.reloadLyrics()));
 media.init({ raise: () => dg.dg_window_restore(window), quit: () => (plugins.closeAll(), P.flush(), PD.flushPlaylists(), ui.quit(0)) });
 
