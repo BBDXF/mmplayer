@@ -86,6 +86,7 @@ effect(() => {
 effect(() => {
   const d = S.dark();
   setVariant(d);
+  n.root.set("class", "app-root " + (d ? "dark" : "light")); // hooks for themes: .dark .x / .light .x
   if (n.titlebar) dg.dg_titlebar_set_icon(n.titlebar.handle, d ? ICON.brandDark : ICON.brandLight);
   if (n.theme) n.theme.set({ icon: ICON[d ? "light-theme" : "dark-theme"] || undefined, tooltip: d ? "浅色模式" : "深色模式" });
 });

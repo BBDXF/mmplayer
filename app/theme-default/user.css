@@ -1,134 +1,141 @@
-/* mmplayer default look. Loaded into drawgui's lowest stylesheet layer (embedded in the exe), so a theme's user.css
-   and the personal <dataDir>/user.css override anything here. Colours: theme tokens only. Sizes / layout are fixed in the app code.
-   The class names below are the supported customisation hooks (see docs/theming.md). */
+/* mmplayer default look ("Flat Studio"): flat surfaces, one accent, strong type hierarchy, generous spacing.
+   Loaded into drawgui's lowest stylesheet layer (embedded in the exe): a theme's user.css and the personal <dataDir>/user.css override anything here.
+   Colours: theme tokens only. Sizes / layout are fixed in the app code. The class names are the supported customisation hooks (docs/theming.md).
+   Accent rules: the accent colour marks only the play button, the playing title / lyric line, the selected nav icon and the primary action. */
 
-/* ---- surfaces: sidebar (alt) < content (surface) < player bar (raised, with a shadow) ---- */
+/* ---- surfaces: sidebar (alt) < content (surface) < player bar (raised) ---- */
 .app-root { background-color: var(--color-surface-alt); color: var(--color-on-surface); }
-.sidebar { background-color: var(--color-surface-alt); border-color: var(--color-border); border-width: 0 1px 0 0; }
+.sidebar { background-color: var(--color-surface-alt); border-width: 0; }
 .main { background-color: var(--color-surface); }
 .page { background-color: transparent; }
 .list-page { background-color: transparent; }
-.playerbar { background-color: var(--color-surface-raised); border-color: var(--color-border); border-width: 1px 0 0 0; box-shadow: 0 -4px 16px var(--color-shadow); }
+.playerbar { background-color: var(--color-surface-raised); border-color: var(--color-border); border-width: 1px 0 0 0; }
 .bar-sec, .track-title, .track-sub, .bar-lyric, .time { background-color: transparent; }
 
 /* ---- sidebar ---- */
 .nav-head { background-color: transparent; border-width: 0; }
-.nav-title { color: var(--color-on-surface-muted); font-size: 12px; font-weight: 600; }
-.nav-item { background-color: transparent; color: var(--color-on-surface); border-width: 0; border-radius: var(--radius-md); justify-content: flex-start; padding: 0 12px; gap: 10px; }
-.nav-item:hover { background-color: var(--color-hover); }
+.nav-title { color: var(--color-on-surface-muted); font-size: 11px; font-weight: 600; }
+.nav-item { background-color: transparent; color: var(--color-on-surface-muted); font-size: 14px; border-width: 0; border-radius: 8px; justify-content: flex-start; padding: 0 12px; gap: 12px; }
+.nav-item:hover { background-color: var(--color-hover); color: var(--color-on-surface); }
+.nav-item:hover .icon { icon-color: var(--color-on-surface); }
 .nav-item:active { background-color: var(--color-pressed); }
-.nav-item:hover .icon { icon-color: var(--color-primary); }
-.nav-item.active { background-color: var(--color-primary-subtle); color: var(--color-on-primary-subtle); font-weight: 600; }
+.nav-item.active { background-color: var(--color-hover); color: var(--color-on-surface); font-weight: 600; }
 .nav-item.active .icon { icon-color: var(--color-primary); }
 .pl-list { background-color: transparent; border-width: 0; }
 
 /* ---- group lists (artists / albums / folders) ---- */
 .group-list { background-color: var(--color-surface); border-color: var(--color-border); border-width: 0 1px 0 0; }
 .row-box { background-color: transparent; }
-.group-row { border-radius: var(--radius-md); }
+.group-row { border-radius: 8px; }
 .group-row:hover { background-color: var(--color-hover); }
-.group-row:hover .group-name { color: var(--color-primary); }
-.group-row:selected, .group-row.active { background-color: var(--color-primary-subtle); }
+.group-row:selected, .group-row.active { background-color: var(--color-hover); }
 .group-name { font-size: 14px; font-weight: 600; color: var(--color-on-surface); }
+.group-row:hover .group-name { color: var(--color-on-surface); }
 .group-sub { font-size: 12px; color: var(--color-on-surface-muted); }
 
-/* ---- page header: a soft primary wash fading into the content surface ---- */
-.page-head { background-color: var(--color-surface); background: linear-gradient(180deg, var(--color-primary-subtle) 0%, var(--color-surface) 100%); }
+/* ---- page header: flat, big title, quiet subtitle ---- */
+.page-head { background-color: var(--color-surface); border-width: 0; }
 .page-titles { background-color: transparent; }
-.page-title { font-size: 26px; font-weight: 600; color: var(--color-on-surface); background-color: transparent; }
+.page-title { font-size: 30px; font-weight: 700; color: var(--color-on-surface); background-color: transparent; }
 .page-sub { font-size: 13px; color: var(--color-on-surface-muted); background-color: transparent; }
-.page-cover { border-radius: 12px; box-shadow: 0 6px 18px var(--color-shadow); }
-.search { background-color: var(--color-control); border-color: var(--color-border-strong); border-width: 1px; border-radius: var(--radius-md); }
+.page-cover { border-radius: 12px; background-color: var(--color-surface-alt); box-shadow: 0 6px 20px var(--color-shadow); }
+.search { background-color: var(--color-surface-alt); border-color: var(--color-border); border-width: 1px; border-radius: 8px; }
+.page-head .search { background-color: var(--color-surface-alt); }
 
-/* ---- buttons ---- */
-.btn { background-color: var(--color-control); color: var(--color-on-surface); border-color: var(--color-border-strong); border-width: 1px; border-radius: 17px; }
+/* ---- buttons: secondary = outline, primary action = filled pill, play = filled circle ---- */
+.btn { background-color: transparent; color: var(--color-on-surface); border-color: var(--color-border-strong); border-width: 1px; border-radius: 8px; }
 .btn:hover { background-color: var(--color-hover); }
 .btn:active { background-color: var(--color-pressed); }
-.ghost { background-color: transparent; color: var(--color-on-surface); border-width: 0; border-radius: var(--radius-md); }
-.ghost:hover { background-color: var(--color-hover); }
+.btn:hover .icon { icon-color: var(--color-on-surface); }
+.ghost { background-color: transparent; color: var(--color-on-surface-muted); border-width: 0; border-radius: 8px; }
+.ghost:hover { background-color: var(--color-hover); color: var(--color-on-surface); }
+.ghost:hover .icon { icon-color: var(--color-on-surface); }
 .ghost:active { background-color: var(--color-pressed); }
-.ghost:hover .icon { icon-color: var(--color-primary); }
-.btn:hover .icon { icon-color: var(--color-primary); }
-.ghost.on { color: var(--color-primary); background-color: var(--color-primary-subtle); }
+.ghost.on { color: var(--color-primary); background-color: transparent; }
 .ghost.on .icon { icon-color: var(--color-primary); }
-.accent { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: 20px; box-shadow: 0 3px 10px var(--color-shadow); }
+.accent { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: 22px; }
 .accent:hover { background-color: var(--color-primary-hover); }
 .accent:active { background-color: var(--color-primary-pressed); }
-.accent-btn { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: 17px; box-shadow: 0 3px 10px var(--color-shadow); }
+.accent-btn { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: 17px; font-weight: 600; }
 .accent-btn:hover { background-color: var(--color-primary-hover); }
 .accent-btn:active { background-color: var(--color-primary-pressed); }
 /* status colours: add the class "danger" to a .btn / .ghost */
 .btn.danger { color: var(--color-danger); border-color: var(--color-danger); }
 .btn.danger:hover { background-color: var(--color-danger-subtle); }
-.btn.danger:active { background-color: var(--color-danger-subtle); border-color: var(--color-danger-pressed); }
 .ghost.danger { color: var(--color-danger); }
-.ghost.danger:hover { background-color: var(--color-danger-subtle); }
+.ghost.danger:hover { background-color: var(--color-danger-subtle); color: var(--color-danger); }
 .danger .icon { icon-color: var(--color-danger); }
 .btn.danger:hover .icon, .ghost.danger:hover .icon { icon-color: var(--color-danger); }
 .playerbar .ghost { border-radius: 18px; }
-.chip { background-color: var(--color-control); color: var(--color-on-surface); border-color: var(--color-border-strong); border-width: 1px; border-radius: 16px; font-size: 13px; }
-.chip:hover { background-color: var(--color-hover); }
-.chip.on { background-color: var(--color-primary-subtle); color: var(--color-on-primary-subtle); border-color: var(--color-primary); font-weight: 600; }
+.chip { background-color: transparent; color: var(--color-on-surface-muted); border-color: var(--color-border-strong); border-width: 1px; border-radius: 16px; font-size: 13px; }
+.chip:hover { background-color: var(--color-hover); color: var(--color-on-surface); }
+.chip.on { background-color: var(--color-on-surface); color: var(--color-surface); border-color: var(--color-on-surface); font-weight: 600; }
 
 /* ---- song table ---- */
-.song-table { background-color: transparent; }
+.song-table { background-color: transparent; border-width: 0; border-color: transparent; }
+.song-table .body { border-width: 0; border-color: transparent; }
+.song-table .resizer { background-color: transparent; }
+.song-table .resizer:hover, .song-table .resizer:active { background-color: var(--color-border-strong); }
 .header { background-color: var(--color-surface); border-color: var(--color-border); border-width: 0 0 1px 0; }
 .header .cell { color: var(--color-on-surface-muted); font-size: 11px; font-weight: 600; }
 .tc { color: var(--color-on-surface); font-size: 14px; }
 .tc.sec, .tc.sec Label { color: var(--color-on-surface-muted); font-size: 13px; }
-.tc.cur, .tc.playing { background-color: var(--color-primary-subtle); }
-.tc.playing, .tc.playing Label { color: var(--color-on-primary-subtle); font-weight: 600; }
-.cover-row { border-radius: 8px; }
+.tc.cur, .tc.playing { background-color: var(--color-hover); }
+.tc.playing, .tc.playing Label { color: var(--color-primary); font-weight: 600; }
+.cover-row { border-radius: 6px; }
 .row-btn { border-radius: 16px; }
 
 /* ---- dialogs / popups ---- */
-.dialog, .menu { background-color: var(--color-surface-overlay); border-color: var(--color-border); border-width: 1px; border-radius: var(--radius-lg); box-shadow: 0 8px 28px var(--color-shadow); }
+.dialog, .menu { background-color: var(--color-surface-overlay); border-color: var(--color-border); border-width: 1px; border-radius: 12px; box-shadow: 0 12px 32px var(--color-shadow); }
 .dlg-title { font-size: 16px; font-weight: 600; color: var(--color-on-surface); }
 
 /* ---- settings / folders ---- */
-.section-title { font-size: 15px; font-weight: 600; color: var(--color-on-surface); }
+.section-title { font-size: 16px; font-weight: 700; color: var(--color-on-surface); }
 .scan-status { font-size: 13px; color: var(--color-on-surface-muted); }
-.folder-list { background-color: var(--color-surface); border-color: var(--color-border); border-width: 1px; border-radius: var(--radius-md); }
+.folder-list { background-color: transparent; border-color: var(--color-border); border-width: 1px; border-radius: 8px; }
 .folder-row:hover { background-color: var(--color-hover); }
-.folder-row:hover .folder-path { color: var(--color-primary); }
-.folder-row:selected { background-color: var(--color-primary-subtle); }
+.folder-row:selected { background-color: var(--color-hover); }
 .folder-path { font-size: 14px; color: var(--color-on-surface); }
+.folder-row:hover .folder-path { color: var(--color-on-surface); }
 .theme-chips { background-color: transparent; }
 
 /* ---- player bar ---- */
-.cover { background-color: var(--color-surface-alt); border-radius: var(--radius-md); }
-.cover-click { cursor: pointer; box-shadow: 0 2px 8px var(--color-shadow); }
+.cover { background-color: var(--color-surface-alt); border-radius: 8px; }
+.cover-click { cursor: pointer; }
 .cover-note { color: var(--color-on-surface-muted); font-size: 22px; }
 .track-title { font-size: 14px; font-weight: 600; color: var(--color-on-surface); }
 .bar-lyric { font-size: 12px; color: var(--color-primary); }
 .track-sub { font-size: 12px; color: var(--color-on-surface-muted); }
-.time { font-size: 12px; color: var(--color-on-surface-muted); }
+.time { font-size: 11px; color: var(--color-on-surface-muted); }
+Slider .track { background-color: var(--color-border-strong); }
+Slider .fill { background-color: var(--color-on-surface); }
+Slider .thumb { background-color: var(--color-on-surface); border-color: var(--color-surface-raised); }
+Slider .thumb:hover { background-color: var(--color-primary); }
 
-/* ---- now playing: blurred cover backdrop + translucent scrim, lyrics ---- */
+/* ---- now playing ---- */
 .now-view { background-color: var(--color-surface); }
 .now-side { background-color: transparent; }
-.now-glow { background-color: transparent; border-radius: 48px; }
-.now-cover { box-shadow: 0 10px 30px var(--color-shadow); border-radius: 16px; }
+.now-cover { border-radius: 14px; box-shadow: 0 16px 40px var(--color-shadow); }
 .cover-note-big { color: var(--color-on-surface-muted); font-size: 96px; }
-.now-title { font-size: 26px; font-weight: 600; color: var(--color-on-surface); background-color: transparent; }
-.now-artist { font-size: 16px; color: var(--color-on-surface-muted); background-color: transparent; }
+.now-title { font-size: 28px; font-weight: 700; color: var(--color-on-surface); background-color: transparent; }
+.now-artist { font-size: 16px; color: var(--color-on-surface); background-color: transparent; }
 .lyr-list { background-color: transparent; border-width: 0; }
 .lyr-empty { font-size: 18px; color: var(--color-on-surface-muted); background-color: transparent; }
 .lyr-row { background-color: transparent; }
 .lyr-row:hover { background-color: transparent; }
 .lyr-row:selected { background-color: transparent; }
-.lyr-text { font-size: 18px; color: var(--color-on-surface-muted); background-color: transparent; transition: color 0.25s, font-size 0.25s; }
+.lyr-text { font-size: 20px; font-weight: 600; color: var(--color-on-surface-muted); opacity: 0.55; background-color: transparent; transition: color 0.25s, font-size 0.25s, opacity 0.25s; }
 .lyr-tr { font-size: 13px; color: var(--color-on-surface-muted); background-color: transparent; }
-.lyr-row.cur .lyr-text { font-size: 24px; font-weight: 600; color: var(--color-primary); }
+.lyr-row.cur .lyr-text { font-size: 26px; font-weight: 700; color: var(--color-primary); opacity: 1; }
 
 /* ---- plugins page ---- */
-.plg-dot { border-radius: var(--radius-md); background-color: var(--color-border-strong); }
+.plg-dot { border-radius: 6px; background-color: var(--color-border-strong); }
 .plg-dot.ok { background-color: var(--color-success); }
 .plg-dot.err { background-color: var(--color-danger); }
 .plg-val { font-size: 13px; color: var(--color-on-surface); }
-.plg-err { background-color: var(--color-danger-subtle); border-color: var(--color-danger); border-width: 1px; border-radius: var(--radius-md); }
+.plg-err { background-color: var(--color-danger-subtle); border-color: var(--color-danger); border-width: 1px; border-radius: 8px; }
 .plg-err-text { font-size: 13px; font-weight: 600; color: var(--color-danger); }
-.plg-loglist { background-color: var(--color-surface-alt); border-color: var(--color-border); border-width: 1px; border-radius: var(--radius-md); }
+.plg-loglist { background-color: transparent; border-color: var(--color-border); border-width: 1px; border-radius: 8px; }
 .plg-log { font-size: 12px; color: var(--color-on-surface-muted); }
 .plg-log-row { background-color: transparent; }
 .plg-log-row:hover, .plg-log-row:selected { background-color: transparent; }

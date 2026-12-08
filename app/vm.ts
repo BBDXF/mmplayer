@@ -80,6 +80,7 @@ export const srcIndex = (row: number): number => shown.peek().idx?.[row] ?? row;
 
 export const title = computed(() => {
   const k = S.view().kind;
+  if (groupKind()) return curGroup()?.label || TITLES[k] || ""; // the selected album / artist / folder name
   return k === "playlist" ? curPlaylist()?.name ?? "歌单" : TITLES[k] ?? "";
 });
 export const sub = computed(() => {
@@ -89,7 +90,7 @@ export const sub = computed(() => {
   const c = rows().length;
   if (k === "online") return c ? `${c} 首` : "";
   const gk = groupKind();
-  if (gk) return `${groups().length} 个${GROUPS[gk]} · ${c} 首`;
+  if (gk) { const g = curGroup(); return g ? `${c} 首${g.sub ? " · " + g.sub : ""}` : `${groups().length} 个${GROUPS[gk]} · ${c} 首`; }
   if (k === "queue" || k === "playlist") return S.search() ? `${c} 首匹配` : `${c} 首`;
   S.libRev();
   return L.lib.scanning ? `${c} 首 · 扫描中 ${L.lib.done}/${L.lib.total}` : S.search() ? `${c} 首匹配` : `${c} 首歌曲`;

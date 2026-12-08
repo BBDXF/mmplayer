@@ -30,7 +30,7 @@ export function build() {
   n.root = ui.wrap(rootHandle);
   n.root.set({ direction: "column", width: "100%", height: "100%", class: "app-root" });
   const NavBtn = (p: { k: string; label: string; icon: string }) => (
-    <button class={() => "nav-item" + (S.view().kind === p.k ? " active" : "")} width="100%" height={34} shrink={0} text={p.label} icon={() => (S.view().kind === p.k ? ICON[p.icon + "-f"] : ICON[p.icon]) || undefined}
+    <button class={() => "nav-item" + (S.view().kind === p.k ? " active" : "")} width="100%" height={38} shrink={0} text={p.label} icon={() => (S.view().kind === p.k ? ICON[p.icon + "-f"] : ICON[p.icon]) || undefined}
       ref={(b) => { n.nav[p.k] = b; }} onActivate={() => S.set({ view: { kind: p.k, arg: null } })} />
   );
   const nav = (k: string) => { const [, label, icon] = NAV.find((x) => x[0] === k)!; return <NavBtn k={k} label={label} icon={icon} />; };
@@ -38,7 +38,7 @@ export function build() {
     <>
       {SYSTEM_FRAME ? null : <titlebar title="mmplayer" ref={(t) => { n.titlebar = t; }} />}
       <box direction="row" width="100%" grow={1} shrink={1}>
-        <box class="sidebar" direction="column" width={208} height="100%" shrink={0} padding_l={12} padding_r={12} padding_t={12} padding_b={12} gap={2}>
+        <box class="sidebar" direction="column" width={232} height="100%" shrink={0} padding_l={16} padding_r={16} padding_t={16} padding_b={16} gap={2}>
           <text class="nav-title" width="100%" padding_l={14} text="音乐库" />
           {nav("all")}{nav("artists")}{nav("albums")}{nav("folders")}{nav("now")}{nav("queue")}{nav("online")}
           <box class="nav-head" direction="row" align="center" width="100%" height={32} shrink={0} margin_t={6}>
@@ -49,10 +49,10 @@ export function build() {
           {nav("plugins")}{nav("settings")}
         </box>
         <box class="main" direction="column" grow={1} shrink={1} height="100%" min_width={0} ref={(m) => { n.main = m; }}>
-          <box class="page-head" direction="row" align="center" width="100%" height={() => (big() ? 152 : 72)} padding_l={24} padding_r={24} gap={16} shrink={0}>
-            <box class="cover page-cover" direction="column" align="center" justify="center" width={112} height={112} shrink={0} overflow="clip" visible={big}>
-              <image width={112} height={112} image_fit="cover" visible={false} ref={(i) => { effect(() => { CV.bind(i, big() ? VM.rows()[0] ?? null : null, 256); }); }} />
-              <text class="cover-note" width={112} height={112} text_align="center" text="♪" />
+          <box class="page-head" direction="row" align="center" width="100%" height={() => (big() ? 184 : 92)} padding_l={32} padding_r={32} gap={24} shrink={0}>
+            <box class="cover page-cover" direction="column" align="center" justify="center" width={136} height={136} shrink={0} overflow="clip" visible={big}>
+              <image width={136} height={136} image_fit="contain" visible={false} ref={(i) => { effect(() => { CV.bind(i, big() ? VM.rows()[0] ?? null : null, 256); }); }} />
+              <text class="cover-note" width={136} height={136} text_align="center" text="♪" />
             </box>
             <box class="page-titles" direction="column" grow={1} shrink={1} min_width={0} gap={2}>
               <text class="page-title" width="100%" text={VM.title} ref={(t) => { n.title = t; }} />
@@ -63,7 +63,7 @@ export function build() {
             {[0, 1, 2].map((i) => <button class="btn" width={112} height={34} visible={false} ref={(b) => { n.act[i] = b; }} />)}
             <button class="btn btn-add-folder" width={128} height={34} text="添加文件夹" icon={ICON["folder-open"] || undefined} visible={() => S.view().kind === "all"} ref={(b) => { n.addFolder = b; }} />
           </box>
-          <box class="page" direction="column" width="100%" grow={1} shrink={1} padding_l={24} padding_r={24} padding_b={14} min_height={0} ref={(p) => { n.page = p; }}>
+          <box class="page" direction="column" width="100%" grow={1} shrink={1} padding_l={32} padding_r={32} padding_b={16} min_height={0} ref={(p) => { n.page = p; }}>
             <box class="online-head" direction="column" width="100%" shrink={0} visible={() => S.view().kind === "online"} ref={(o) => { n.onlineHead = o; }} />
             <box class="list-page" direction="row" width="100%" grow={() => (collapsed() ? 0 : 1)} shrink={() => (collapsed() ? 0 : 1)} height={() => (collapsed() ? 1 : "auto")} min_height={0} gap={12} visible={plain} ref={(c) => { n.content = c; }} />
           </box>

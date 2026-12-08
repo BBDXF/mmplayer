@@ -9,8 +9,7 @@ import * as P from "./player.js";
 import * as S from "./store.js";
 import * as VM from "./vm.js";
 
-export const SIZE = 280;
-const GLOW = 48, BLUR = 10, GLOW_PX = 240; // halo around the cover: the cover enlarged + blurred (decoded small, so the blur stays cheap)
+export const SIZE = 320;
 const PAD = 5, ROW = 56, FOLLOW_PAUSE = 3000, CENTRE = 2;
 
 export const showLyrics = signal(true);
@@ -19,7 +18,7 @@ export function create(parent: ui.Node) {
   const lines = () => VM.lyr()?.lines ?? [];
   const pad = () => (VM.lyr()?.synced ? PAD : 0);
   let pausedUntil = 0; // manual scrolling pauses auto-follow
-  let root!: ui.Box, img!: ui.Image, glow!: ui.Image, list!: ui.List;
+  let root!: ui.Box, img!: ui.Image, list!: ui.List;
   const rowsState = new Map<number, { root: ui.Node; row: number; text: ui.Text; tr: ui.Text }>(); // row root handle -> row widgets
 
   const bindRow = (row: number, r: ui.Node) => {
@@ -39,15 +38,12 @@ export function create(parent: ui.Node) {
   };
 
   render(() => (
-    <box class="now-view" ref={(b) => { root = b; }} direction="row" align="center" justify="center" width="100%" height="100%" grow={1} shrink={1} gap={() => (showLyrics() ? 40 : 0)}
+    <box class="now-view" ref={(b) => { root = b; }} direction="row" align="center" justify="center" width="100%" height="100%" grow={1} shrink={1} gap={() => (showLyrics() ? 56 : 0)}
       visible={() => S.view().kind === "now"}>
-      <box class="now-side" direction="column" align="center" justify="center" width={SIZE + 2 * GLOW} shrink={0} gap={16}>
-        <box class="now-glow" width={SIZE + 2 * GLOW} height={SIZE + 2 * GLOW} shrink={0} overflow="clip">
-          <image class="now-glow-img" width={SIZE + 2 * GLOW} height={SIZE + 2 * GLOW} image_fit="cover" image_blur={BLUR} visible={false} ref={(i) => { glow = i; }} />
-          <box class="cover now-cover" margin_l={GLOW} margin_t={GLOW} width={SIZE} height={SIZE} overflow="clip">
-            <image width={SIZE} height={SIZE} image_fit="cover" visible={false} ref={(i) => { img = i; }} />
-            <text class="cover-note-big" width={SIZE} height={SIZE} text_align="center" text="♪" visible={() => !VM.hasCover()} />
-          </box>
+      <box class="now-side" direction="column" align="start" justify="center" width={SIZE} shrink={0} gap={20}>
+        <box class="cover now-cover" width={SIZE} height={SIZE} shrink={0} overflow="clip">
+          <image width={SIZE} height={SIZE} image_fit="cover" visible={false} ref={(i) => { img = i; }} />
+          <text class="cover-note-big" width={SIZE} height={SIZE} text_align="center" text="♪" visible={() => !VM.hasCover()} />
         </box>
         <box direction="column" justify="center" width={SIZE} shrink={1} gap={6}>
           <text class="now-title" width="100%" text={() => VM.track()?.title ?? "未在播放"} />
@@ -80,7 +76,6 @@ export function create(parent: ui.Node) {
     if (S.view().kind !== "now") return;
     const t = VM.track();
     CV.bind(img, VM.hasCover() && t ? t : null, SIZE * 2);
-    CV.bind(glow, VM.hasCover() && t ? t : null, GLOW_PX);
   });
   // lyrics: repaint rows when the lyrics / current line change; keep the current line centred (unless the user scrolled; a new track / page forces it)
   let lastLyr: unknown = null, wasShown = false;
