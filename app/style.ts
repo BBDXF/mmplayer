@@ -27,14 +27,15 @@ export const CSS = `
 .page-title { font-size: 26px; font-weight: 600; color: var(--color-on-surface); }
 .page-sub { font-size: 13px; color: var(--color-on-surface-muted); }
 .search { background-color: var(--color-control); border-color: var(--color-border-strong); border-width: 1px; border-radius: var(--radius-md); }
-.btn { background-color: var(--color-control); color: var(--color-on-surface); border-color: var(--color-border-strong); border-width: 1px; border-radius: var(--radius-md); }
+.btn { background-color: var(--color-control); color: var(--color-on-surface); border-color: var(--color-border-strong); border-width: 1px; border-radius: 17px; }
 .btn:hover { background-color: var(--color-hover); }
 .btn:active { background-color: var(--color-pressed); }
 .ghost { background-color: transparent; color: var(--color-on-surface); border-width: 0; border-radius: var(--radius-md); }
 .ghost:hover { background-color: var(--color-hover); }
 .ghost:active { background-color: var(--color-pressed); }
-.ghost.on { color: var(--color-primary); }
-.accent { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: 20px; }
+.ghost.on { color: var(--color-primary); background-color: var(--color-selected); }
+.playerbar .ghost { border-radius: 18px; }
+.accent { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: 20px; box-shadow: 0 3px 10px var(--color-shadow); }
 .accent:hover { background-color: var(--color-primary-hover); }
 .accent:active { background-color: var(--color-primary-pressed); }
 
@@ -49,7 +50,9 @@ export const CSS = `
 .tc.cur, .tc.playing { background-color: var(--color-selected); }
 .tc.playing, .tc.playing Label { color: var(--color-primary); font-weight: 600; }
 .cover-row { border-radius: 8px; }
-.accent-btn { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: var(--radius-md); }
+.cover-click { cursor: pointer; box-shadow: 0 2px 8px var(--color-shadow); }
+.page-head .cover { box-shadow: 0 6px 18px var(--color-shadow); border-radius: 12px; }
+.accent-btn { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: 17px; box-shadow: 0 3px 10px var(--color-shadow); }
 .accent-btn:hover { background-color: var(--color-primary-hover); }
 .dlg-title { font-size: 16px; font-weight: 600; color: var(--color-on-surface); }
 
