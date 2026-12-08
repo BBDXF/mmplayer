@@ -1,5 +1,7 @@
 /* Material 3: tonal surfaces, big rounded shapes, pill navigation and soft elevation. */
 .nav-item { border-radius: 24px; }
+.nav-item:hover .icon { icon-color: var(--color-on-surface); }
+.nav-item.active:hover .icon { icon-color: var(--color-primary); }
 .nav-item.active { background-color: var(--color-selected); color: var(--color-on-surface); }
 .btn { border-width: 0; background-color: var(--color-selected); border-radius: 20px; }
 .btn:hover { background-color: var(--color-pressed); }

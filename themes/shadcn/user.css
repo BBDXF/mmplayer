@@ -2,6 +2,8 @@
 .nav-item { border-radius: 8px; }
 .nav-item.active { background-color: var(--color-hover); color: var(--color-on-surface); }
 .nav-item.active .icon { icon-color: var(--color-on-surface); }
+.nav-item:hover .icon, .ghost:hover .icon, .btn:hover .icon { icon-color: var(--color-on-surface); }
+.group-row:hover .group-name, .folder-row:hover .folder-path { color: var(--color-on-surface); }
 .btn { border-radius: 8px; box-shadow: none; }
 .accent, .accent-btn { border-radius: 8px; box-shadow: none; }
 .accent { border-radius: 20px; }

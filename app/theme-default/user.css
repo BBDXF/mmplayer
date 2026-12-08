@@ -17,6 +17,7 @@
 .nav-item { background-color: transparent; color: var(--color-on-surface); border-width: 0; border-radius: var(--radius-md); justify-content: flex-start; padding: 0 12px; gap: 10px; }
 .nav-item:hover { background-color: var(--color-hover); }
 .nav-item:active { background-color: var(--color-pressed); }
+.nav-item:hover .icon { icon-color: var(--color-primary); }
 .nav-item.active { background-color: var(--color-primary-subtle); color: var(--color-on-primary-subtle); font-weight: 600; }
 .nav-item.active .icon { icon-color: var(--color-primary); }
 .pl-list { background-color: transparent; border-width: 0; }
@@ -26,6 +27,7 @@
 .row-box { background-color: transparent; }
 .group-row { border-radius: var(--radius-md); }
 .group-row:hover { background-color: var(--color-hover); }
+.group-row:hover .group-name { color: var(--color-primary); }
 .group-row:selected, .group-row.active { background-color: var(--color-primary-subtle); }
 .group-name { font-size: 14px; font-weight: 600; color: var(--color-on-surface); }
 .group-sub { font-size: 12px; color: var(--color-on-surface-muted); }
@@ -45,6 +47,8 @@
 .ghost { background-color: transparent; color: var(--color-on-surface); border-width: 0; border-radius: var(--radius-md); }
 .ghost:hover { background-color: var(--color-hover); }
 .ghost:active { background-color: var(--color-pressed); }
+.ghost:hover .icon { icon-color: var(--color-primary); }
+.btn:hover .icon { icon-color: var(--color-primary); }
 .ghost.on { color: var(--color-primary); background-color: var(--color-primary-subtle); }
 .ghost.on .icon { icon-color: var(--color-primary); }
 .accent { background-color: var(--color-primary); color: var(--color-on-primary); border-width: 0; border-radius: 20px; box-shadow: 0 3px 10px var(--color-shadow); }
@@ -60,6 +64,7 @@
 .ghost.danger { color: var(--color-danger); }
 .ghost.danger:hover { background-color: var(--color-danger-subtle); }
 .danger .icon { icon-color: var(--color-danger); }
+.btn.danger:hover .icon, .ghost.danger:hover .icon { icon-color: var(--color-danger); }
 .playerbar .ghost { border-radius: 18px; }
 .chip { background-color: var(--color-control); color: var(--color-on-surface); border-color: var(--color-border-strong); border-width: 1px; border-radius: 16px; font-size: 13px; }
 .chip:hover { background-color: var(--color-hover); }
@@ -85,6 +90,7 @@
 .scan-status { font-size: 13px; color: var(--color-on-surface-muted); }
 .folder-list { background-color: var(--color-surface); border-color: var(--color-border); border-width: 1px; border-radius: var(--radius-md); }
 .folder-row:hover { background-color: var(--color-hover); }
+.folder-row:hover .folder-path { color: var(--color-primary); }
 .folder-row:selected { background-color: var(--color-primary-subtle); }
 .folder-path { font-size: 14px; color: var(--color-on-surface); }
 .theme-chips { background-color: transparent; }

@@ -84,6 +84,12 @@ Write colours as `var(--color-…)` so light/dark switching keeps working.
 
 Other classes are internal and may change. Icons inside buttons are the `.icon` part: `.nav-item.active .icon { icon-color: … }`.
 
+## Supported CSS
+
+The stylesheet engine accepts a documented subset of CSS; the exact list of selectors and properties is in the drawgui reference: [stylesheet.md](https://github.com/BBDXF/drawgui/blob/main/doc/reference/stylesheet.md). In short: class / type / `#id` selectors, descendant combinators, state pseudos (`:hover :active :focus :focus-visible :checked :selected :disabled`) and `var(--token)` colours. Rules whose **ancestor** has a state are supported too: `.nav-item:hover .icon { icon-color: var(--color-primary); }` (`:hover :active :focus :focus-visible :checked :selected` on ancestors; not `:disabled`). Each such rule makes drawgui re-match that subtree whenever the state changes, so keep them few and specific (a row or a button, never a page or window root).
+
+Not supported (the rule is skipped with a warning, the rest still loads): `@media` / `@import` and other at-rules, `calc()`, attribute selectors, `+` / `~`, `:not()`, `:focus-within`, `:first-child` and similar, pseudo-elements (`::before`), two pseudos on one compound (`:checked:hover`), `!important`. Check the reference for properties.
+
 ## drawgui limits to keep in mind
 
 Stylesheet syntax is a subset: no `@media`, no `calc()`, no `::before` / `::after`, no attribute selectors, no `!important`, and no `.parent:hover .child`. `background: none` is not accepted; use `background-image: none` to remove a gradient. Layout and size properties in a stylesheet are not part of the supported hooks.

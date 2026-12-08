@@ -3,6 +3,7 @@
 .nav-item.active { background-color: var(--color-selected); color: var(--color-primary); }
 .btn { border-radius: 6px; border-color: var(--color-border-strong); }
 .btn:hover { border-color: var(--color-primary); color: var(--color-primary); background-color: var(--color-control); }
+.group-row:hover .group-name { color: var(--color-primary); }
 .accent, .accent-btn { border-radius: 6px; box-shadow: 0 2px 0 var(--color-shadow); }
 .ghost, .playerbar .ghost, .row-btn { border-radius: 6px; }
 .chip { border-radius: 6px; }
