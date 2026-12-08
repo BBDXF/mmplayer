@@ -42,6 +42,13 @@ export function init() {
   mpv.create(ao ? { ao } : {});
   mpv.setProperty("volume", pl.volume);
   mpv.setProperty("mute", pl.muted);
+  // network resilience (local files unaffected); unsupported options are only logged
+  const tune: [string, any][] = [
+    ["cache", "yes"], ["demuxer-max-bytes", "32MiB"], ["demuxer-readahead-secs", 30], ["cache-secs", 60],
+    ["network-timeout", 20],
+    ["stream-lavf-o", "reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,reconnect_delay_max=10"],
+  ];
+  for (const [k, v] of tune) { try { mpv.setProperty(k, v); } catch (e) { dbg("unsupported " + k + ": " + (e as Error).message); } }
   mpv.onEvent(onMpv);
   for (const p of ["time-pos", "duration", "pause"]) mpv.observe(p);
 }
@@ -63,6 +70,8 @@ function onMpv(e: any) {
     } else if (e.name === "pause") {
       pl.paused = e.value === true;
     }
+  } else if (e.event === "end-file" && (e.reason === "eof" || e.reason === "error") && tryRecover(e.reason)) {
+    return;
   } else if (e.event === "end-file" && e.reason === "eof") {
     onEnded();
   } else if (e.event === "end-file" && e.reason === "error") {
@@ -73,6 +82,36 @@ function onMpv(e: any) {
     pl.loaded = false;
     skipAfterError();
   }
+}
+// online auto-recovery: live streams restart (re-resolved URL, backoff, 5 tries, counter reset after 30 s of playback);
+// non-live songs retry once from the current position after a mid-play error
+let recTries = 0;
+let recPlayAt = 0;
+let recOnceGen = -1;
+function tryRecover(reason: string): boolean {
+  const t = current();
+  const s = srcState;
+  if (!t || !isOnline(t) || !s || s.gen !== playGen || !pl.loaded) return false;
+  const g = playGen;
+  if (t.online!.song?.live === true) {
+    if (Date.now() - recPlayAt > 30000) recTries = 0;
+    if (recTries >= 5) { pl.error = "直播中断，重试失败：" + t.title; pl.loaded = false; pl.paused = true; return true; }
+    const delay = 1000 * 2 ** recTries++;
+    dbg(`live ${reason}: retry ${recTries} in ${delay}ms`);
+    setTimeout(() => {
+      if (g !== playGen) return;
+      recPlayAt = Date.now();
+      startOnline(t, 0, g);
+    }, delay);
+    return true;
+  }
+  if (reason === "error" && recOnceGen !== g && s.i + 1 >= s.urls.length && pl.pos > 0) {
+    recOnceGen = g;
+    dbg("retry once at " + pl.pos);
+    startOnline(t, pl.pos, g);
+    return true;
+  }
+  return false;
 }
 // skip broken files, but not forever (3 in a row), and only if the user did not start something else meanwhile
 function skipAfterError() {
@@ -173,6 +212,8 @@ function playIndex0(i: number, startAt = 0) {
   const gen = ++playGen;
   resolving = false;
   srcState = null;
+  recTries = 0;
+  recPlayAt = Date.now();
   pl.cur = i;
   pl.pos = startAt;
   pl.duration = pl.queue[i].dur || 0;
