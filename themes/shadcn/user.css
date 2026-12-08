@@ -23,5 +23,6 @@
 .tc.playing, .tc.playing Label { color: var(--color-on-surface); }
 .group-row:selected, .group-row.active, .folder-row:selected { background-color: var(--color-hover); }
 .dialog, .menu { border-radius: 10px; box-shadow: none; }
-Slider .fill, Slider .thumb { background-color: var(--color-on-surface); }
+.dg-slider .fill, .dg-slider .thumb { background-color: var(--color-on-surface); }
+.dg-slider:hover .fill { background-color: var(--color-on-surface); }
 .chip.on { background-color: var(--color-on-surface); color: var(--color-surface); }

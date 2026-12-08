@@ -74,9 +74,9 @@ Write colours as `var(--color-…)` so light/dark switching keeps working.
 | Sidebar | `.sidebar`, `.nav-head`, `.nav-title`, `.nav-item` (`.active` = selected), `.pl-list`, `.btn-new-playlist` |
 | Page header | `.page-head`, `.page-titles`, `.page-title`, `.page-sub`, `.page-cover` (album / artist / playlist pages), `.search`, `.btn-add-folder` |
 | Buttons | `.btn`, `.ghost` (`.on` = active), `.accent`, `.accent-btn`, `.chip` (`.on`), status modifier `.danger` (e.g. `.btn.danger`), `.btn-variant` (light/dark) |
-| Song table | `.song-table`, `.header` / `.header .cell`, cells `.tc` (`.sec` = artist/album/time, `.cur` = playing row, `.playing` = playing title), `.cover-row`, `.row-btn` |
+| Song table | `.song-table` (`border: none` removes the table frame), `.header` / `.header .cell`, cells `.tc` (`.sec` = artist/album/time, `.cur` = playing row, `.playing` = playing title), `.cover-row`, `.row-btn` |
 | Groups | `.group-list`, `.group-row` (`.active`), `.group-name`, `.group-sub`, `.row-box` |
-| Player bar | `.playerbar`, `.bar-track`, `.bar-center`, `.bar-transport`, `.bar-progress`, `.bar-volume`, `.bar-sec`, `.cover` + `.cover-click`, `.cover-note`, `.track-title`, `.track-sub`, `.bar-lyric`, `.time`, `.btn-mode` (`.on`), `.btn-prev`, `.btn-play`, `.btn-next`, `.btn-mute`, `.seek`, `.volume` |
+| Player bar | `.playerbar`, `.bar-track`, `.bar-center`, `.bar-transport`, `.bar-progress`, `.bar-volume`, `.bar-sec`, `.cover` + `.cover-click`, `.cover-note`, `.track-title`, `.track-sub`, `.bar-lyric`, `.time`, `.btn-mode` (`.on`), `.btn-prev`, `.btn-play`, `.btn-next`, `.btn-mute`, `.seek`, `.volume` (thin track / thumb via `.dg-slider .track`, `.dg-slider .thumb`: `height`, `width`, colours; `.dg-slider:hover .thumb` shows the thumb) |
 | Now playing | `.now-view`, `.now-side`, `.now-cover`, `.now-title`, `.now-artist`, `.cover-note-big` |
 | Lyrics | `.lyr-list`, `.lyr-row` (`.cur`, `.past`), `.lyr-text`, `.lyr-tr`, `.lyr-empty` |
 | Settings | `.settings`, `.section-title`, `.folder-list`, `.folder-row`, `.folder-path`, `.scan-status`, `.theme-chips` |

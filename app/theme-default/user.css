@@ -107,10 +107,11 @@
 .bar-lyric { font-size: 12px; color: var(--color-primary); }
 .track-sub { font-size: 12px; color: var(--color-on-surface-muted); }
 .time { font-size: 11px; color: var(--color-on-surface-muted); }
-Slider .track { background-color: var(--color-border-strong); }
-Slider .fill { background-color: var(--color-on-surface); }
-Slider .thumb { background-color: var(--color-on-surface); border-color: var(--color-surface-raised); }
-Slider .thumb:hover { background-color: var(--color-primary); }
+.dg-slider .track { height: 4px; background-color: var(--color-border-strong); border-radius: 2px; }
+.dg-slider .fill { background-color: var(--color-on-surface); border-radius: 2px; }
+.dg-slider:hover .fill { background-color: var(--color-primary); }
+.dg-slider .thumb { width: 12px; height: 12px; background-color: var(--color-on-surface); border-width: 0; opacity: 0; transition: opacity 0.12s; }
+.dg-slider:hover .thumb, .dg-slider .thumb:active { opacity: 1; }
 
 /* ---- now playing ---- */
 .now-view { background-color: var(--color-surface); }

@@ -74,9 +74,9 @@ English: [theming.md](theming.md)
 | 侧边栏 | `.sidebar`、`.nav-head`、`.nav-title`、`.nav-item`（`.active` = 选中）、`.pl-list`、`.btn-new-playlist` |
 | 页头 | `.page-head`、`.page-titles`、`.page-title`、`.page-sub`、`.page-cover`（专辑 / 歌手 / 歌单页）、`.search`、`.btn-add-folder` |
 | 按钮 | `.btn`、`.ghost`（`.on` = 激活）、`.accent`、`.accent-btn`、`.chip`（`.on`）、状态修饰 `.danger`（如 `.btn.danger`）、`.btn-variant`（深浅色） |
-| 歌曲表格 | `.song-table`、`.header` / `.header .cell`、单元格 `.tc`（`.sec` = 歌手/专辑/时长，`.cur` = 正在播放的行，`.playing` = 正在播放的标题）、`.cover-row`、`.row-btn` |
+| 歌曲表格 | `.song-table`（`border: none` 可去掉表格外框）、`.header` / `.header .cell`、单元格 `.tc`（`.sec` = 歌手/专辑/时长，`.cur` = 正在播放的行，`.playing` = 正在播放的标题）、`.cover-row`、`.row-btn` |
 | 分组 | `.group-list`、`.group-row`（`.active`）、`.group-name`、`.group-sub`、`.row-box` |
-| 播放栏 | `.playerbar`、`.bar-track`、`.bar-center`、`.bar-transport`、`.bar-progress`、`.bar-volume`、`.bar-sec`、`.cover` + `.cover-click`、`.cover-note`、`.track-title`、`.track-sub`、`.bar-lyric`、`.time`、`.btn-mode`（`.on`）、`.btn-prev`、`.btn-play`、`.btn-next`、`.btn-mute`、`.seek`、`.volume` |
+| 播放栏 | `.playerbar`、`.bar-track`、`.bar-center`、`.bar-transport`、`.bar-progress`、`.bar-volume`、`.bar-sec`、`.cover` + `.cover-click`、`.cover-note`、`.track-title`、`.track-sub`、`.bar-lyric`、`.time`、`.btn-mode`（`.on`）、`.btn-prev`、`.btn-play`、`.btn-next`、`.btn-mute`、`.seek`、`.volume`（细轨道 / 滑块可用 `.dg-slider .track`、`.dg-slider .thumb` 设置高度、宽度和颜色；`.dg-slider:hover .thumb` 控制悬停时显示滑块） |
 | 正在播放 | `.now-view`、`.now-side`、`.now-cover`、`.now-title`、`.now-artist`、`.cover-note-big` |
 | 歌词 | `.lyr-list`、`.lyr-row`（`.cur`、`.past`）、`.lyr-text`、`.lyr-tr`、`.lyr-empty` |
 | 设置页 | `.settings`、`.section-title`、`.folder-list`、`.folder-row`、`.folder-path`、`.scan-status`、`.theme-chips` |
