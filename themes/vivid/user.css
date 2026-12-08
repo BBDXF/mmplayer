@@ -1,0 +1,28 @@
+/* Vivid: accent-forward, rounded, card-like. Filled pink pills, tinted rows, big covers. */
+.nav-item { border-radius: 20px; color: var(--color-on-surface); }
+.nav-item.active { background-color: var(--color-primary); color: var(--color-on-primary); }
+.nav-item.active .icon { icon-color: var(--color-on-primary); }
+.nav-item:hover { background-color: var(--color-hover); }
+.nav-item.active:hover { background-color: var(--color-primary-hover); color: var(--color-on-primary); }
+.nav-item.active:hover .icon { icon-color: var(--color-on-primary); }
+.page-title { font-size: 34px; font-weight: 800; }
+.page-cover { border-radius: 24px; box-shadow: 0 10px 28px var(--color-shadow); }
+.btn { border-radius: 20px; border-width: 0; background-color: var(--color-selected); }
+.btn:hover { background-color: var(--color-pressed); }
+.accent-btn { border-radius: 20px; box-shadow: 0 4px 14px var(--color-shadow); }
+.accent { box-shadow: 0 4px 14px var(--color-shadow); }
+.search { border-radius: 20px; background-color: var(--color-surface-alt); border-width: 0; }
+.chip { border-radius: 16px; }
+.chip.on { background-color: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+.ghost, .playerbar .ghost, .row-btn { border-radius: 20px; }
+.ghost.on { background-color: var(--color-primary-subtle); }
+.tc.cur, .tc.playing { background-color: var(--color-primary-subtle); }
+.tc.playing, .tc.playing Label { color: var(--color-on-primary-subtle); }
+.group-row:selected, .group-row.active { background-color: var(--color-primary-subtle); }
+.cover, .cover-row { border-radius: 14px; }
+.now-cover { border-radius: 28px; box-shadow: 0 20px 48px var(--color-shadow); }
+.now-title { font-size: 32px; font-weight: 800; }
+.lyr-row.cur .lyr-text { font-size: 28px; font-weight: 800; }
+.playerbar { background-color: var(--color-surface-raised); border-width: 0; box-shadow: 0 -6px 24px var(--color-shadow); }
+Slider .fill, Slider .thumb { background-color: var(--color-primary); }
+.dialog, .menu { border-radius: 20px; border-width: 0; }

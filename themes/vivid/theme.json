@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "Vivid",
+  "variants": {
+    "light": {
+      "color.surface": "#FFFFFFFF", "color.surface-alt": "#F5F1FFFF", "color.surface-raised": "#FFFFFFFF", "color.surface-overlay": "#FFFFFFF5",
+      "color.on-surface": "#1B1530FF", "color.on-surface-muted": "#6E6685FF", "color.border": "#E9E2F7FF", "color.border-strong": "#D6CCEBFF",
+      "color.control": "#FFFFFFFF", "color.hover": "#EFE8FFFF", "color.pressed": "#E2D8FAFF", "color.selected": "#E8DEFFFF",
+      "color.primary": "#E8336FFF", "color.primary-hover": "#F0558AFF", "color.primary-pressed": "#C41E58FF", "color.on-primary": "#FFFFFFFF",
+      "color.primary-subtle": "#E8336F1F", "color.on-primary-subtle": "#B01650FF", "color.focus-ring": "#E8336FFF", "color.shadow": "#3B1D7A2E"
+    },
+    "dark": {
+      "color.surface": "#15101FFF", "color.surface-alt": "#0F0B18FF", "color.surface-raised": "#1F1830FF", "color.surface-overlay": "#241C38F5",
+      "color.on-surface": "#F4F0FFFF", "color.on-surface-muted": "#A99FC4FF", "color.border": "#2C2442FF", "color.border-strong": "#3D3359FF",
+      "color.control": "#1F1830FF", "color.hover": "#2A2142FF", "color.pressed": "#352A52FF", "color.selected": "#3A2D5CFF",
+      "color.primary": "#FF5C93FF", "color.primary-hover": "#FF7AA8FF", "color.primary-pressed": "#E0457CFF", "color.on-primary": "#1A0A12FF",
+      "color.primary-subtle": "#FF5C9333", "color.on-primary-subtle": "#FFB3CCFF", "color.focus-ring": "#FF5C93FF", "color.shadow": "#00000099"
+    }
+  }
+}

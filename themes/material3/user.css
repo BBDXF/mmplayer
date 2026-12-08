@@ -10,13 +10,15 @@
 .ghost, .playerbar .ghost, .row-btn { border-radius: 20px; }
 .chip { border-radius: 8px; border-color: var(--color-border-strong); }
 .chip.on { background-color: var(--color-selected); color: var(--color-on-surface); border-color: var(--color-selected); }
-.search { border-radius: 24px; background-color: var(--color-surface-alt); border-width: 0; }
+.search { border-radius: 24px; background-color: var(--color-surface-raised); border-width: 1px; border-color: var(--color-border-strong); }
 .cover, .page-cover { border-radius: 16px; }
 .now-cover { border-radius: 28px; box-shadow: 0 12px 32px var(--color-shadow); }
 .cover-row { border-radius: 12px; }
 .group-row, .folder-list { border-radius: 16px; }
 .playerbar { background-color: var(--color-surface-raised); border-width: 0; box-shadow: 0 -6px 20px var(--color-shadow); }
-.page-head { background: linear-gradient(180deg, var(--color-selected) 0%, var(--color-surface) 100%); }
 .tc.cur, .tc.playing { background-color: var(--color-selected); }
 .tc.playing, .tc.playing Label { color: var(--color-primary); }
 .dialog, .menu { border-radius: 28px; border-width: 0; }
+.dark Slider .fill, Slider .thumb { background-color: var(--color-primary); }
+.page-title { font-weight: 600; }
+.nav-item { color: var(--color-on-surface); }

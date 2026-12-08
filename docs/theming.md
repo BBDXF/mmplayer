@@ -27,7 +27,7 @@ A "theme" extra is a directory / zip (its `theme.json` + `user.css` are applied)
 
 `Fluent 2` (drawgui builtin, always first; picking it clears the theme) plus every theme in:
 
-1. `themes/` next to the executable — **bundled**: `material3`, `ant`, `shadcn` (shipped in the release packages),
+1. `themes/` next to the executable — **bundled**: `material3`, `ant`, `shadcn`, `vivid` (shipped in the release packages),
 2. `<dataDir>/themes/` — yours; a theme with the same name as a bundled one wins,
 3. paths in `mmplayer.json` `"themes": [...]` (a theme dir / zip, or a folder of themes) and in env `MMPLAYER_THEMES`.
 
@@ -64,19 +64,20 @@ Write colours as `var(--color-…)` so light/dark switching keeps working.
 | `material3` | tonal surfaces, pill navigation and buttons, big corner radii, soft elevation |
 | `ant` | crisp 6px corners, hairline borders, flat header, solid primary actions |
 | `shadcn` | monochrome and flat: borders instead of shadows, quiet hover fills, no gradients |
+| `vivid` | accent-forward and card-like: pink filled pills, tinted playing rows, big rounded covers |
 
 ## Stable class names (supported hooks)
 
 | Region | Classes |
 |---|---|
-| Window / surfaces | `.app-root`, `.main`, `.page`, `.list-page`, `.online-head` |
+| Window / surfaces | `.app-root` (also `.dark` / `.light` for the current variant: `.dark .page-head {…}`), `.main`, `.page`, `.list-page`, `.online-head` |
 | Sidebar | `.sidebar`, `.nav-head`, `.nav-title`, `.nav-item` (`.active` = selected), `.pl-list`, `.btn-new-playlist` |
 | Page header | `.page-head`, `.page-titles`, `.page-title`, `.page-sub`, `.page-cover` (album / artist / playlist pages), `.search`, `.btn-add-folder` |
 | Buttons | `.btn`, `.ghost` (`.on` = active), `.accent`, `.accent-btn`, `.chip` (`.on`), status modifier `.danger` (e.g. `.btn.danger`), `.btn-variant` (light/dark) |
 | Song table | `.song-table`, `.header` / `.header .cell`, cells `.tc` (`.sec` = artist/album/time, `.cur` = playing row, `.playing` = playing title), `.cover-row`, `.row-btn` |
 | Groups | `.group-list`, `.group-row` (`.active`), `.group-name`, `.group-sub`, `.row-box` |
 | Player bar | `.playerbar`, `.bar-track`, `.bar-center`, `.bar-transport`, `.bar-progress`, `.bar-volume`, `.bar-sec`, `.cover` + `.cover-click`, `.cover-note`, `.track-title`, `.track-sub`, `.bar-lyric`, `.time`, `.btn-mode` (`.on`), `.btn-prev`, `.btn-play`, `.btn-next`, `.btn-mute`, `.seek`, `.volume` |
-| Now playing | `.now-view`, `.now-side`, `.now-glow` (blurred cover halo), `.now-cover`, `.now-title`, `.now-artist`, `.cover-note-big` |
+| Now playing | `.now-view`, `.now-side`, `.now-cover`, `.now-title`, `.now-artist`, `.cover-note-big` |
 | Lyrics | `.lyr-list`, `.lyr-row` (`.cur`, `.past`), `.lyr-text`, `.lyr-tr`, `.lyr-empty` |
 | Settings | `.settings`, `.section-title`, `.folder-list`, `.folder-row`, `.folder-path`, `.scan-status`, `.theme-chips` |
 | Dialogs / menus | `.dialog` (`.name-dialog`, `.confirm-dialog`), `.menu`, `.dlg-title` |

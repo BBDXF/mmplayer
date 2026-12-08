@@ -27,7 +27,7 @@ English: [theming.md](theming.md)
 
 `Fluent 2`（drawgui 内置，始终排第一；选它即清除主题），加上以下位置里找到的所有主题：
 
-1. exe 同级的 `themes/` —— **自带**：`material3`、`ant`、`shadcn`（随发布包提供）；
+1. exe 同级的 `themes/` —— **自带**：`material3`、`ant`、`shadcn`、`vivid`（随发布包提供）；
 2. `<数据目录>/themes/` —— 你自己的；与自带主题同名时以你的为准；
 3. `mmplayer.json` 的 `"themes": [...]`（主题目录 / zip，或装有多个主题的文件夹）以及环境变量 `MMPLAYER_THEMES`。
 
@@ -64,19 +64,20 @@ English: [theming.md](theming.md)
 | `material3` | 色调分层的表面、胶囊导航与按钮、大圆角、柔和投影 |
 | `ant` | 6px 利落圆角、细线边框、扁平表头、实心主按钮 |
 | `shadcn` | 黑白扁平：用边框代替阴影、淡淡的悬停底色、无渐变 |
+| `vivid` | 强调色突出、卡片感：粉色实心胶囊、带底色的播放行、大圆角封面 |
 
 ## 稳定的类名（支持的自定义入口）
 
 | 区域 | 类名 |
 |---|---|
-| 窗口 / 表面 | `.app-root`、`.main`、`.page`、`.list-page`、`.online-head` |
+| 窗口 / 表面 | `.app-root`（同时带 `.dark` / `.light`，如 `.dark .page-head {…}`）、`.main`、`.page`、`.list-page`、`.online-head` |
 | 侧边栏 | `.sidebar`、`.nav-head`、`.nav-title`、`.nav-item`（`.active` = 选中）、`.pl-list`、`.btn-new-playlist` |
 | 页头 | `.page-head`、`.page-titles`、`.page-title`、`.page-sub`、`.page-cover`（专辑 / 歌手 / 歌单页）、`.search`、`.btn-add-folder` |
 | 按钮 | `.btn`、`.ghost`（`.on` = 激活）、`.accent`、`.accent-btn`、`.chip`（`.on`）、状态修饰 `.danger`（如 `.btn.danger`）、`.btn-variant`（深浅色） |
 | 歌曲表格 | `.song-table`、`.header` / `.header .cell`、单元格 `.tc`（`.sec` = 歌手/专辑/时长，`.cur` = 正在播放的行，`.playing` = 正在播放的标题）、`.cover-row`、`.row-btn` |
 | 分组 | `.group-list`、`.group-row`（`.active`）、`.group-name`、`.group-sub`、`.row-box` |
 | 播放栏 | `.playerbar`、`.bar-track`、`.bar-center`、`.bar-transport`、`.bar-progress`、`.bar-volume`、`.bar-sec`、`.cover` + `.cover-click`、`.cover-note`、`.track-title`、`.track-sub`、`.bar-lyric`、`.time`、`.btn-mode`（`.on`）、`.btn-prev`、`.btn-play`、`.btn-next`、`.btn-mute`、`.seek`、`.volume` |
-| 正在播放 | `.now-view`、`.now-side`、`.now-glow`（模糊封面光晕）、`.now-cover`、`.now-title`、`.now-artist`、`.cover-note-big` |
+| 正在播放 | `.now-view`、`.now-side`、`.now-cover`、`.now-title`、`.now-artist`、`.cover-note-big` |
 | 歌词 | `.lyr-list`、`.lyr-row`（`.cur`、`.past`）、`.lyr-text`、`.lyr-tr`、`.lyr-empty` |
 | 设置页 | `.settings`、`.section-title`、`.folder-list`、`.folder-row`、`.folder-path`、`.scan-status`、`.theme-chips` |
 | 对话框 / 菜单 | `.dialog`（`.name-dialog`、`.confirm-dialog`）、`.menu`、`.dlg-title` |
