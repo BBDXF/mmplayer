@@ -90,8 +90,16 @@
 
 /* ---- settings / folders ---- */
 .section-title { font-size: 16px; font-weight: 700; color: var(--color-on-surface); }
-.scan-status { font-size: 13px; color: var(--color-on-surface-muted); }
-.folder-list { background-color: transparent; border-color: var(--color-border); border-width: 1px; border-radius: 8px; }
+.scan-status { font-size: 12px; color: var(--color-on-surface-muted); }
+.set-card { background-color: transparent; border-color: var(--color-border); border-width: 1px; border-radius: 8px; }
+.set-div { background-color: var(--color-border); }
+.set-row, .set-head, .set-label, .set-seg, .set-kv, .set-actions, .set-page { background-color: transparent; }
+.set-title { font-size: 14px; color: var(--color-on-surface); }
+.set-desc { font-size: 12px; color: var(--color-on-surface-muted); }
+.set-key { font-size: 13px; color: var(--color-on-surface-muted); }
+.set-val { font-size: 13px; color: var(--color-on-surface); }
+.set-note { font-size: 12px; color: var(--color-on-surface-muted); }
+.folder-list { background-color: transparent; border-width: 0; border-radius: 8px; }
 .folder-row:hover { background-color: var(--color-hover); }
 .folder-row:selected { background-color: var(--color-hover); }
 .folder-path { font-size: 14px; color: var(--color-on-surface); }

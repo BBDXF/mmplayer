@@ -25,7 +25,7 @@ export function create(parent: ui.Node, { onAdd, onTheme, onPickTheme }: { onAdd
     if (!st) {
       r.set("class", "folder-row");
       const box = ui.box(r, { class: "row-box", direction: "row", align: "center", width: "100%", height: 40, gap: 8, padding_l: 12, padding_r: 8 });
-      const w = { i: -1, row: -1, path: ui.text(box, { class: "folder-path", grow: 1, shrink: 1, min_width: 0 }), rm: ui.button(box, { class: "btn", width: 64, height: 28, text: "移除" }) };
+      const w = { i: -1, row: -1, path: ui.text(box, { class: "folder-path", grow: 1, shrink: 1, min_width: 0, text_overflow: "ellipsis" }), rm: ui.button(box, { class: "btn", width: 64, height: 28, text: "移除" }) };
       w.rm.on("activate", () => removeAt(w.i));
       rowsState.set(r.handle, (st = w));
     }
@@ -35,46 +35,85 @@ export function create(parent: ui.Node, { onAdd, onTheme, onPickTheme }: { onAdd
   const copied = signal("");
   const lic = signal(""); // licences folder, resolved when the page is shown
   effect(() => { if (S.view().kind === "settings") lic.set(A.licensesPath()); });
+  const sw = (title: string, desc: any, ctl: any, vis?: () => boolean) => (
+    <box class="set-row" direction="row" align="center" width="100%" min_height={56} gap={16} padding_l={16} padding_r={16} padding_t={8} padding_b={8} shrink={0} visible={vis}>
+      <box class="set-label" direction="column" grow={1} shrink={1} min_width={0} gap={2}>
+        <text class="set-title" width="100%" text={title} text_overflow="ellipsis" />
+        {desc ? <text class="set-desc" width="100%" text={desc} text_overflow="ellipsis" /> : null}
+      </box>
+      {ctl}
+    </box>
+  );
+  const div = (vis?: () => boolean) => <box class="set-div" width="100%" height={1} shrink={0} visible={vis} />;
+  const kv = (k: string, v: any) => (
+    <box direction="row" width="100%" gap={12} shrink={0}>
+      <text class="set-key" width={96} shrink={0} text={k} />
+      <text class="set-val" grow={1} shrink={1} min_width={0} text={v} text_overflow="ellipsis" />
+    </box>
+  );
   render(() => (
-    <box ref={(b) => { root = b; }} class="settings" direction="column" width="100%" grow={1} shrink={1} gap={10} padding_t={8} visible={() => S.view().kind === "settings"}>
+    <box ref={(b) => { root = b; }} class="settings" direction="column" width="100%" grow={1} shrink={1} visible={() => S.view().kind === "settings"}>
       <scroll width="100%" grow={1} shrink={1} min_height={0}>
-      <box direction="column" width="100%" gap={10} padding_r={8}>
-      <text class="section-title" width="100%" text="音乐库文件夹" />
-      <list class="folder-list" padding_l={5} padding_r={5} padding_t={5} padding_b={5} width="100%" height={160} shrink={0} ref={(l) => { folders = l; }}
-        rowHeight={40} provider={{ count: () => S.folders().length, key: (i: number) => i + 1, bind: bindFolder }} />
-      <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
-        <button class="btn" width={128} height={34} text="添加文件夹" icon={ICON["folder-open"] || undefined} ref={(b) => { add = b; }} onActivate={onAdd} />
-        <button class="btn" width={116} height={34} text="重新扫描" icon={ICON.refresh || undefined} ref={(b) => { rescan = b; }} onActivate={() => L.scan()} />
-        <text class="scan-status" grow={1} padding_l={8} ref={(t) => { progress = t; }}
-          text={() => { S.libRev(); return L.lib.scanning ? `扫描中 ${L.lib.done}/${L.lib.total}` : `${L.lib.tracks.length} 首歌曲`; }} />
-      </box>
-      <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0} visible={() => tray.available()}>
-        <button class={() => "chip" + (tray.closeOn() ? " on" : "")} height={30} padding_l={14} padding_r={14} shrink={0} text="关闭窗口时最小化到托盘" onActivate={() => tray.setCloseToTray(!tray.closeOn.peek())} />
-        <text class="scan-status" grow={1} text={() => (tray.closeOn() ? "已开启：关闭窗口后继续在托盘播放，用托盘菜单“显示窗口”找回" : "已关闭：关闭窗口即退出")} />
-      </box>
-      <text class="section-title" width="100%" margin_t={12} text="外观" />
-      <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
-        <button class="btn btn-variant" width={176} height={34} icon={() => ICON[S.dark() ? "light-theme" : "dark-theme"] || undefined} text={() => (S.dark() ? "切换浅色模式" : "切换深色模式")} ref={(b) => { theme = b; }} onActivate={onTheme} />
-      </box>
-      <box class="theme-chips" direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
-        {THEMES.map((t) => <button class={() => "chip" + (S.themeId() === t.id ? " on" : "")} height={30} padding_l={14} padding_r={14} shrink={0} text={t.name} onActivate={() => onPickTheme(t.id)} />)}
-      </box>
-      <text class="scan-status" width="100%" shrink={0} text="颜色立即生效；部分控件尺寸需重启后完全生效" />
-      <text class="section-title" width="100%" margin_t={12} text="关于" />
-      <text class="scan-status" width="100%" shrink={0} text={() => "mmplayer " + A.VERSION + " — 便携音乐播放器（drawgui + libmpv）"} />
-      <text class="scan-status" width="100%" shrink={0} text={() => { S.view(); return A.components().map(([k, v]) => k + " " + v).join("  ·  "); }} />
-      <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
-        <button class="btn" width={72} height={32} text="打开" onActivate={() => sys.openPath(A.PROJECT_URL)} />
-        <text class="scan-status" grow={1} text={"项目主页: " + A.PROJECT_URL} />
-      </box>
-      <text class="scan-status" width="100%" shrink={0} text="许可：mmplayer 为 MIT；第三方组件遵循各自许可（libmpv/FFmpeg LGPL，drawgui/QuickJS MIT，libcurl，SDL3 zlib 等）" />
-      <text class="scan-status" width="100%" shrink={0} text={"数据目录: " + dataDirInfo.dir + " (" + dataDirInfo.mode + (dataDirInfo.reason ? "，回退：" + dataDirInfo.reason : "") + ")"} />
-      <text class="scan-status" width="100%" shrink={0} text="插件可能调用第三方非官方接口，不稳定、可能随时失效，使用风险与合规由使用者自行负责。" />
-      <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
-        <button class="btn" width={128} height={32} text="打开数据目录" onActivate={() => sys.openPath(dataDirInfo.dir)} />
-        <button class="btn" width={152} height={32} text="打开许可证文件夹" visible={() => lic() !== ""} onActivate={() => sys.openPath(lic.peek())} />
-        <button class="btn" width={128} height={32} text="复制诊断信息" onActivate={() => { copied.set(dg.dg_app_set_clipboard_text(app, A.diagnostics()) === 0 ? "已复制到剪贴板" : "复制失败"); }} />
-        <text class="scan-status" grow={1} text={() => copied()} />
+      <box direction="column" align="center" width="100%" padding_t={12} padding_b={24} padding_l={4} padding_r={4}>
+      <box class="set-page" direction="column" width="100%" max_width={720} gap={20}>
+        <box class="set-card" direction="column" width="100%" shrink={0}>
+          <box class="set-head" direction="row" align="center" width="100%" height={56} gap={8} padding_l={16} padding_r={12} shrink={0}>
+            <box direction="column" grow={1} shrink={1} min_width={0} gap={2}>
+              <text class="section-title" width="100%" text="音乐库" />
+              <text class="scan-status" width="100%" ref={(t) => { progress = t; }} text_overflow="ellipsis"
+                text={() => { S.libRev(); return L.lib.scanning ? `扫描中 ${L.lib.done}/${L.lib.total}` : `${S.folders().length} 个文件夹 · ${L.lib.tracks.length} 首歌曲`; }} />
+            </box>
+            <button class="btn" width={112} height={32} shrink={0} text="重新扫描" icon={ICON.refresh || undefined} ref={(b) => { rescan = b; }} onActivate={() => L.scan()} />
+            <button class="btn" width={124} height={32} shrink={0} text="添加文件夹" icon={ICON["folder-open"] || undefined} ref={(b) => { add = b; }} onActivate={onAdd} />
+          </box>
+          {div()}
+          <list class="folder-list" padding_t={4} padding_b={4} width="100%" height={168} shrink={0} ref={(l) => { folders = l; }}
+            rowHeight={40} provider={{ count: () => S.folders().length, key: (i: number) => i + 1, bind: bindFolder }} />
+        </box>
+
+        <box class="set-card" direction="column" width="100%" shrink={0} visible={() => tray.available()}>
+          <text class="section-title set-head" width="100%" padding_l={16} padding_t={16} padding_b={4} text="播放与窗口" />
+          {sw("关闭窗口时最小化到托盘", () => (tray.closeOn() ? "已开启：关闭窗口后继续在托盘播放，可用托盘菜单“显示窗口”找回" : "已关闭：关闭窗口即退出"),
+            <switch shrink={0} checked={() => tray.closeOn()} onToggle={() => tray.setCloseToTray(!tray.closeOn.peek())} />)}
+        </box>
+
+        <box class="set-card" direction="column" width="100%" shrink={0}>
+          <text class="section-title set-head" width="100%" padding_l={16} padding_t={16} padding_b={4} text="外观" />
+          {sw("颜色模式", "浅色或深色", (
+            <box class="set-seg" direction="row" gap={8} shrink={0}>
+              <button class={() => "chip" + (!S.dark() ? " on" : "")} height={30} padding_l={14} padding_r={14} text="浅色" onActivate={() => { if (S.dark.peek()) onTheme(); }} />
+              <button class={() => "chip" + (S.dark() ? " on" : "")} height={30} padding_l={14} padding_r={14} text="深色" ref={(b) => { theme = b; }} onActivate={() => { if (!S.dark.peek()) onTheme(); }} />
+            </box>))}
+          {div()}
+          {sw("主题", "颜色立即生效；部分控件尺寸需重启后完全生效", null)}
+          <box class="theme-chips" direction="row" width="100%" gap={8} padding_l={16} padding_r={16} padding_b={16} shrink={0}>
+            {THEMES.map((t) => <button class={() => "chip" + (S.themeId() === t.id ? " on" : "")} height={30} padding_l={14} padding_r={14} shrink={0} text={t.name} onActivate={() => onPickTheme(t.id)} />)}
+          </box>
+        </box>
+
+        <box class="set-card" direction="column" width="100%" shrink={0}>
+          <box class="set-head" direction="column" width="100%" gap={2} padding_l={16} padding_r={16} padding_t={16} padding_b={12} shrink={0}>
+            <text class="section-title" width="100%" text={() => "mmplayer " + A.VERSION} />
+            <text class="scan-status" width="100%" text="便携音乐播放器（drawgui + libmpv）" />
+          </box>
+          {div()}
+          <box class="set-kv" direction="column" width="100%" gap={6} padding_l={16} padding_r={16} padding_t={12} padding_b={12} shrink={0}>
+            {["drawgui ABI", "libmpv", "FFmpeg"].map((k) => kv(k, () => { S.view(); return A.components().find((c) => c[0] === k)?.[1] ?? "—"; }))}
+            {kv("数据目录", dataDirInfo.dir + " (" + dataDirInfo.mode + (dataDirInfo.reason ? "，回退：" + dataDirInfo.reason : "") + ")")}
+            {kv("项目主页", A.PROJECT_URL)}
+          </box>
+          {div()}
+          <box class="set-actions" direction="row" align="center" width="100%" gap={8} padding_l={16} padding_r={16} padding_t={12} padding_b={12} shrink={0}>
+            <button class="btn" height={32} padding_l={12} padding_r={12} shrink={0} text="打开数据目录" onActivate={() => sys.openPath(dataDirInfo.dir)} />
+            <button class="btn" height={32} padding_l={12} padding_r={12} shrink={0} text="许可证文件夹" visible={() => lic() !== ""} onActivate={() => sys.openPath(lic.peek())} />
+            <button class="btn" height={32} padding_l={12} padding_r={12} shrink={0} text="复制诊断信息" onActivate={() => { copied.set(dg.dg_app_set_clipboard_text(app, A.diagnostics()) === 0 ? "已复制到剪贴板" : "复制失败"); }} />
+            <button class="btn" height={32} padding_l={12} padding_r={12} shrink={0} text="项目主页" onActivate={() => sys.openPath(A.PROJECT_URL)} />
+            <text class="scan-status" grow={1} shrink={1} min_width={0} text={() => copied()} />
+          </box>
+          {div()}
+          <text class="set-note" width="100%" padding_l={16} padding_r={16} padding_t={12} padding_b={4} text="许可：mmplayer 为 MIT；第三方组件遵循各自许可（libmpv/FFmpeg LGPL，drawgui/QuickJS MIT，libcurl，SDL3 zlib 等）。" />
+          <text class="set-note" width="100%" padding_l={16} padding_r={16} padding_b={16} text="插件可能调用第三方非官方接口，不稳定、可能随时失效，使用风险与合规由使用者自行负责。" />
+        </box>
       </box>
       </box>
       </scroll>

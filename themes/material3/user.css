@@ -15,6 +15,7 @@
 .now-cover { border-radius: 28px; box-shadow: 0 12px 32px var(--color-shadow); }
 .cover-row { border-radius: 12px; }
 .group-row, .folder-list { border-radius: 16px; }
+.set-card { border-radius: 16px; }
 .playerbar { background-color: var(--color-surface-raised); border-width: 0; box-shadow: 0 -6px 20px var(--color-shadow); }
 .tc.cur, .tc.playing { background-color: var(--color-selected); }
 .tc.playing, .tc.playing Label { color: var(--color-primary); }

@@ -79,7 +79,7 @@ Write colours as `var(--color-…)` so light/dark switching keeps working.
 | Player bar | `.playerbar`, `.bar-track`, `.bar-center`, `.bar-transport`, `.bar-progress`, `.bar-volume`, `.bar-sec`, `.cover` + `.cover-click`, `.cover-note`, `.track-title`, `.track-sub`, `.bar-lyric`, `.time`, `.btn-mode` (`.on`), `.btn-prev`, `.btn-play`, `.btn-next`, `.btn-mute`, `.seek`, `.volume` (thin track / thumb via `.dg-slider .track`, `.dg-slider .thumb`: `height`, `width`, colours; `.dg-slider:hover .thumb` shows the thumb) |
 | Now playing | `.now-view`, `.now-side`, `.now-info`, `.now-lyrics`, `.now-cover`, `.now-title`, `.now-artist`, `.cover-note-big` |
 | Lyrics | `.lyr-list`, `.lyr-row` (`.cur`, `.past`), `.lyr-text`, `.lyr-tr`, `.lyr-empty` |
-| Settings | `.settings`, `.section-title`, `.folder-list`, `.folder-row`, `.folder-path`, `.scan-status`, `.theme-chips` |
+| Settings | `.settings`, `.set-page`, `.set-card`, `.set-head`, `.set-row`, `.set-label`, `.set-title`, `.set-desc`, `.set-div`, `.set-seg`, `.set-kv`, `.set-key`, `.set-val`, `.set-actions`, `.set-note`, `.section-title`, `.folder-list`, `.folder-row`, `.folder-path`, `.scan-status`, `.theme-chips` |
 | Dialogs / menus | `.dialog` (`.name-dialog`, `.confirm-dialog`), `.menu`, `.dlg-title` |
 | Plugins page | `.plg-dot` (`.ok` / `.err`), `.plg-val`, `.plg-err`, `.plg-err-text`, `.plg-loglist`, `.plg-log-row`, `.plg-log` |
 
