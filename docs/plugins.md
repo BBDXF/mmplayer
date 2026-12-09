@@ -77,7 +77,7 @@ Broken plugins stay in the list (`status: 'error'` + message); for duplicate ids
 `plugin.open(null, source, opts)` takes the id from the script itself. State: `plugins.json` in the config dir
 (`{disabled: [ids], env: {id: {key: value}}}`); disabled plugins are closed (no thread). Store signals: `plugins`, `pluginLogs`.
 API: `setEnabled`, `setEnv` / `getEnv` (calls `plugin.onConfigChanged(key)` if defined), `remove`, `importFile`,
-`call<T>(id, fn, ...args)`, `enabledOf(type)`. Examples: `examples/plugins/example-music.js`, `example-lyrics.js`
+`call<T>(id, fn, ...args)`, `enabledOf(type)`. Examples: `examples/plugins/example-music.js`, `example-lyrics.js` (plugins whose id starts with `example.` start **disabled**; switch them on in the plugin page, the choice is kept in `plugins.json` as `enabled`)
 (copy them into the plugin directory).
 
 ## Plugin page

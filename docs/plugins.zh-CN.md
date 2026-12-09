@@ -72,7 +72,7 @@ mmplayer 不做拼接，如插件在加载时需要它们，请自行把它们�
 `plugin.open(null, source, opts)` 直接从脚本读取 id。状态保存在配置目录 `plugins.json`
 （`{disabled: [id], env: {id: {key: value}}}`）；禁用的插件会被关闭（无线程）。store 信号：`plugins`、`pluginLogs`。
 接口：`setEnabled`、`setEnv` / `getEnv`（若插件定义了 `onConfigChanged(key)` 则调用）、`remove`、`importFile`、
-`call<T>(id, fn, ...args)`、`enabledOf(type)`。示例：`examples/plugins/example-music.js`、`example-lyrics.js`（复制到插件目录即可）。
+`call<T>(id, fn, ...args)`、`enabledOf(type)`。示例：`examples/plugins/example-music.js`、`example-lyrics.js`（复制到插件目录即可；id 以 `example.` 开头的示例插件默认**关闭**，在插件页手动打开，选择记在 `plugins.json` 的 `enabled` 里）。
 
 ## 插件页
 

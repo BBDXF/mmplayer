@@ -7,7 +7,10 @@ import { plugins, pluginLogs } from "./store.js";
 import type { PluginInfo } from "./model.js";
 import { dbg } from "./util.js";
 
-interface Doc { disabled: string[]; env: Record<string, Record<string, string>> }
+interface Doc { disabled: string[]; enabled?: string[]; env: Record<string, Record<string, string>> }
+/** sample plugins (id "example.*") start disabled; "enabled" in plugins.json records that the user switched one on */
+const defaultOff = (id: string) => id.startsWith("example.");
+const isDisabled = (id: string) => D().disabled.includes(id) || (defaultOff(id) && !(D().enabled ?? []).includes(id));
 interface Ent { file: string; hash: string; info: PluginInfo; opened: boolean }
 
 export const pluginsDir = () => configDir() + "/plugins";
@@ -22,6 +25,7 @@ const D = (): Doc => {
   if (!doc) {
     doc = readJson<Doc>(cfgPath(), { disabled: [], env: {} });
     if (!Array.isArray(doc.disabled)) doc.disabled = [];
+    if (!Array.isArray(doc.enabled)) doc.enabled = [];
     if (!doc.env || typeof doc.env !== "object") doc.env = {};
   }
   return doc;
@@ -48,7 +52,7 @@ function log(id: string, level: string, text: string) {
 }
 native.onLog((id, level, text) => log(id, level, text));
 
-const publish = () => plugins.set([...ents.values()].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)).map((e) => e.info));
+const publish = () => { const l = [...ents.values()].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)).map((e) => e.info); plugins.set(l); dbg("plugins: " + l.map((p) => p.id + (p.status !== "ok" ? "(" + p.status + ")" : p.enabled ? "+" : "-")).join(" ")); };
 const errInfo = (file: string, msg: string): PluginInfo => ({
   id: baseName(file).replace(/\.js$/, ""), name: baseName(file), version: "", author: "", type: "music", file, origin: originOf(file), enabled: false,
   status: "error", error: msg, capabilities: [], userVariables: [],
@@ -89,7 +93,7 @@ function closeEnt(e: Ent) {
 /** disabled ids: not opened; shown with their last-known metadata */
 async function load(e: Ent, source: string) {
   await openEnt(e, source);
-  if (e.opened && D().disabled.includes(e.info.id)) {
+  if (e.opened && isDisabled(e.info.id)) {
     // Metadata is needed for the list, so the plugin was opened to learn the id; close it again (no thread kept).
     native.close(e.info.id);
     e.opened = false;
@@ -162,7 +166,9 @@ export async function setEnabled(id: string, on: boolean) {
   const e = find(id);
   const d = D();
   d.disabled = d.disabled.filter((x) => x !== id);
+  d.enabled = (d.enabled ?? []).filter((x) => x !== id);
   if (!on) d.disabled.push(id);
+  else if (defaultOff(id)) d.enabled.push(id);
   saveDoc();
   if (!e) return;
   if (!on) { closeEnt(e); e.info = { ...e.info, enabled: false }; }
@@ -190,6 +196,7 @@ export async function remove(id: string) {
   const d = D();
   delete d.env[id];
   d.disabled = d.disabled.filter((x) => x !== id);
+  d.enabled = (d.enabled ?? []).filter((x) => x !== id);
   saveDoc();
   sys.remove(storageDir() + "/" + id + ".json");
   if (e) {
