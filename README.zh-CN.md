@@ -3,7 +3,7 @@
 [English](README.md)
 
 便携桌面音乐播放器：[drawgui](https://github.com/BBDXF/drawgui) 界面 + QuickJS（JS 应用逻辑）+ libmpv（[libmmpv](https://github.com/BBDXF/libmmpv)）。
-状态：**v1.1.0**，见 [docs/plan.md](docs/plan.md)。许可证：MIT。
+状态：**v1.2.0**，见 [docs/plan.md](docs/plan.md)。许可证：MIT。
 
 ## 功能
 - 本地音乐库：多文件夹、增量扫描、标签/封面/时长缓存；全部歌曲 / 歌手 / 专辑 / 文件夹分组；歌单；播放队列与四种播放模式；搜索（支持拼音与首字母）。

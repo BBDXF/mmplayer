@@ -1,7 +1,7 @@
 # mmplayer
 
 Portable desktop music player: [drawgui](https://github.com/BBDXF/drawgui) UI + QuickJS (JS app logic) + libmpv ([libmmpv](https://github.com/BBDXF/libmmpv)).
-Status: **v1.1.0** — see [docs/plan.md](docs/plan.md).
+Status: **v1.2.0** — see [docs/plan.md](docs/plan.md).
 
 [简体中文](README.zh-CN.md)
 
