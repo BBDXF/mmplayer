@@ -8,7 +8,7 @@
 .ghost, .playerbar .ghost, .row-btn { border-radius: 6px; }
 .chip { border-radius: 6px; }
 .chip.on { background-color: var(--color-selected); color: var(--color-primary); }
-.search { border-radius: 6px; }
+.search, .source-dd { border-radius: 6px; }
 .cover, .page-cover { border-radius: 4px; }
 .now-cover { border-radius: 8px; box-shadow: 0 6px 16px var(--color-shadow); }
 .cover-row { border-radius: 4px; }

@@ -39,8 +39,8 @@
 .page-title { font-size: 30px; font-weight: 700; color: var(--color-on-surface); background-color: transparent; }
 .page-sub { font-size: 13px; color: var(--color-on-surface-muted); background-color: transparent; }
 .page-cover { border-radius: 12px; background-color: var(--color-surface-alt); box-shadow: 0 6px 20px var(--color-shadow); }
-.search:focus-within { border-color: var(--color-primary); }
-.search { background-color: var(--color-surface-alt); border-color: var(--color-border); border-width: 1px; border-radius: 8px; }
+.search:focus-within, .source-dd:focus { border-color: var(--color-primary); }
+.search, .source-dd { background-color: var(--color-surface-alt); border-color: var(--color-border); border-width: 1px; border-radius: 8px; }
 .page-head .search { background-color: var(--color-surface-alt); }
 
 /* ---- buttons: secondary = outline, primary action = filled pill, play = filled circle ---- */

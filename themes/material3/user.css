@@ -10,7 +10,7 @@
 .ghost, .playerbar .ghost, .row-btn { border-radius: 20px; }
 .chip { border-radius: 8px; border-color: var(--color-border-strong); }
 .chip.on { background-color: var(--color-selected); color: var(--color-on-surface); border-color: var(--color-selected); }
-.search { border-radius: 24px; background-color: var(--color-surface-raised); border-width: 1px; border-color: var(--color-border-strong); }
+.search, .source-dd { border-radius: 24px; background-color: var(--color-surface-raised); border-width: 1px; border-color: var(--color-border-strong); }
 .cover, .page-cover { border-radius: 16px; }
 .now-cover { border-radius: 28px; box-shadow: 0 12px 32px var(--color-shadow); }
 .cover-row { border-radius: 12px; }

@@ -12,7 +12,7 @@
 .ghost.on .icon { icon-color: var(--color-on-surface); }
 .chip { border-radius: 8px; }
 .chip.on { background-color: var(--color-hover); color: var(--color-on-surface); border-color: var(--color-on-surface); }
-.search { border-radius: 8px; }
+.search, .source-dd { border-radius: 8px; }
 .cover, .page-cover { border-radius: 6px; box-shadow: none; }
 .cover-click { box-shadow: none; }
 .now-cover { border-radius: 10px; box-shadow: none; border-color: var(--color-border); border-width: 1px; }

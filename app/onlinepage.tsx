@@ -409,7 +409,7 @@ export function create(n: any, hooks: { addTo: (tracks: Track[], anchor: ui.Node
   render(() => (
     <>
       <box direction="row" align="center" width="100%" height={46} gap={8} shrink={0} visible={() => srcs().length > 0}>
-        <dropdown class="source-dd" width={176} height={34} shrink={0} tooltip="音乐来源（插件）" ref={(d) => { srcDd = d; }}
+        <dropdown class="dg-dropdown source-dd" width={176} height={34} shrink={0} tooltip="音乐来源（插件）" ref={(d) => { srcDd = d; }}
           onSelect={(e) => { const p = srcs.peek()[e.key - 1]; if (p) pick(p.id); }} />
         <text_field class="search" grow={1} shrink={1} min_width={120} height={34} placeholder="搜索在线歌曲；留空显示推荐；可粘贴链接 / BV 号" ref={(f) => { field = f; }} onSubmit={() => search()} />
         <button class="btn" width={88} height={34} shrink={0} text="搜索" onActivate={() => search()} />

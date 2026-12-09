@@ -72,7 +72,7 @@ Write colours as `var(--color-…)` so light/dark switching keeps working.
 |---|---|
 | Window / surfaces | `.app-root` (also `.dark` / `.light` for the current variant: `.dark .page-head {…}`), `.main`, `.page`, `.list-page`, `.online-head` |
 | Sidebar | `.sidebar`, `.nav-head`, `.nav-title`, `.nav-item` (`.active` = selected), `.pl-list`, `.btn-new-playlist` |
-| Page header | `.page-head`, `.page-titles`, `.page-title`, `.page-sub`, `.page-cover` (album / artist / playlist pages), `.search`, `.btn-add-folder` |
+| Page header | `.page-head`, `.page-titles`, `.page-title`, `.page-sub`, `.page-cover` (album / artist / playlist pages), `.search`, `.btn-add-folder` (the Online page source dropdown is `.dg-dropdown.source-dd`, styled like `.search`) |
 | Buttons | `.btn`, `.ghost` (`.on` = active), `.accent`, `.accent-btn`, `.chip` (`.on`), status modifier `.danger` (e.g. `.btn.danger`), `.btn-variant` (light/dark) |
 | Song table | `.song-table` (`border: none` removes the table frame), `.header` / `.header .cell`, cells `.tc` (`.sec` = artist/album/time, `.cur` = playing row, `.playing` = playing title), `.cover-row`, `.row-btn` |
 | Groups | `.group-list`, `.group-row` (`.active`), `.group-name`, `.group-sub`, `.row-box` |
