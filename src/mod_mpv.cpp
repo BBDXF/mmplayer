@@ -230,7 +230,7 @@ JSValue js_create(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   }
   g.h = h;
   g.wake_app = app;
-  if (const char* dbg = std::getenv("MMPLAYER_DEBUG"); dbg && *dbg && std::strcmp(dbg, "0") != 0) g_api.request_log_messages(h, "info");
+  if (const char* dbg = std::getenv("MMPLAYER_DEBUG"); dbg && *dbg && std::strcmp(dbg, "0") != 0) g_api.request_log_messages(h, "v"); // verbose under MMPLAYER_DEBUG: shows the network open / proxy / TLS steps
   else g_api.request_log_messages(h, "warn");
   g_api.set_wakeup_callback(h, wakeup_cb, nullptr);
   return JS_TRUE;
