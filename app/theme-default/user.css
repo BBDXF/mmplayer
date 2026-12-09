@@ -61,11 +61,9 @@
 .accent-btn:hover { background-color: var(--color-primary-hover); }
 .accent-btn:active { background-color: var(--color-primary-pressed); }
 /* status colours: add the class "danger" to a .btn / .ghost */
-.btn.danger { color: var(--color-danger); border-color: var(--color-danger); }
-.btn.danger:hover { background-color: var(--color-danger-subtle); }
-.ghost.danger { color: var(--color-danger); }
+/* neutral at rest, red only on hover/press */
+.btn.danger:hover { color: var(--color-danger); border-color: var(--color-danger); background-color: var(--color-danger-subtle); }
 .ghost.danger:hover { background-color: var(--color-danger-subtle); color: var(--color-danger); }
-.danger .icon { icon-color: var(--color-danger); }
 .btn.danger:hover .icon, .ghost.danger:hover .icon { icon-color: var(--color-danger); }
 .playerbar .ghost { border-radius: 18px; }
 .chip { background-color: transparent; color: var(--color-on-surface-muted); border-color: var(--color-border-strong); border-width: 1px; border-radius: 16px; font-size: 13px; }

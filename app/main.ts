@@ -42,6 +42,7 @@ let onl: ReturnType<typeof onlinePage.create>;
 const view = songs.create(n.content, { addTo: (tracks, anchor) => pls.addMenu(tracks, anchor), nearEnd: () => onl?.nearEnd(), more: (t, a) => onl?.more(t, a), note: (s) => ui.setText(n.sub, s) });
 const page = settings.create(n.page, { onAdd: () => addFolder(), onTheme: () => toggleTheme(), onPickTheme: (id: string) => pickTheme(id) });
 const nowPage = now.create(n.page);
+dg.dg_node_set_behaviors(ui.unwrap(n.coverBox), K.DG_BEHAVIOR_PRESSABLE); // a plain box needs the pressable behaviour to receive clicks
 ui.on(n.coverBox, "click", () => { if (S.view.peek().kind !== "now") store.set({ view: { kind: "now", arg: null } }); }); // player-bar cover -> Now Playing
 const pls = playlists.create(n, {
   onOpen: (p) => store.set({ view: { kind: "playlist", arg: p.id } }),
