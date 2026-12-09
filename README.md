@@ -15,6 +15,7 @@ License: MIT (see [License](#license)).
 - Light/dark mode and themes: Fluent 2 built in, Material 3 / Ant Design / shadcn bundled in `themes/`, plus your own (a folder or zip with `theme.json` + `user.css`; see [docs/theming.md](docs/theming.md)).
 - Plugins: music and lyrics plugins (andyplayer-compatible format) with a plugin manager page and an online page.
 - System tray (menu only: show window / play-pause / previous / next / quit; no icon-click action) and an optional "close to tray" switch in Settings (`closeToTray` in `config.json`, default off; playback continues while the window is hidden). Linux needs GTK3 and AppIndicator support in the desktop (stock GNOME needs the AppIndicator extension); without a tray the feature is simply absent. Needs drawgui ≥ ABI 0.44.
+- About section at the bottom of Settings: version, component versions (drawgui, libmpv, FFmpeg), licences, open the data/licence folder, copy diagnostics (no music paths or tokens).
 - Data directory chosen by `mmplayer.json` (portable by default), remembered state, drag & drop, global shortcuts.
 
 Platforms: Linux x64, Windows x64 (Windows basics verified on a real machine). "Open folder" falls back to a built-in folder browser when no native dialog is available (`MMPLAYER_FORCE_FALLBACK=1` forces it).

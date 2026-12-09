@@ -5,3 +5,4 @@ build-*/
 compile_commands.json
 dist/
 app/tsconfig.paths.json
+app/version.ts

@@ -112,6 +112,7 @@ jobs:
           - 修复：点击左下角封面可跳转到“正在播放”；播放队列里“清空队列”和删除按钮平时为中性色，悬停时才变红；开关悬停时不再露出白色底。
           - 正在播放页去掉了模糊封面背景。
           - 依赖 drawgui 升级到 v0.6.0。
+          - 设置页新增“关于”：版本、组件、许可、打开数据目录、复制诊断信息。
           - 托盘和关闭到托盘尚未在真机桌面上系统验证。
 
           ### 已知限制
@@ -133,6 +134,7 @@ jobs:
           - Fixes: clicking the cover at the bottom left opens Now Playing; the Clear queue and delete buttons are neutral at rest and turn red only on hover; switches no longer show a white background on hover.
           - Now Playing no longer uses the blurred cover as a backdrop.
           - Built on drawgui v0.6.0.
+          - Settings has an About section: version, components, licences, open data folder, copy diagnostics.
           - The tray and close-to-tray are not yet systematically verified on real desktops.
 
           ### Known limitations

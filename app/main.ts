@@ -5,7 +5,8 @@ import * as ui from "drawgui";
 import * as plugins from "./plugins.js";
 import { dg } from "drawgui";
 import * as sys from "sys";
-import { norm, isAudio } from "./util.js";
+import { norm, isAudio, DEBUG } from "./util.js";
+import * as A from "./about.js";
 import { cfg, saveConfig, cli } from "./config.js";
 import { app, window, K, ICON, setVariant } from "./ctx.js";
 import * as Themes from "./themes.js";
@@ -188,6 +189,7 @@ tray.init({ quit: shutdown });
 
 // --- startup -----------------------------------------------------------------------------------------------------------------------
 P.init();
+A.setMpvReady();
 {
   const arg = cli.rest[0];
   if (arg && sys.isDir(norm(arg)) && !cfg.folders.includes(norm(arg))) S.folders.mutate((f) => f.push(norm(arg)));
@@ -197,5 +199,6 @@ L.warmSearch();
 P.restore();
 if (cfg.folders.length) L.scan();
 plugins.start();
+if (DEBUG) console.log("[dbg] diagnostics:\n" + A.diagnostics());
 lyricsrc.watch(P.current, (t) => !!loadLyrics(t), (t) => (dropLyrics(t.path), VM.reloadLyrics()));
 media.init({ raise: () => tray.showWindow(), quit: () => (plugins.closeAll(), P.flush(), PD.flushPlaylists(), ui.quit(0)) });

@@ -12,6 +12,7 @@
 - 插件：支持音乐与歌词插件（兼容 andyplayer 格式），带插件管理页和在线页。
 - 数据目录由 `mmplayer.json` 决定（默认便携）；状态记忆、拖放、全局快捷键。
 - 系统托盘（仅菜单：显示窗口 / 播放-暂停 / 上一首 / 下一首 / 退出，点击图标无动作）与设置页可选的“关闭窗口时最小化到托盘”开关（`config.json` 的 `closeToTray`，默认关闭；窗口隐藏后继续播放）。Linux 需要 GTK3 与桌面环境的 AppIndicator 支持（原版 GNOME 需 AppIndicator 扩展）；没有托盘时该功能不出现。需要 drawgui ≥ ABI 0.44。
+- 设置页底部“关于”：版本、组件版本（drawgui、libmpv、FFmpeg）、许可、打开数据/许可证文件夹、复制诊断信息（不含音乐路径与令牌）。
 
 平台：Linux x64、Windows x64（Windows 基本功能已在真机验证）。无原生对话框时“打开文件夹”回退为内置浏览器（`MMPLAYER_FORCE_FALLBACK=1` 强制使用）。
 

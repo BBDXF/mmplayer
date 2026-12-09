@@ -49,6 +49,8 @@ Environment: `MMPLAYER_THEME`, `MMPLAYER_CSS` (applied like the fields above), `
 
 `config.json` option `closeToTray` (boolean, default `false`, also a switch in Settings). When on and the system tray was created, the close button hides the window to the tray instead of quitting; playback continues and the tray menu "显示窗口" brings the window back, "退出" quits (config is saved). Without a tray (headless driver, Linux desktop without GTK3 + AppIndicator support) the option has no effect and the Settings row is hidden. Tray icon clicks do nothing (SDL limitation); use the menu.
 
+Settings -> About shows the version (CMake `VERSION` plus optional `-DMMPLAYER_VERSION_SUFFIX=-rcN` / env of the same name at configure time) and the data directory line; "复制诊断信息" copies a short report (versions, font, proxy host:port, theme, data dir mode, tray, plugin counts). With `MMPLAYER_DEBUG=1` the same report is printed at startup with a `[dbg]` prefix.
+
 ## Network proxy (online plugins / streams)
 
 Plugin HTTP uses libcurl on the host; streams are played by libmpv. Proxy selection, first match wins:
