@@ -12,7 +12,9 @@ export const app = ui.createApp();
 {
   const dir = ui.env("DG_FONT_DIR") ?? (IS_WIN ? "C:\\Windows\\Fonts" : "/usr/share/fonts");
   const fam = ui.env("DG_FONT_FAMILY");
-  const families = [...(fam ? [fam] : []), "Noto Sans CJK SC", "Noto Sans", "DejaVu Sans", "Segoe UI", "Microsoft YaHei", "Arial"];
+  // Windows: one family for Latin and Han (Microsoft YaHei UI) so mixed Chinese/English text has a consistent look; Segoe UI + a Han fallback looked mismatched. The first family found wins (others only act as fallbacks inside drawgui).
+  const stock = IS_WIN ? ["Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", "Arial"] : ["Noto Sans CJK SC", "Noto Sans", "DejaVu Sans", "Segoe UI", "Microsoft YaHei", "Arial"];
+  const families = [...(fam ? [fam] : []), ...stock];
   if (!families.some((f) => dg.dg_app_add_font(app, dir, f) === 0)) console.log("warning: no font family found; text will not render");
 }
 let dark = cfg.dark === true;
