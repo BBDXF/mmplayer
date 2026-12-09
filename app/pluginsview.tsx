@@ -115,7 +115,7 @@ export function create(parent: ui.Node, { confirm, onNote }: { confirm: (t: stri
         <text class="page-sub" text="或直接把 .js 文件拖到本窗口导入，修改后会自动重新加载。" />
       </box>
       <box direction="row" width="100%" grow={1} shrink={1} min_height={0} gap={12} visible={() => S.plugins().length > 0}>
-        <list class="folder-list" width={264} shrink={0} height="100%" ref={(l) => { list = l; }} rowHeight={ROW}
+        <list class="folder-list" padding_l={5} padding_r={5} padding_t={5} padding_b={5} width={264} shrink={0} height="100%" ref={(l) => { list = l; }} rowHeight={ROW}
           provider={{ count: () => S.plugins().length, key: (i: number) => i + 1, bind: bindRow }}
           onSelect={(e) => { const p = S.plugins.peek()[e.index]; if (p) selFile.set(p.file); }} />
         <scroll class="folder-list" grow={1} shrink={1} min_width={0} height="100%">
