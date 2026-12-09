@@ -77,7 +77,7 @@ Write colours as `var(--color-…)` so light/dark switching keeps working.
 | Song table | `.song-table` (`border: none` removes the table frame), `.header` / `.header .cell`, cells `.tc` (`.sec` = artist/album/time, `.cur` = playing row, `.playing` = playing title), `.cover-row`, `.row-btn` |
 | Groups | `.group-list`, `.group-row` (`.active`), `.group-name`, `.group-sub`, `.row-box` |
 | Player bar | `.playerbar`, `.bar-track`, `.bar-center`, `.bar-transport`, `.bar-progress`, `.bar-volume`, `.bar-sec`, `.cover` + `.cover-click`, `.cover-note`, `.track-title`, `.track-sub`, `.bar-lyric`, `.time`, `.btn-mode` (`.on`), `.btn-prev`, `.btn-play`, `.btn-next`, `.btn-mute`, `.seek`, `.volume` (thin track / thumb via `.dg-slider .track`, `.dg-slider .thumb`: `height`, `width`, colours; `.dg-slider:hover .thumb` shows the thumb) |
-| Now playing | `.now-stack`, `.now-bg` (blurred cover backdrop), `.now-scrim` (semi-opaque layer over it), `.now-view`, `.now-side`, `.now-info`, `.now-lyrics`, `.now-cover`, `.now-title`, `.now-artist`, `.cover-note-big` |
+| Now playing | `.now-view`, `.now-side`, `.now-info`, `.now-lyrics`, `.now-cover`, `.now-title`, `.now-artist`, `.cover-note-big` |
 | Lyrics | `.lyr-list`, `.lyr-row` (`.cur`, `.past`), `.lyr-text`, `.lyr-tr`, `.lyr-empty` |
 | Settings | `.settings`, `.section-title`, `.folder-list`, `.folder-row`, `.folder-path`, `.scan-status`, `.theme-chips` |
 | Dialogs / menus | `.dialog` (`.name-dialog`, `.confirm-dialog`), `.menu`, `.dlg-title` |
@@ -93,6 +93,6 @@ Not supported (the rule is skipped with a warning, the rest still loads): `@medi
 
 ## drawgui limits to keep in mind
 
-Plain boxes have an **opaque default fill** (`color.surface`). To let a backdrop show through (e.g. the Now Playing cover background), write `background-color: transparent` on every layer above it; the scrim (`.now-scrim`, a surface colour with `opacity`) is the only semi-opaque layer. `.search:focus-within` highlights a focused input.
+Plain boxes have an **opaque default fill** (`color.surface`). To let what is below show through (e.g. a backdrop you add yourself), write `background-color: transparent` on every layer above it. `.search:focus-within` highlights a focused input.
 
 Stylesheet syntax is a subset: no `@media`, no `calc()`, no `::before` / `::after`, no attribute selectors, no `!important`, and no `.parent:hover .child`. `background: none` is not accepted; use `background-image: none` to remove a gradient. Layout and size properties in a stylesheet are not part of the supported hooks.

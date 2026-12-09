@@ -77,7 +77,7 @@ English: [theming.md](theming.md)
 | 歌曲表格 | `.song-table`（`border: none` 可去掉表格外框）、`.header` / `.header .cell`、单元格 `.tc`（`.sec` = 歌手/专辑/时长，`.cur` = 正在播放的行，`.playing` = 正在播放的标题）、`.cover-row`、`.row-btn` |
 | 分组 | `.group-list`、`.group-row`（`.active`）、`.group-name`、`.group-sub`、`.row-box` |
 | 播放栏 | `.playerbar`、`.bar-track`、`.bar-center`、`.bar-transport`、`.bar-progress`、`.bar-volume`、`.bar-sec`、`.cover` + `.cover-click`、`.cover-note`、`.track-title`、`.track-sub`、`.bar-lyric`、`.time`、`.btn-mode`（`.on`）、`.btn-prev`、`.btn-play`、`.btn-next`、`.btn-mute`、`.seek`、`.volume`（细轨道 / 滑块可用 `.dg-slider .track`、`.dg-slider .thumb` 设置高度、宽度和颜色；`.dg-slider:hover .thumb` 控制悬停时显示滑块） |
-| 正在播放 | `.now-stack`、`.now-bg`（模糊封面背景）、`.now-scrim`（其上的半透明遮罩）、`.now-view`、`.now-side`、`.now-info`、`.now-lyrics`、`.now-cover`、`.now-title`、`.now-artist`、`.cover-note-big` |
+| 正在播放 | `.now-view`、`.now-side`、`.now-info`、`.now-lyrics`、`.now-cover`、`.now-title`、`.now-artist`、`.cover-note-big` |
 | 歌词 | `.lyr-list`、`.lyr-row`（`.cur`、`.past`）、`.lyr-text`、`.lyr-tr`、`.lyr-empty` |
 | 设置页 | `.settings`、`.section-title`、`.folder-list`、`.folder-row`、`.folder-path`、`.scan-status`、`.theme-chips` |
 | 对话框 / 菜单 | `.dialog`（`.name-dialog`、`.confirm-dialog`）、`.menu`、`.dlg-title` |
@@ -93,6 +93,6 @@ English: [theming.md](theming.md)
 
 ## 需要了解的 drawgui 限制
 
-普通 box 默认有**不透明的填充**（`color.surface`）。想让背景透出来（如正在播放页的封面背景），要在其上每一层都写 `background-color: transparent`；遮罩 `.now-scrim`（surface 颜色加 `opacity`）是唯一的半透明层。`.search:focus-within` 用于高亮获得焦点的输入框。
+普通 box 默认有**不透明的填充**（`color.surface`）。想让下层透出来（如自己加的背景），要在其上每一层都写 `background-color: transparent`。`.search:focus-within` 用于高亮获得焦点的输入框。
 
 样式表语法是子集：没有 `@media`、`calc()`、`::before` / `::after`、属性选择器、`!important`，也没有 `.parent:hover .child`。`background: none` 不被接受，去掉渐变请用 `background-image: none`。样式表里的布局 / 尺寸属性不属于支持的入口。

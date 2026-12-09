@@ -113,9 +113,6 @@
 .dg-slider:hover .thumb, .dg-slider .thumb:active { opacity: 1; }
 
 /* ---- now playing ---- */
-.now-stack { background-color: var(--color-surface); }
-.now-bg { background-color: transparent; }
-.now-scrim { background-color: var(--color-surface); opacity: 0.72; }
 .now-view { background-color: transparent; }
 .now-side, .now-info, .now-lyrics { background-color: transparent; }
 .now-cover { border-radius: 14px; box-shadow: 0 16px 40px var(--color-shadow); }
