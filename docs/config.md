@@ -55,7 +55,7 @@ Plugin HTTP uses libcurl on the host; streams are played by libmpv. Proxy select
 
 1. `"proxy"` in `config.json` (e.g. `"http://host:port"`; `"none"` forces a direct connection) or the environment variable `MMPLAYER_PROXY` (wins over the config).
 2. Standard env vars `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` (handled by curl).
-3. Windows only: the system proxy of the current user (Internet Options): auto-detect (WPAD), PAC script, or the manual proxy with its bypass list (`*.corp.com;<local>`). Results are cached per host for 60 s. Streams (mpv) get the proxy too unless it came from a PAC script.
+3. Windows only: the system proxy of the current user (Internet Options): auto-detect (WPAD), PAC script, or the manual proxy with its bypass list (`*.corp.com;<local>`). Results are cached per host for 60 s. Streams (mpv) get the proxy resolved for each playback URL, including PAC results.
 
 On Windows the TLS check uses the system certificate store (revocation check is best-effort), so a corporate TLS-inspection root CA (e.g. Zscaler) installed in Windows works. Certificate verification cannot be turned off.
 

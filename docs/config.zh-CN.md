@@ -55,7 +55,7 @@ D/cache/                                                标签缓存、歌词、
 
 1. `config.json` 的 `"proxy"`(如 `"http://host:port"`;`"none"` 强制直连)或环境变量 `MMPLAYER_PROXY`(优先于配置)。
 2. 标准环境变量 `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY`(由 curl 处理)。
-3. 仅 Windows:当前用户的系统代理(Internet 选项):自动检测(WPAD)、PAC 脚本、或手动代理及其例外列表(`*.corp.com;<local>`)。结果按主机缓存 60 秒。串流(mpv)同样使用该代理,但来自 PAC 脚本时除外。
+3. 仅 Windows:当前用户的系统代理(Internet 选项):自动检测(WPAD)、PAC 脚本、或手动代理及其例外列表(`*.corp.com;<local>`)。结果按主机缓存 60 秒。串流(mpv)按每个播放地址解析并使用同样的代理(含 PAC 结果)。
 
 Windows 下 TLS 使用系统证书库(吊销检查为尽力而为),因此已装入系统的企业 TLS 检查根证书(如 Zscaler)可用。不提供关闭证书校验的选项。
 

@@ -106,7 +106,7 @@ jobs:
           - **系统托盘**：托盘菜单有显示窗口、播放/暂停、上一首、下一首、退出；设置页新增“关闭窗口时最小化到托盘”（默认关闭）。Linux 需要桌面环境支持 GTK3 + AppIndicator；托盘不可用时自动跳过。托盘图标无点击动作，只能用菜单。
           - 在线页：音乐来源改为下拉框，插件很多时也不会挤占搜索框。
           - 列表更细致：插件页和设置页的列表与边框留出内边距；带滚动条的列表不再被滚动条盖住内容。
-          - **在线网络**：Windows 上自动使用系统代理（含 PAC / 自动检测），也可在 `config.json` 用 `proxy` 或环境变量 `MMPLAYER_PROXY` 指定；网络失败时给出具体原因，不再只提示超时。
+          - **在线网络**：Windows 上自动使用系统代理（含 PAC / 自动检测），也可在 `config.json` 用 `proxy` 或环境变量 `MMPLAYER_PROXY` 指定；网络失败时给出具体原因，不再只提示超时；在线歌曲播放也会使用代理（含 PAC 解析结果）。
           - 修复 Windows 上鼠标只是移动经过标题栏就最大化/还原的问题。
           - 修复：点击左下角封面可跳转到“正在播放”；播放队列里“清空队列”和删除按钮平时为中性色，悬停时才变红；开关悬停时不再露出白色底。
           - 正在播放页去掉了模糊封面背景。
@@ -126,7 +126,7 @@ jobs:
           - **System tray**: the tray menu has Show window, Play/Pause, Previous, Next and Quit; Settings gets "Minimise to the tray when the window is closed" (off by default). On Linux the desktop needs GTK3 + AppIndicator support; the tray is skipped when unavailable. The tray icon itself has no click action, use the menu.
           - Online page: the music source is now a dropdown, so many plugins no longer crowd the search box.
           - Lists: the plugin and settings lists keep padding from their frame; lists with a scrollbar no longer draw content under it.
-          - **Online networking**: on Windows the system proxy (incl. PAC / auto-detect) is used automatically; set `proxy` in `config.json` or the `MMPLAYER_PROXY` environment variable to override; network failures now say what went wrong instead of just timing out.
+          - **Online networking**: on Windows the system proxy (incl. PAC / auto-detect) is used automatically; set `proxy` in `config.json` or the `MMPLAYER_PROXY` environment variable to override; network failures now say what went wrong instead of just timing out; online song playback also uses the proxy (including PAC results).
           - Fixed the window maximizing/restoring when the mouse merely moved over the title bar on Windows.
           - Fixes: clicking the cover at the bottom left opens Now Playing; the Clear queue and delete buttons are neutral at rest and turn red only on hover; switches no longer show a white background on hover.
           - Now Playing no longer uses the blurred cover as a backdrop.

@@ -275,12 +275,12 @@ JSValue sys_set_proxy(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv
   netproxy::set_config(p.s ? p.s : "");
   return JS_UNDEFINED;
 }
-// proxy for streaming a URL via mpv: "" unless an explicit/system (non-PAC) proxy applies
+// proxy for streaming a URL via mpv: the proxy chosen for this URL (explicit / system / PAC result), "" = direct
 JSValue sys_proxy_for(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   Str p(ctx, argc > 0 ? argv[0] : JS_UNDEFINED);
   if (!p.s) return JS_NewString(ctx, "");
   const netproxy::Result r = netproxy::resolve(p.s);
-  return JS_NewString(ctx, r.set && !r.pac ? r.proxy.c_str() : "");
+  return JS_NewString(ctx, r.set ? r.proxy.c_str() : "");
 }
 
 const struct {
