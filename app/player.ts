@@ -138,7 +138,8 @@ function setHeaders(hs: string[]) {
 function loadUrl(url: string, opts: string[], startAt: number, hs: string[]) {
   setHeaders(hs);
   const o = opts.slice();
-  try { const px = sys.proxyFor(url); if (px) o.push(opt("http-proxy", /^[a-z]+:\/\//i.test(px) ? px : "http://" + px)); } catch (e) { dbg("proxyFor: " + (e as Error).message); }
+  dbg("loadfile " + url.replace(/^(https?:\/\/[^\/?#]+).*$/i, "$1") + " headers=" + hs.length + " opts=" + opts.length + " startAt=" + startAt);
+  try { const px = sys.proxyFor(url); dbg("mpv proxy: " + (px || "none")); if (px) o.push(opt("http-proxy", /^[a-z]+:\/\//i.test(px) ? px : "http://" + px)); } catch (e) { dbg("proxyFor: " + (e as Error).message); }
   if (startAt > 0) o.push("start=" + startAt);
   mpv.command(["loadfile", url, "replace", "-1", o.join(",")]);
 }
@@ -164,6 +165,7 @@ function startOnline(t: Track, startAt: number, gen: number) {
   plugins.call<any>(o.plugin, "getMediaSource", o.song, ((cfg.onlineQuality as Record<string, string> | undefined) ?? {})[o.plugin] ?? null).then((r) => {
     if (gen !== playGen) return; // user moved on
     resolving = false;
+    dbg("getMediaSource ok: " + (okUrl(r?.url) ? "url" : "no url") + ", backups=" + (Array.isArray(r?.backupUrls) ? r.backupUrls.length : 0));
     const urls = [r?.url, ...(Array.isArray(r?.backupUrls) ? r.backupUrls.slice(0, 8) : [])].filter(okUrl);
     if (!okUrl(r?.url) || !urls.length) return batch(() => failPlay(t, "插件没有返回有效的 http(s) 地址"));
     const opts: string[] = [];
@@ -191,6 +193,7 @@ function startOnline(t: Track, startAt: number, gen: number) {
   }, (err) => {
     if (gen !== playGen) return;
     resolving = false;
+    dbg("getMediaSource failed: " + String((err as Error)?.message ?? err));
     batch(() => { failPlay(t, String((err as Error)?.message ?? err)); touchTrack(); });
   });
 }
