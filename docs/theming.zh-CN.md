@@ -93,6 +93,6 @@ English: [theming.md](theming.md)
 
 ## 需要了解的 drawgui 限制
 
-普通 box 默认有**不透明的填充**（`color.surface`）。想让下层透出来（如自己加的背景），要在其上每一层都写 `background-color: transparent`。`.search:focus-within` 用于高亮获得焦点的输入框。
+普通 box 现在**默认透明**（与 Web CSS 一致；窗口根节点用 `color.surface` 清屏，控件、弹层和 list/table/tree 主体保留各自的填充）。需要自带底色的区域要显式写 `background-color: var(--color-...)`；内置布局已经这样做了，所以你自己加的背景会在透明的 class 处透出来。`.search:focus-within` 用于高亮获得焦点的输入框。
 
 样式表语法是子集：没有 `@media`、`calc()`、`::before` / `::after`、属性选择器、`!important`，也没有 `.parent:hover .child`。`background: none` 不被接受，去掉渐变请用 `background-image: none`。样式表里的布局 / 尺寸属性不属于支持的入口。

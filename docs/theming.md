@@ -93,6 +93,6 @@ Not supported (the rule is skipped with a warning, the rest still loads): `@medi
 
 ## drawgui limits to keep in mind
 
-Plain boxes have an **opaque default fill** (`color.surface`). To let what is below show through (e.g. a backdrop you add yourself), write `background-color: transparent` on every layer above it. `.search:focus-within` highlights a focused input.
+Plain boxes are **transparent by default** (as in web CSS; the window root is cleared with `color.surface`, controls, popups and list/table/tree bodies keep their own fills). A region that needs its own surface must set `background-color: var(--color-...)`; the built-in layout already does, so a backdrop you add yourself shows through wherever a class is transparent. `.search:focus-within` highlights a focused input.
 
 Stylesheet syntax is a subset: no `@media`, no `calc()`, no `::before` / `::after`, no attribute selectors, no `!important`, and no `.parent:hover .child`. `background: none` is not accepted; use `background-image: none` to remove a gradient. Layout and size properties in a stylesheet are not part of the supported hooks.
