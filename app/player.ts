@@ -305,7 +305,7 @@ export function seekTo(sec: number) {
     pl.pos = sec;
     return;
   }
-  mpv.command(["seek", String(sec), "absolute"]);
+  try { mpv.command(["seek", String(sec), "absolute"]); } catch (e) { dbg("seek: " + (e as Error).message); } // nothing loaded (e.g. the stream failed to open): not fatal
 }
 export const seekFrac = (f: number) => pl.duration > 0 && seekTo(f * pl.duration);
 export function setVolume(frac: number) {
