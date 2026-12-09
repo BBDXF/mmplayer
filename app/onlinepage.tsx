@@ -1,4 +1,4 @@
-// Online page ("在线"): plugin chips + search box + recommendation categories above the shared songs table (rows = S.onlineRows).
+// Online page ("在线"): source dropdown + search box + recommendation categories above the shared songs table (rows = S.onlineRows).
 // Data: plugins.call (search / recommend / getRecommendCategories). Results are cached per (plugin, category|keyword) while the app runs;
 // a generation counter drops responses of a query that was left. Nothing runs while the page is hidden (no timers, no polling).
 import * as ui from "drawgui";
@@ -404,16 +404,13 @@ export function create(n: any, hooks: { addTo: (tracks: Track[], anchor: ui.Node
   const Chip = (p: { label: any; on: () => boolean; onClick: () => void; visible?: () => boolean }) => (
     <button class={() => "chip" + (p.on() ? " on" : "")} height={30} padding_l={14} padding_r={14} shrink={0} text={p.label} visible={p.visible} onActivate={p.onClick} />
   );
-  let hdrImg: ui.Image | undefined;
+  let hdrImg: ui.Image | undefined, srcDd!: ui.Dropdown;
 
   render(() => (
     <>
       <box direction="row" align="center" width="100%" height={46} gap={8} shrink={0} visible={() => srcs().length > 0}>
-        <box direction="row" align="center" gap={6} shrink={1} min_width={0} overflow="clip">
-          <For each={srcs} key={(p: PluginInfo) => p.id}>
-            {(p: PluginInfo) => <Chip label={p.name} on={() => effPid() === p.id} onClick={() => pick(p.id)} />}
-          </For>
-        </box>
+        <dropdown class="source-dd" width={176} height={34} shrink={0} tooltip="音乐来源（插件）" ref={(d) => { srcDd = d; }}
+          onSelect={(e) => { const p = srcs.peek()[e.key - 1]; if (p) pick(p.id); }} />
         <text_field class="search" grow={1} shrink={1} min_width={120} height={34} placeholder="搜索在线歌曲；留空显示推荐；可粘贴链接 / BV 号" ref={(f) => { field = f; }} onSubmit={() => search()} />
         <button class="btn" width={88} height={34} shrink={0} text="搜索" onActivate={() => search()} />
       </box>
@@ -477,6 +474,11 @@ export function create(n: any, hooks: { addTo: (tracks: Track[], anchor: ui.Node
 
   // album list refresh + header cover follow the current entry
   effect(() => { albumRows(); untrack(() => alist?.call("refresh")); });
+  // source dropdown: items follow the enabled music plugins (key = index + 1), selection follows the effective plugin
+  effect(() => {
+    const l = srcs(), cur = effPid();
+    untrack(() => { srcDd.set("items", l.map((p, i) => [i + 1, p.name])); const i = l.findIndex((p) => p.id === cur); if (i >= 0) srcDd.select(i + 1); });
+  });
   effect(() => {
     rev();
     const a = topE()?.album;
