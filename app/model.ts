@@ -67,6 +67,8 @@ export interface Config {
   current: number;
   pos: number;
   lastFolder?: string;
+  /** close button hides the window to the system tray (only effective while a tray exists) */
+  closeToTray?: boolean;
   [k: string]: unknown;
 }
 /** queue.json */

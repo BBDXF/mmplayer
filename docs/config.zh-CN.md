@@ -44,3 +44,7 @@ D/cache/                                                标签缓存、歌词、
 | `"css": "<文件>"` 或 `[...]` | 额外的样式表，在个人 `user.css` 之后应用 |
 
 环境变量：`MMPLAYER_THEME`、`MMPLAYER_CSS`（效果同上面的字段）、`MMPLAYER_THEMES`（加入列表）。多个条目用 `:` 分隔（Windows 用 `;`）。命令行（可重复，最后应用）：`--theme <路径>`、`--css <文件>`。顺序与细节见 [theming.zh-CN.md](theming.zh-CN.md)。
+
+## 托盘与 `closeToTray`
+
+`config.json` 选项 `closeToTray`（布尔，默认 `false`，设置页也有开关）。开启且系统托盘创建成功时，点关闭按钮会把窗口隐藏到托盘而不是退出；播放继续，托盘菜单“显示窗口”找回窗口，“退出”则退出（并保存配置）。没有托盘时（无头驱动、缺少 GTK3 + AppIndicator 支持的 Linux 桌面）该选项无效且设置页不显示此行。点击托盘图标无动作（SDL 限制），请用菜单。

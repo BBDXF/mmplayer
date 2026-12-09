@@ -28,6 +28,7 @@ import * as lyricsrc from "./lyricsrc.js";
 import { loadLyrics, dropLyrics } from "./lyrics.js";
 import * as onlinePage from "./onlinepage.js";
 import * as pluginsView from "./pluginsview.js";
+import * as tray from "./tray.js";
 
 cfg.theme = Themes.canonTheme(cfg.theme);
 S.themeId.set(cfg.theme);
@@ -170,13 +171,18 @@ export function handleDrop(paths: string[]) {
 }
 ui.on(window, "drop_complete", () => handleDrop(dropped.splice(0)));
 
-ui.on(window, "window_closed", () => {
+/** the one exit path: window closed, tray "退出" and (with its own variant below) signals / MPRIS quit */
+function shutdown() {
+  tray.destroy();
   media.cleanup();
   plugins.closeAll();
   P.flush();
   PD.flushPlaylists();
+  saveConfig();
   ui.quit(0);
-});
+}
+ui.on(window, "window_closed", shutdown);
+tray.init({ quit: shutdown });
 // clean shutdown on SIGTERM/SIGINT (stray processes would keep the MPRIS bus name)
 (globalThis as any).__mmOnSignal = () => (media.cleanup(), plugins.closeAll(), P.flush(), PD.flushPlaylists(), saveConfig(), ui.quit(0));
 
@@ -192,4 +198,4 @@ P.restore();
 if (cfg.folders.length) L.scan();
 plugins.start();
 lyricsrc.watch(P.current, (t) => !!loadLyrics(t), (t) => (dropLyrics(t.path), VM.reloadLyrics()));
-media.init({ raise: () => dg.dg_window_restore(window), quit: () => (plugins.closeAll(), P.flush(), PD.flushPlaylists(), ui.quit(0)) });
+media.init({ raise: () => tray.showWindow(), quit: () => (plugins.closeAll(), P.flush(), PD.flushPlaylists(), ui.quit(0)) });

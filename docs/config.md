@@ -44,3 +44,7 @@ Besides `dataDir`, `mmplayer.json` accepts (all optional; relative paths are rel
 | `"css": "<file>"` or `[...]` | extra stylesheets applied after your personal `user.css` |
 
 Environment: `MMPLAYER_THEME`, `MMPLAYER_CSS` (applied like the fields above), `MMPLAYER_THEMES` (list entries). Several entries are separated by `:` (`;` on Windows). Command line (repeatable, applied last): `--theme <path>`, `--css <file>`. Order and details: [theming.md](theming.md).
+
+## Tray and `closeToTray`
+
+`config.json` option `closeToTray` (boolean, default `false`, also a switch in Settings). When on and the system tray was created, the close button hides the window to the tray instead of quitting; playback continues and the tray menu "显示窗口" brings the window back, "退出" quits (config is saved). Without a tray (headless driver, Linux desktop without GTK3 + AppIndicator support) the option has no effect and the Settings row is hidden. Tray icon clicks do nothing (SDL limitation); use the menu.

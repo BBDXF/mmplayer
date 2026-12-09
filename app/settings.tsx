@@ -7,6 +7,7 @@ import { dataDirInfo } from "./config.js";
 import { THEMES } from "./themes.js";
 import * as S from "./store.js";
 import { ICON } from "./ctx.js";
+import * as tray from "./tray.js";
 
 export function create(parent: ui.Node, { onAdd, onTheme, onPickTheme }: { onAdd: () => void; onTheme: () => void; onPickTheme: (id: string) => void }) {
   let root!: ui.Box, folders!: ui.List, add!: ui.Button, rescan!: ui.Button, theme!: ui.Button, progress!: ui.Text;
@@ -39,6 +40,10 @@ export function create(parent: ui.Node, { onAdd, onTheme, onPickTheme }: { onAdd
           text={() => { S.libRev(); return L.lib.scanning ? `扫描中 ${L.lib.done}/${L.lib.total}` : `${L.lib.tracks.length} 首歌曲`; }} />
       </box>
       <text class="scan-status" width="100%" shrink={0} text={"数据目录: " + dataDirInfo.dir + " (" + dataDirInfo.mode + (dataDirInfo.reason ? "，回退：" + dataDirInfo.reason : "") + ")"} />
+      <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0} visible={() => tray.available()}>
+        <button class={() => "chip" + (tray.closeOn() ? " on" : "")} height={30} padding_l={14} padding_r={14} shrink={0} text="关闭窗口时最小化到托盘" onActivate={() => tray.setCloseToTray(!tray.closeOn.peek())} />
+        <text class="scan-status" grow={1} text={() => (tray.closeOn() ? "已开启：关闭窗口后继续在托盘播放，用托盘菜单“显示窗口”找回" : "已关闭：关闭窗口即退出")} />
+      </box>
       <text class="section-title" width="100%" margin_t={12} text="外观" />
       <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
         <button class="btn btn-variant" width={176} height={34} icon={() => ICON[S.dark() ? "light-theme" : "dark-theme"] || undefined} text={() => (S.dark() ? "切换浅色模式" : "切换深色模式")} ref={(b) => { theme = b; }} onActivate={onTheme} />
