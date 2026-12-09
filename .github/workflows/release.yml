@@ -19,6 +19,9 @@ jobs:
           done
       - name: Install esbuild
         run: npm i -g esbuild
+      - name: Version suffix
+        run: |
+          case "${GITHUB_REF_NAME}" in v*-*) echo "MMPLAYER_VERSION_SUFFIX=-${GITHUB_REF_NAME#*-}" >> "$GITHUB_ENV";; esac
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build
@@ -53,6 +56,10 @@ jobs:
       - name: Install esbuild
         shell: pwsh
         run: npm i -g esbuild
+      - name: Version suffix
+        shell: bash
+        run: |
+          case "${GITHUB_REF_NAME}" in v*-*) echo "MMPLAYER_VERSION_SUFFIX=-${GITHUB_REF_NAME#*-}" >> "$GITHUB_ENV";; esac
       - name: Configure
         shell: pwsh
         run: >
