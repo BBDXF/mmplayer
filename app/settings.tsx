@@ -25,7 +25,7 @@ export function create(parent: ui.Node, { onAdd, onTheme, onPickTheme }: { onAdd
     if (!st) {
       r.set("class", "folder-row");
       const box = ui.box(r, { class: "row-box", direction: "row", align: "center", width: "100%", height: 40, gap: 8, padding_l: 12, padding_r: 8 });
-      const w = { i: -1, row: -1, path: ui.text(box, { class: "folder-path", grow: 1, shrink: 1, min_width: 0 }), rm: ui.button(box, { class: "btn", width: 64, height: 28, text: "移除" }) };
+      const w = { i: -1, row: -1, path: ui.text(box, { class: "folder-path", grow: 1, shrink: 1, min_width: 0, text_overflow: "ellipsis" }), rm: ui.button(box, { class: "btn", width: 64, height: 28, text: "移除" }) };
       w.rm.on("activate", () => removeAt(w.i));
       rowsState.set(r.handle, (st = w));
     }
