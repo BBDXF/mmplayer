@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B88D8"/>
+      <stop offset="1" stop-color="#0F6CBD"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)"/>
+  <!-- eighth note: two stems joined by a beam, two heads -->
+  <g fill="#FFFFFF">
+    <path d="M104 64 L184 48 V168 H166 V84 L122 93 V184 H104 Z"/>
+    <ellipse cx="94" cy="184" rx="30" ry="24" transform="rotate(-18 94 184)"/>
+    <ellipse cx="156" cy="168" rx="30" ry="24" transform="rotate(-18 156 168)"/>
+  </g>
+</svg>

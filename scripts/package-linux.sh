@@ -47,5 +47,16 @@ mkdir -p "$OUT/bin/themes"
 cp -r "$ROOT"/themes/. "$OUT/bin/themes/"   # bundled themes (theme.json + user.css), listed on the settings page
 cp "$ROOT/scripts/run.sh" "$OUT/run.sh"; chmod +x "$OUT/run.sh"
 cp "$ROOT/scripts/README-run.txt" "$OUT/README-run.txt"
+cp "$ROOT/assets/icon-256.png" "$OUT/mmplayer.png"
+cat > "$OUT/mmplayer.desktop" <<'D'
+[Desktop Entry]
+Type=Application
+Name=mmplayer
+Comment=Portable music player
+Exec=/path/to/mmplayer-linux-x64/run.sh %U
+Icon=mmplayer
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+D
 tar -C "$ROOT/dist" -czf "$OUT.tar.gz" mmplayer-linux-x64
 echo "packaged: $OUT  ($OUT.tar.gz)"

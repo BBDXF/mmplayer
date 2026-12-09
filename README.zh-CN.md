@@ -24,7 +24,7 @@ build/bin/mmplayer ~/Music
 依赖（drawgui、libmmpv、quickjs-ng）会下载到 `build/deps` 并校验 SHA256。
 
 ## Linux 打包
-构建后运行 `scripts/package-linux.sh`，生成 `dist/mmplayer-linux-x64{,.tar.gz}`（RPATH `$ORIGIN/../lib`，包含 libdrawgui、libdrawgui_js、libmpv、libSDL3、许可证、`run.sh`，以及 `bin/plugins/` 下的示例与可选插件）。若找不到 `libSDL3.so.0`，设置 `SDL3_LIB_DIR`。
+构建后运行 `scripts/package-linux.sh`，生成 `dist/mmplayer-linux-x64{,.tar.gz}`（RPATH `$ORIGIN/../lib`，包含 libdrawgui、libdrawgui_js、libmpv、libSDL3、许可证、`run.sh`，以及 `bin/plugins/` 下的示例与可选插件）。若找不到 `libSDL3.so.0`，设置 `SDL3_LIB_DIR`。包根目录另含 `mmplayer.desktop` 与 `mmplayer.png`（修改 `Exec=` 后复制到 `~/.local/share/applications` 与 `~/.local/share/icons/hicolor/256x256/apps`）。图标资源在 `assets/`，用 `tools/make_icons.py` 重新生成；Windows exe 为 GUI 子系统（无黑窗口）并内嵌图标（可用 `tools/check_pe.py` 检查）。
 
 ## 构建（Windows，MSVC + vcpkg）
 ```

@@ -29,7 +29,7 @@ build/bin/mmplayer ~/Music          # run the player on a folder
 Dependencies (drawgui, libmmpv, quickjs-ng) are downloaded into `build/deps` with SHA256 verification.
 
 ## Linux package
-`scripts/package-linux.sh` (after building) creates `dist/mmplayer-linux-x64{,.tar.gz}` (RPATH `$ORIGIN/../lib`, bundles libdrawgui, libdrawgui_js, libmpv, libSDL3, licenses, `run.sh`, example and optional plugins in `bin/plugins/`). Set `SDL3_LIB_DIR` to the dir with `libSDL3.so.0` if not auto-found.
+`scripts/package-linux.sh` (after building) creates `dist/mmplayer-linux-x64{,.tar.gz}` (RPATH `$ORIGIN/../lib`, bundles libdrawgui, libdrawgui_js, libmpv, libSDL3, licenses, `run.sh`, example and optional plugins in `bin/plugins/`). Set `SDL3_LIB_DIR` to the dir with `libSDL3.so.0` if not auto-found. The package root also holds `mmplayer.desktop` + `mmplayer.png` (edit `Exec=`, copy to `~/.local/share/applications` and `~/.local/share/icons/hicolor/256x256/apps`). Icon assets: `assets/`, regenerate with `tools/make_icons.py`; Windows exe is a GUI-subsystem app with embedded icon (`tools/check_pe.py` inspects it).
 
 ## Build (Windows, MSVC + vcpkg)
 ```

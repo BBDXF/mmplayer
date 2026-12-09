@@ -5,3 +5,7 @@ Missing libs? On Arch:  sudo pacman -S --needed sdl3 libdecor libpulse pipewire
 (libSDL3 is bundled in lib/, but the system package is fine too.)
 Needs also: alsa-lib, curl (system).
 Licenses: LICENSES/ (mmplayer MIT; libmpv/FFmpeg LGPL - dynamically loaded; drawgui MIT; SDL3 zlib).
+
+Launcher entry (optional): edit Exec= in mmplayer.desktop to the absolute path of run.sh, then
+  cp mmplayer.desktop ~/.local/share/applications/
+  cp mmplayer.png ~/.local/share/icons/hicolor/256x256/apps/   (mkdir -p first)
