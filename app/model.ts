@@ -57,6 +57,8 @@ export interface PlayerState {
 
 /** config.json */
 export interface Config {
+  /** http proxy for plugin fetches/streams, e.g. "http://host:port"; "none" = direct (default: env / Windows system proxy) */
+  proxy?: string;
   dark: boolean;
   /** drawgui theme: fluent2 | material3 | ant | shadcn */
   theme?: string;

@@ -5,7 +5,9 @@
 //   sys.cpuMs() -> process CPU time (user+system) in ms
 //   sys.getenv(name) -> string|null   sys.readFile(path) -> string|null (<=4 MiB)   sys.isDir(path)
 //   sys.rename(a,b) / sys.remove(p) -> bool; readdir entries also carry size and mtime (ms) for files
+//   sys.setProxy(str) (config.json "proxy")   sys.proxyFor(url) -> non-PAC proxy string for mpv or ""
 //   sys.tmpdir() -> string   sys.exeDir() -> string
+#include "net_proxy.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
@@ -268,6 +270,19 @@ JSValue sys_exe_dir(JSContext* ctx, JSValueConst, int, JSValueConst*) {
   return JS_NewString(ctx, exe_dir().c_str());
 }
 
+JSValue sys_set_proxy(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  Str p(ctx, argc > 0 ? argv[0] : JS_UNDEFINED);
+  netproxy::set_config(p.s ? p.s : "");
+  return JS_UNDEFINED;
+}
+// proxy for streaming a URL via mpv: "" unless an explicit/system (non-PAC) proxy applies
+JSValue sys_proxy_for(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  Str p(ctx, argc > 0 ? argv[0] : JS_UNDEFINED);
+  if (!p.s) return JS_NewString(ctx, "");
+  const netproxy::Result r = netproxy::resolve(p.s);
+  return JS_NewString(ctx, r.set && !r.pac ? r.proxy.c_str() : "");
+}
+
 const struct {
   const char* name;
   JSCFunction* fn;
@@ -275,7 +290,8 @@ const struct {
 } kFns[] = {{"readdir", sys_readdir, 1}, {"writeFile", sys_write_file, 2}, {"mkdir", sys_mkdir, 1},
             {"exists", sys_exists, 1},   {"cpuMs", sys_cpu_ms, 0},         {"tmpdir", sys_tmpdir, 0},
             {"exeDir", sys_exe_dir, 0}, {"rename", sys_rename, 2}, {"readBytes", sys_read_bytes, 1}, {"remove", sys_remove, 1},
-            {"getenv", sys_getenv, 1},   {"readFile", sys_read_file, 1},   {"isDir", sys_is_dir, 1}, {"openPath", sys_open_path, 1}};
+            {"getenv", sys_getenv, 1},   {"readFile", sys_read_file, 1},   {"isDir", sys_is_dir, 1}, {"openPath", sys_open_path, 1},
+            {"setProxy", sys_set_proxy, 1}, {"proxyFor", sys_proxy_for, 1}};
 
 int sys_init(JSContext* ctx, JSModuleDef* m) {
   for (const auto& f : kFns) {

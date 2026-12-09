@@ -31,14 +31,14 @@ find_package(Threads REQUIRED)
 
 # --- host: main over drawgui::js (libdrawgui_js: QuickJS + dg bindings); mpv/http/sys registered on its engine ------------------------------------------------------------------------------
 add_executable(mmplayer
-  src/main.cpp src/mod_mpv.cpp src/mod_http.cpp src/mod_sys.cpp src/mod_tags.cpp src/mod_media.cpp src/mod_plugin.cpp)
+  src/main.cpp src/mod_mpv.cpp src/mod_http.cpp src/mod_sys.cpp src/mod_tags.cpp src/mod_media.cpp src/mod_plugin.cpp src/net_proxy.cpp)
 target_include_directories(mmplayer PRIVATE src "${MMPV_ROOT}/include")
 target_link_libraries(mmplayer PRIVATE drawgui::js CURL::libcurl Threads::Threads ${CMAKE_DL_LIBS})
 if(UNIX)
   target_link_libraries(mmplayer PRIVATE SDL3::SDL3)
 endif()
 if(WIN32)
-  target_link_libraries(mmplayer PRIVATE runtimeobject shell32)
+  target_link_libraries(mmplayer PRIVATE runtimeobject shell32 winhttp)
   # GUI subsystem (no console window); keep plain `int main` via the CRT's mainCRTStartup. main() re-attaches the parent console.
   if(MSVC)
     target_link_options(mmplayer PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)

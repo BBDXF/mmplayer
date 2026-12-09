@@ -74,6 +74,7 @@ const DEFAULTS: Config = {
   current: -1, pos: 0, lastFolder: "",
 };
 export const cfg: Config = { ...DEFAULTS, ...readJson(configDir() + "/config.json", {}) };
+if (typeof cfg.proxy === "string") sys.setProxy(cfg.proxy.trim());
 if (typeof cfg.theme !== "string" || !cfg.theme) cfg.theme = "fluent2"; // validated against the theme list in themes.ts
 if (!Array.isArray(cfg.folders)) cfg.folders = [];
 if (cfg.lastFolder && !cfg.folders.length) cfg.folders = [cfg.lastFolder]; // migrate the old single folder

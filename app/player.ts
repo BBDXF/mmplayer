@@ -1,6 +1,7 @@
 // Playback (libmpv) + play queue + play modes + persisted playback state.
 import * as ui from "drawgui";
 import * as mpv from "mpv";
+import * as sys from "sys";
 import { dbg, DEBUG, base, shuffleInPlace } from "./util.js";
 import type { PlayerState, PlayMode, Track } from "./model.js";
 import { cfg, saveConfigSoon, loadQueue, saveQueueSoon, saveConfig, saveQueue } from "./config.js";
@@ -137,6 +138,7 @@ function setHeaders(hs: string[]) {
 function loadUrl(url: string, opts: string[], startAt: number, hs: string[]) {
   setHeaders(hs);
   const o = opts.slice();
+  try { const px = sys.proxyFor(url); if (px) o.push(opt("http-proxy", /^[a-z]+:\/\//i.test(px) ? px : "http://" + px)); } catch (e) { dbg("proxyFor: " + (e as Error).message); }
   if (startAt > 0) o.push("start=" + startAt);
   mpv.command(["loadfile", url, "replace", "-1", o.join(",")]);
 }

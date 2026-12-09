@@ -23,6 +23,7 @@
 #include <vector>
 
 #include "modules.h"
+#include "net_proxy.h"
 
 namespace mm {
 namespace {
@@ -175,6 +176,7 @@ struct Plug {
   std::atomic<bool> stopf{false};
   std::atomic<int64_t> deadline{0};
   std::atomic<bool> timed_out{false};
+  std::string last_net;                         // plugin thread only: last failed request (host/phase), for timeout messages
   std::map<std::string, std::string> env;       // guarded by mu
   std::map<std::string, std::string> store;     // plugin thread only (JSON text per key)
   JSContext* ctx = nullptr;
@@ -225,7 +227,7 @@ std::string take_error(JSContext* ctx) {
   Plug* p = P(ctx);
   JSValue e = JS_GetException(ctx);
   std::string msg;
-  if (p && p->timed_out) msg = "plugin call timed out";
+  if (p && p->timed_out) msg = "plugin call timed out" + (p->last_net.empty() ? std::string() : " (" + p->last_net + ")");
   else {
     if (JS_IsObject(e)) {
       JSValue m = JS_GetPropertyStr(ctx, e, "message");
@@ -461,15 +463,45 @@ JSValue do_http(JSContext* ctx, bool post, int argc, JSValueConst* argv) {
   curl_easy_setopt(c, CURLOPT_XFERINFODATA, &r);
   curl_easy_setopt(c, CURLOPT_NOPROGRESS, 0L);
   curl_easy_setopt(c, CURLOPT_ERRORBUFFER, err);
+  const std::string nhost = netproxy::host_of(url);
+  const netproxy::Result px = netproxy::resolve(url);
+  if (px.set) curl_easy_setopt(c, CURLOPT_PROXY, px.proxy.c_str());  // "" = force direct
+#ifdef _WIN32
+  {
+    long so = 0;
+#ifdef CURLSSLOPT_REVOKE_BEST_EFFORT
+    so |= CURLSSLOPT_REVOKE_BEST_EFFORT;  // corporate TLS inspection: CRL/OCSP endpoints are often unreachable
+#endif
+#ifdef CURLSSLOPT_NATIVE_CA
+    {
+      const curl_version_info_data* vi = curl_version_info(CURLVERSION_NOW);
+      if (vi && vi->ssl_version && std::strncmp(vi->ssl_version, "OpenSSL", 7) == 0) so |= CURLSSLOPT_NATIVE_CA;  // Windows root store (Zscaler CA)
+    }
+#endif
+    if (so) curl_easy_setopt(c, CURLOPT_SSL_OPTIONS, so);
+  }
+#endif
   CURLcode code = curl_easy_perform(c);
   long status = 0;
   curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &status);
+  long oserr = 0;
+  curl_easy_getinfo(c, CURLINFO_OS_ERRNO, &oserr);
   curl_slist_free_all(hl);
   curl_easy_cleanup(c);
+  std::string diag;
+  if (code != CURLE_OK) {
+    const std::string pxs = px.set ? (px.proxy.empty() ? std::string("direct") : "proxy " + netproxy::safe_proxy(px.proxy)) : std::string("no proxy");
+    diag = nhost + ": " + (code == CURLE_OPERATION_TIMEDOUT ? "network timeout" : curl_easy_strerror(code)) + " [curl " + std::to_string(int(code)) +
+           ", os " + std::to_string(oserr) + ", " + pxs + "]";
+    if (netproxy::debug_on()) std::fprintf(stderr, "[mmplayer] plugin http %s\n", diag.c_str());
+    p->last_net = diag;
+  } else if (netproxy::debug_on() && px.set) {
+    std::fprintf(stderr, "[mmplayer] plugin http %s via %s (%s)\n", nhost.c_str(), px.proxy.empty() ? "direct" : netproxy::safe_proxy(px.proxy).c_str(), px.source.c_str());
+  }
   if (code != CURLE_OK) {
     if (p->stopf || steady_ms() > p->deadline) { p->timed_out = !p->stopf; return JS_ThrowInternalError(ctx, "plugin call timed out"); }
     if (r.too_big) return JS_ThrowInternalError(ctx, "http: response larger than 3 MB");
-    return JS_ThrowInternalError(ctx, "http: %s", err[0] ? err : curl_easy_strerror(code));
+    return JS_ThrowInternalError(ctx, "http: %s%s", diag.c_str(), code == CURLE_OPERATION_TIMEDOUT || code == CURLE_COULDNT_CONNECT ? " (see docs/config.md: proxy)" : "");
   }
   JSValue o = JS_NewObject(ctx);
   JS_SetPropertyStr(ctx, o, "status", JS_NewInt32(ctx, int32_t(status)));
@@ -635,11 +667,12 @@ void thread_main(std::shared_ptr<Plug> p) {
       p->q.pop_front();
     }
     p->timed_out = false;
+    p->last_net.clear();
     p->deadline = steady_ms() + budget_ms();
     Out o; o.plugin = p->id; o.id = t.id; o.is_open = t.open;
     o.ok = t.open ? run_open(p.get(), t.text, &o.text) : run_call(p.get(), t, &o.text);
     if (t.open && o.ok) o.real = p->id;
-    if (!o.ok && p->timed_out) o.text = "plugin call timed out";
+    if (!o.ok && p->timed_out) o.text = "plugin call timed out" + (p->last_net.empty() ? std::string() : " (" + p->last_net + ")");
     JS_FreeValue(ctx, JS_GetException(ctx));
     if (t.open && !o.ok) { push(std::move(o)); break; }
     push(std::move(o));

@@ -48,3 +48,22 @@ D/cache/                                                标签缓存、歌词、
 ## 托盘与 `closeToTray`
 
 `config.json` 选项 `closeToTray`（布尔，默认 `false`，设置页也有开关）。开启且系统托盘创建成功时，点关闭按钮会把窗口隐藏到托盘而不是退出；播放继续，托盘菜单“显示窗口”找回窗口，“退出”则退出（并保存配置）。没有托盘时（无头驱动、缺少 GTK3 + AppIndicator 支持的 Linux 桌面）该选项无效且设置页不显示此行。点击托盘图标无动作（SDL 限制），请用菜单。
+
+## 网络代理(在线插件 / 串流)
+
+插件的 HTTP 由主程序用 libcurl 发起,在线歌曲由 libmpv 播放。代理按以下顺序选择,先命中者生效:
+
+1. `config.json` 的 `"proxy"`(如 `"http://host:port"`;`"none"` 强制直连)或环境变量 `MMPLAYER_PROXY`(优先于配置)。
+2. 标准环境变量 `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY`(由 curl 处理)。
+3. 仅 Windows:当前用户的系统代理(Internet 选项):自动检测(WPAD)、PAC 脚本、或手动代理及其例外列表(`*.corp.com;<local>`)。结果按主机缓存 60 秒。串流(mpv)同样使用该代理,但来自 PAC 脚本时除外。
+
+Windows 下 TLS 使用系统证书库(吊销检查为尽力而为),因此已装入系统的企业 TLS 检查根证书(如 Zscaler)可用。不提供关闭证书校验的选项。
+
+插件报错现在会写明主机、curl 阶段/错误码与所用代理,例如 `http: api.bilibili.com: network timeout [curl 28, os 0, no proxy]`。`plugin call timed out` 表示整次调用预算(15 秒)耗尽,括号内是最后一次失败的请求。
+
+排查(Windows):
+- 在 cmd 运行 `curl -v https://api.bilibili.com/`,看不走代理是否可通;`netsh winhttp show proxy` 查看 WinHTTP 代理;Internet 选项里查看用户代理 / PAC 地址。
+- 在 `config.json` 写 `"proxy": "http://host:port"`(或 `set MMPLAYER_PROXY=http://host:port`)手动指定。
+- `set MMPLAYER_DEBUG=1` 后在 cmd 中运行 `mmplayer.exe`,可看到 `[mmplayer] plugin http ...` 日志(所选代理 host:port 与 curl 错误)。
+- 网络慢:`set MMPLAYER_PLUGIN_TIMEOUT_MS=60000`(整次调用预算;单个请求上限仍为 12 秒)。
+- 需要登录认证的代理(NTLM/Kerberos)不受支持;若接受 Basic 认证可写 `http://user:pass@host:port`。

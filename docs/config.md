@@ -48,3 +48,22 @@ Environment: `MMPLAYER_THEME`, `MMPLAYER_CSS` (applied like the fields above), `
 ## Tray and `closeToTray`
 
 `config.json` option `closeToTray` (boolean, default `false`, also a switch in Settings). When on and the system tray was created, the close button hides the window to the tray instead of quitting; playback continues and the tray menu "显示窗口" brings the window back, "退出" quits (config is saved). Without a tray (headless driver, Linux desktop without GTK3 + AppIndicator support) the option has no effect and the Settings row is hidden. Tray icon clicks do nothing (SDL limitation); use the menu.
+
+## Network proxy (online plugins / streams)
+
+Plugin HTTP uses libcurl on the host; streams are played by libmpv. Proxy selection, first match wins:
+
+1. `"proxy"` in `config.json` (e.g. `"http://host:port"`; `"none"` forces a direct connection) or the environment variable `MMPLAYER_PROXY` (wins over the config).
+2. Standard env vars `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` (handled by curl).
+3. Windows only: the system proxy of the current user (Internet Options): auto-detect (WPAD), PAC script, or the manual proxy with its bypass list (`*.corp.com;<local>`). Results are cached per host for 60 s. Streams (mpv) get the proxy too unless it came from a PAC script.
+
+On Windows the TLS check uses the system certificate store (revocation check is best-effort), so a corporate TLS-inspection root CA (e.g. Zscaler) installed in Windows works. Certificate verification cannot be turned off.
+
+Plugin errors now name the host, the curl phase/code and the proxy used, e.g. `http: api.bilibili.com: network timeout [curl 28, os 0, no proxy]`. `plugin call timed out` means the whole call budget (15 s) ran out; the text in brackets is the last failed request.
+
+Troubleshooting (Windows):
+- `curl -v https://api.bilibili.com/` in cmd: does it work without a proxy? `netsh winhttp show proxy` shows the WinHTTP proxy; Internet Options shows the user proxy / PAC URL.
+- Set `"proxy": "http://host:port"` in `config.json` (or `set MMPLAYER_PROXY=http://host:port`) to override.
+- Run `set MMPLAYER_DEBUG=1` then `mmplayer.exe` from cmd to see `[mmplayer] plugin http ...` lines (chosen proxy host:port and curl error).
+- Slow networks: `set MMPLAYER_PLUGIN_TIMEOUT_MS=60000` (whole call budget; a single request is capped at 12 s).
+- Proxies that require authentication (NTLM/Kerberos login prompts) are not supported; use `http://user:pass@host:port` in `proxy` if basic auth is accepted.

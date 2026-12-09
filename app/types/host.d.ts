@@ -31,6 +31,10 @@ declare module "sys" {
   export function isDir(path: string): boolean;
   /** open a file/folder with the OS (xdg-open / ShellExecute / open); fire and forget */
   export function openPath(path: string): boolean;
+  /** config.json "proxy" (empty = unset, "none" = direct) */
+  export function setProxy(v: string): void;
+  /** explicit/system (non-PAC) proxy for streaming this URL through mpv, or "" */
+  export function proxyFor(url: string): string;
 }
 declare module "tags" {
   export function read(path: string, ...rest: any[]): any;

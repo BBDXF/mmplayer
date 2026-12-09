@@ -45,7 +45,7 @@ aborts infinite loops) -> rejection `Error("plugin call timed out")`.
 | `console.log/warn/error` | forwarded to `plugin.onLog` (truncated to 4000 chars) |
 
 `opts`: `{followRedirects: true, timeoutMs: 100..12000 (default 12000)}`. Responses are limited to 3 MB.
-Network errors throw; HTTP 4xx/5xx return normally.
+Network errors throw (`http: <host>: <reason> [curl <code>, os <errno>, <proxy>]`; see docs/config.md "Network proxy"); HTTP 4xx/5xx return normally.
 
 ## Host API (`import * as plugin from "plugin"`, see `app/types/host.d.ts`)
 
