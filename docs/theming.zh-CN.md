@@ -97,4 +97,4 @@ English: [theming.md](theming.md)
 
 样式表语法是子集：没有 `@media`、`calc()`、`::before` / `::after`、属性选择器、`!important`，也没有 `.parent:hover .child`。`background: none` 不被接受，去掉渐变请用 `background-image: none`。样式表里的布局 / 尺寸属性不属于支持的入口。
 
-**字体。** drawgui 启动时注册 OS 默认界面字体；mmplayer 在其上给出偏好（Windows：Microsoft YaHei UI；Linux：装了则用 Noto Sans CJK SC），缺失时回退到 OS 默认字体，并在 stderr 打印一行警告。可用环境变量 `DG_FONT_FAMILY` 覆盖（一个字体族或逗号分隔的候选列表）。`user.css` 里可对任意 class 写 `font-family: "A", "B"`；drawgui 的字符串 token `font.family` / `font.family-mono`（写在 `theme.json`）可通过 `var(--font-family)` / `var(--font-family-mono)` 引用。字体文件可用 drawgui 的 `dg_app_add_font_file` 加载（见 drawgui 文本指南）。
+**字体。** drawgui 启动时注册 OS 默认界面字体；mmplayer 在其上给出偏好（Windows：Microsoft YaHei；Linux：装了则用 Noto Sans CJK SC），缺失时回退到 OS 默认字体，并在 stderr 打印一行警告。可用环境变量 `DG_FONT_FAMILY` 覆盖（一个字体族或逗号分隔的候选列表）。`user.css` 里可对任意 class 写 `font-family: "A", "B"`；drawgui 的字符串 token `font.family` / `font.family-mono`（写在 `theme.json`）可通过 `var(--font-family)` / `var(--font-family-mono)` 引用。字体文件可用 drawgui 的 `dg_app_add_font_file` 加载（见 drawgui 文本指南）。

@@ -11,10 +11,10 @@ export const SYSTEM_FRAME = ui.env("MMPLAYER_SYSTEM_FRAME") === "1";
 export const app = ui.createApp();
 {
   // drawgui registers the OS default UI font at startup; this only states a preference. Missing families are reported (stderr, once) and fall back to the OS default.
-  // Windows: one family for Latin and Han so mixed Chinese/English text looks consistent.
+  // Windows: one family for Latin and Han so mixed Chinese/English text looks consistent. Microsoft YaHei (not the "UI" cut): it renders noticeably crisper than YaHei UI with drawgui's grayscale text rendering (reported on an English-locale laptop).
   const dir = ui.env("DG_FONT_DIR") ?? ""; // empty = the system font manager (incl. per-user fonts)
   const fam = ui.env("DG_FONT_FAMILY");
-  const pref = fam ?? (IS_WIN ? "Microsoft YaHei UI, system-ui" : "Noto Sans CJK SC, Source Han Sans SC, Noto Sans SC, system-ui"); // the UI is Chinese: prefer a Simplified Chinese family (fontconfig's sans-serif may be the KR/JP build of Noto CJK, whose Han glyph shapes differ)
+  const pref = fam ?? (IS_WIN ? "Microsoft YaHei, system-ui" : "Noto Sans CJK SC, Source Han Sans SC, Noto Sans SC, system-ui"); // the UI is Chinese: prefer a Simplified Chinese family (fontconfig's sans-serif may be the KR/JP build of Noto CJK, whose Han glyph shapes differ)
   const rc = dg.dg_app_add_font(app, dir, pref);
   if (rc !== 0) console.log("note: font " + pref + " unavailable, using the OS default font");
 }
