@@ -108,7 +108,7 @@ jobs:
           - 列表更细致：插件页和设置页的列表与边框留出内边距；带滚动条的列表不再被滚动条盖住内容。
           - **在线网络**：Windows 上自动使用系统代理（含 PAC / 自动检测），也可在 `config.json` 用 `proxy` 或环境变量 `MMPLAYER_PROXY` 指定；网络失败时给出具体原因，不再只提示超时；在线歌曲播放也会使用代理（含 PAC 解析结果）。
           - 修复 Windows 上鼠标只是移动经过标题栏就最大化/还原的问题。
-          - Windows 默认字体改为微软雅黑 UI，中英文混排风格一致（可用环境变量 `DG_FONT_FAMILY` 指定其他字体）。
+          - 字体：启动时使用 OS 默认界面字体，mmplayer 在其上优先选择微软雅黑 UI（Windows）/ Noto Sans CJK SC（Linux），中英文混排风格一致；字体不存在时在 stderr 提示并回退（可用环境变量 `DG_FONT_FAMILY` 指定其他字体）。
           - 修复：点击左下角封面可跳转到“正在播放”；播放队列里“清空队列”和删除按钮平时为中性色，悬停时才变红；开关悬停时不再露出白色底。
           - 正在播放页去掉了模糊封面背景。
           - 依赖 drawgui 升级到 v0.6.0。
@@ -129,7 +129,7 @@ jobs:
           - Lists: the plugin and settings lists keep padding from their frame; lists with a scrollbar no longer draw content under it.
           - **Online networking**: on Windows the system proxy (incl. PAC / auto-detect) is used automatically; set `proxy` in `config.json` or the `MMPLAYER_PROXY` environment variable to override; network failures now say what went wrong instead of just timing out; online song playback also uses the proxy (including PAC results).
           - Fixed the window maximizing/restoring when the mouse merely moved over the title bar on Windows.
-          - Windows now defaults to Microsoft YaHei UI, so mixed Chinese/English text looks consistent (override with the `DG_FONT_FAMILY` environment variable).
+          - Fonts: the OS default UI font is used at startup, and mmplayer prefers Microsoft YaHei UI (Windows) / Noto Sans CJK SC (Linux) so mixed Chinese/English text looks consistent; a missing family is reported on stderr and falls back (override with the `DG_FONT_FAMILY` environment variable).
           - Fixes: clicking the cover at the bottom left opens Now Playing; the Clear queue and delete buttons are neutral at rest and turn red only on hover; switches no longer show a white background on hover.
           - Now Playing no longer uses the blurred cover as a backdrop.
           - Built on drawgui v0.6.0.
