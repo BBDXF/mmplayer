@@ -79,7 +79,7 @@ English: [theming.md](theming.md)
 | 播放栏 | `.playerbar`、`.bar-track`、`.bar-center`、`.bar-transport`、`.bar-progress`、`.bar-volume`、`.bar-sec`、`.cover` + `.cover-click`、`.cover-note`、`.track-title`、`.track-sub`、`.bar-lyric`、`.time`、`.btn-mode`（`.on`）、`.btn-prev`、`.btn-play`、`.btn-next`、`.btn-mute`、`.seek`、`.volume`（细轨道 / 滑块可用 `.dg-slider .track`、`.dg-slider .thumb` 设置高度、宽度和颜色；`.dg-slider:hover .thumb` 控制悬停时显示滑块） |
 | 正在播放 | `.now-view`、`.now-side`、`.now-info`、`.now-lyrics`、`.now-cover`、`.now-title`、`.now-artist`、`.cover-note-big` |
 | 歌词 | `.lyr-list`、`.lyr-row`（`.cur`、`.past`）、`.lyr-text`、`.lyr-tr`、`.lyr-empty` |
-| 设置页 | `.settings`、`.section-title`、`.folder-list`、`.folder-row`、`.folder-path`、`.scan-status`、`.theme-chips` |
+| 设置页 | `.settings`、`.set-page`、`.set-card`、`.set-head`、`.set-row`、`.set-label`、`.set-title`、`.set-desc`、`.set-div`、`.set-seg`、`.set-kv`、`.set-key`、`.set-val`、`.set-actions`、`.set-note`、`.section-title`、`.folder-list`、`.folder-row`、`.folder-path`、`.scan-status`、`.theme-chips` |
 | 对话框 / 菜单 | `.dialog`（`.name-dialog`、`.confirm-dialog`）、`.menu`、`.dlg-title` |
 | 插件页 | `.plg-dot`（`.ok` / `.err`）、`.plg-val`、`.plg-err`、`.plg-err-text`、`.plg-loglist`、`.plg-log-row`、`.plg-log` |
 
