@@ -1,15 +1,10 @@
 # Bundled plugins
 
-Six plugins ported from [andyplayer](https://github.com/), each a **single self-contained `.js` file**. They are enabled by default in release packages.
+One plugin ported from [andyplayer](https://github.com/), a **single self-contained `.js` file**. It is enabled by default in release packages.
 
 | File | Plugin id | Type | What it does | Third-party service |
 |---|---|---|---|---|
 | `bilibili.js` | `builtin.bilibili` | music | search / recommend / play audio of Bilibili videos | Bilibili |
-| `netease.js` | `builtin.netease` | music | search, recommend, albums, playback, lyrics | NetEase Cloud Music |
-| `radio-cn.js` | `builtin.radio.cn` | music | live radio stations | Qingting FM, Ximalaya, radio.cn |
-| `lyrics-netease.js` | `builtin.lyrics.netease` | lyrics | lyric search | NetEase Cloud Music |
-| `lyrics-qq.js` | `builtin.lyrics.qq` | lyrics | lyric search | QQ Music |
-| `lyrics-kuwo.js` | `builtin.lyrics.kuwo` | lyrics | lyric search | Kuwo |
 
 ## Disclaimer
 

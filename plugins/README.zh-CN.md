@@ -1,15 +1,10 @@
 # 内置插件
 
-从 [andyplayer](https://github.com/) 移植的 6 个插件，每个都是**单文件、自包含的 `.js`**。发布包中默认启用。
+从 [andyplayer](https://github.com/) 移植的 1 个插件，是一个**单文件、自包含的 `.js`**。发布包中默认启用。
 
 | 文件 | 插件 id | 类型 | 功能 | 第三方服务 |
 |---|---|---|---|---|
 | `bilibili.js` | `builtin.bilibili` | 音乐 | 搜索 / 推荐 / 播放 B 站视频音频 | 哔哩哔哩 |
-| `netease.js` | `builtin.netease` | 音乐 | 搜索、推荐、专辑、播放、歌词 | 网易云音乐 |
-| `radio-cn.js` | `builtin.radio.cn` | 音乐 | 直播电台 | 蜻蜓 FM、喜马拉雅、radio.cn |
-| `lyrics-netease.js` | `builtin.lyrics.netease` | 歌词 | 歌词搜索 | 网易云音乐 |
-| `lyrics-qq.js` | `builtin.lyrics.qq` | 歌词 | 歌词搜索 | QQ 音乐 |
-| `lyrics-kuwo.js` | `builtin.lyrics.kuwo` | 歌词 | 歌词搜索 | 酷我音乐 |
 
 ## 免责声明
 
