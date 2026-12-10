@@ -12,7 +12,7 @@
 ## 宿主能力（先做）
 | 能力 | 用途 | 状态 |
 |---|---|---|
-| `sha1/sha256/sha512`、`hmacSha1/hmacSha256` | Spotify、Qobuz、PKCE、Meting 类 token | 实现中（分支 `host-crypto`） |
+| `sha1/sha256/sha512`、`hmacSha1/hmacSha256` | Spotify、Qobuz、PKCE、Meting 类 token | 已完成 |
 | `aesEncrypt/aesDecrypt`（CBC/ECB，PKCS7） | 酷我高码率、网易 weapi | 同上 |
 | `rsaNoPadEncrypt` | 网易 weapi（固定公钥） | 同上 |
 | `randomHex`、`util.hexEncode/hexDecode` | guid、nonce | 同上 |

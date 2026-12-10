@@ -12,10 +12,10 @@ Goal: add more sources that **work without cookies and work better with them**. 
 ## Host capabilities (first)
 | Capability | Used for | Status |
 |---|---|---|
-| `sha1/sha256/sha512`, `hmacSha1/hmacSha256` | Spotify, Qobuz, PKCE, Meting-style tokens | in progress (branch `host-crypto`) |
-| `aesEncrypt/aesDecrypt` (CBC/ECB, PKCS7) | Kuwo high bitrate, NetEase weapi | same |
-| `rsaNoPadEncrypt` | NetEase weapi (fixed public key) | same |
-| `randomHex`, `util.hexEncode/hexDecode` | guid, nonce | same |
+| `sha1/sha256/sha512`, `hmacSha1/hmacSha256` | Spotify, Qobuz, PKCE, Meting-style tokens | done |
+| `aesEncrypt/aesDecrypt` (CBC/ECB, PKCS7) | Kuwo high bitrate, NetEase weapi | done |
+| `rsaNoPadEncrypt` | NetEase weapi (fixed public key) | done |
+| `randomHex`, `util.hexEncode/hexDecode` | guid, nonce | done |
 | (on demand) yt-dlp child process | YouTube fallback | not planned yet |
 
 ## Measured results (anonymous, 2026-12-10)
