@@ -82,6 +82,8 @@ mmplayer 不做拼接，如插件在加载时需要它们，请自行把它们�
 接口：`setEnabled`、`setEnv` / `getEnv`（若插件定义了 `onConfigChanged(key)` 则调用）、`remove`、`importFile`、
 `installText` / `importFromUrl`（从 URL 或粘贴的源码安装）、`call<T>(id, fn, ...args)`、`enabledOf(type)`。示例：`examples/plugins/example-music.js`、`example-lyrics.js`（复制到插件目录即可；id 以 `example.` 开头的示例插件默认**关闭**，在插件页手动打开，选择记在 `plugins.json` 的 `enabled` 里）。
 
+插件 id 统一在一个命名空间下：音乐源为 `mm.*`，歌词插件为 `mm.lyrics.*`。改名前安装的插件（旧的 `builtin.*` / `dev.*` id）在首次启动时自动迁移：脚本文件改名并重写其中的 `id`，已保存的设置（`plugins.json` 的 env / enabled / disabled、`plugin-storage`）以及歌单 / 队列里的 `online:<id>:<songId>` key 一并跟随。
+
 ## 插件页
 
 侧栏“插件”（`app/pluginsview.tsx`）：左侧列表（名称、`vX · 类型`、状态点、启用开关），右侧详情：元数据、简介（`description`）、功能、加载错误、

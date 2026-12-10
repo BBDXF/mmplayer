@@ -89,6 +89,8 @@ API: `setEnabled`, `setEnv` / `getEnv` (calls `plugin.onConfigChanged(key)` if d
 `installText` / `importFromUrl` (install from a URL or pasted source), `call<T>(id, fn, ...args)`, `enabledOf(type)`. Examples: `examples/plugins/example-music.js`, `example-lyrics.js` (plugins whose id starts with `example.` start **disabled**; switch them on in the plugin page, the choice is kept in `plugins.json` as `enabled`)
 (copy them into the plugin directory).
 
+Plugin ids live in one namespace: `mm.*` for music sources, `mm.lyrics.*` for lyrics plugins. Plugins installed before the rename (older `builtin.*` / `dev.*` ids) are migrated automatically on first start: the script file is renamed and its `id` rewritten, the saved settings (`plugins.json` env / enabled / disabled, `plugin-storage`) and the `online:<id>:<songId>` keys in playlists / queue follow.
+
 ## Plugin page
 
 The sidebar entry "插件" (`app/pluginsview.tsx`) lists the plugins (name, `vX · type`, status dot, enable switch) with a detail
