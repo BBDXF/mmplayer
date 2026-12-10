@@ -26,7 +26,7 @@ build/bin/mmplayer ~/Music
 依赖（drawgui、libmmpv、quickjs-ng）会下载到 `build/deps` 并校验 SHA256。
 
 ## Linux 打包
-构建后运行 `scripts/package-linux.sh`，生成 `dist/mmplayer-linux-x64{,.tar.gz}`（RPATH `$ORIGIN/../lib`，包含 libdrawgui、libdrawgui_js、libmpv、libSDL3、许可证、`run.sh`，以及 `bin/plugins/` 下的示例与可选插件）。若找不到 `libSDL3.so.0`，设置 `SDL3_LIB_DIR`。包根目录另含 `mmplayer.desktop` 与 `mmplayer.png`（修改 `Exec=` 后复制到 `~/.local/share/applications` 与 `~/.local/share/icons/hicolor/256x256/apps`）。图标资源在 `assets/`，用 `tools/make_icons.py` 重新生成；Windows exe 为 GUI 子系统（无黑窗口）并内嵌图标（可用 `tools/check_pe.py` 检查）。
+构建后运行 `scripts/package-linux.sh`，生成 `dist/mmplayer-linux-x64{,.tar.gz}`（RPATH `$ORIGIN/../lib`，包含 libdrawgui、libdrawgui_js、libmpv、libSDL3、许可证、`run.sh`）。若找不到 `libSDL3.so.0`，设置 `SDL3_LIB_DIR`。包根目录另含 `mmplayer.desktop` 与 `mmplayer.png`（修改 `Exec=` 后复制到 `~/.local/share/applications` 与 `~/.local/share/icons/hicolor/256x256/apps`）。图标资源在 `assets/`，用 `tools/make_icons.py` 重新生成；Windows exe 为 GUI 子系统（无黑窗口）并内嵌图标（可用 `tools/check_pe.py` 检查）。
 
 ## 构建（Windows，MSVC + vcpkg）
 ```
@@ -37,7 +37,7 @@ cmake --build build --config Release
 `libmpv-2.dll`（mingw）运行时通过 `LoadLibrary` 加载，无需导入库。
 
 ## 插件与数据目录
-插件脚本（兼容 andyplayer）：[docs/plugins.zh-CN.md](docs/plugins.zh-CN.md) / [English](docs/plugins.md)。最小示例在 `examples/plugins/`（随发布包放在可执行文件旁的 `plugins/`，可在插件页禁用）；可选的插件集在 [plugins/](plugins/README.zh-CN.md)，也单独发布为 `mmplayer-plugins-<版本>.zip`。插件可能使用不稳定的第三方接口，见其中的免责声明。
+插件脚本（兼容 andyplayer）：[docs/plugins.zh-CN.md](docs/plugins.zh-CN.md) / [English](docs/plugins.md)。最小示例在 `examples/plugins/`（发布包不含插件，可复制到 `<数据目录>/plugins` 试用）。插件可能使用不稳定的第三方接口。
 数据目录 / 便携模式（`mmplayer.json`）：[docs/config.zh-CN.md](docs/config.zh-CN.md) / [English](docs/config.md)。 主题与自定义：[docs/theming.zh-CN.md](docs/theming.zh-CN.md) / [English](docs/theming.md)。
 
 ## 使用本地 drawgui 开发

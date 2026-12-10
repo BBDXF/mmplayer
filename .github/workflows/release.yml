@@ -72,10 +72,7 @@ jobs:
       - name: Portable zip
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force dist/mmplayer-windows-x64/plugins | Out-Null
           Copy-Item build/bin/* dist/mmplayer-windows-x64/ -Include *.exe,*.dll
-          Copy-Item examples/plugins/*.js dist/mmplayer-windows-x64/plugins/
-          Copy-Item plugins/*.js dist/mmplayer-windows-x64/plugins/
           Copy-Item -Recurse themes dist/mmplayer-windows-x64/themes
           Copy-Item LICENSE dist/mmplayer-windows-x64/LICENSE
           Compress-Archive -Path dist/mmplayer-windows-x64 -DestinationPath dist/mmplayer-windows-x64.zip
@@ -99,7 +96,6 @@ jobs:
         run: |
           VER="${GITHUB_REF_NAME#v}"
           if [ "${GITHUB_REF_TYPE}" != "tag" ]; then VER="dryrun"; fi
-          (cd plugins && zip -q -r "../artifacts/mmplayer-plugins-${VER}.zip" *.js README.md README.zh-CN.md)
           cd artifacts
           mv mmplayer-linux-x64.tar.gz "mmplayer-${VER}-linux-x64.tar.gz"
           mv mmplayer-windows-x64.zip "mmplayer-${VER}-windows-x64.zip"
@@ -112,22 +108,22 @@ jobs:
           - **在线网络**：Windows 自动使用系统代理（含 PAC / 自动检测），也可用 `config.json` 的 `proxy` 或环境变量 `MMPLAYER_PROXY` 指定；网络失败会说明具体原因；在线歌曲播放同样走代理。
           - **设置页**重新设计为分组卡片，新增“关于”（版本、组件、许可、复制诊断信息）。
           - **字体**：中英文混排更统一（Windows 微软雅黑 / Linux Noto Sans CJK SC，`DG_FONT_FAMILY` 可覆盖）。
-          - 示例插件默认关闭；在线页的来源改为下拉框；正在播放页去掉模糊背景；点击左下角封面进入“正在播放”。
+          - 在线页的来源改为下拉框；正在播放页去掉模糊背景；点击左下角封面进入“正在播放”。
           - 修复：Windows 鼠标经过标题栏就最大化；UTF-8 语言环境（如 `zh_CN.UTF-8`）下 libmpv 启动崩溃。
           - 基于 drawgui v0.6.0。托盘和关闭到托盘尚未在更多真机上验证；不支持 macOS。
 
-          压缩包内 `plugins/` 含示例与可选插件，也可单独下载 `mmplayer-plugins-<版本>.zip`。插件可能调用第三方非官方接口，可能随时失效，使用风险与合规由你自行负责。校验：`SHA256SUMS`。
+          发布包不含插件；插件功能需自行安装（见 `docs/plugins.zh-CN.md`），插件可能调用第三方非官方接口，使用风险与合规由你自行负责。校验：`SHA256SUMS`。
 
           ## English
           - **System tray**: menu with Show, Play/Pause, Previous, Next, Quit; Settings has "Minimise to the tray when the window is closed" (off by default). Linux needs GTK3 + AppIndicator; skipped when unavailable.
           - **Online networking**: the Windows system proxy (incl. PAC / auto-detect) is used automatically, or set `proxy` in `config.json` / `MMPLAYER_PROXY`; network failures say what went wrong; online song playback uses the proxy too.
           - **Settings** redesigned as grouped cards, with a new About section (version, components, licences, copy diagnostics).
           - **Fonts**: consistent mixed Chinese/English text (Microsoft YaHei on Windows / Noto Sans CJK SC on Linux, override with `DG_FONT_FAMILY`).
-          - Sample plugins are off by default; the music source on the Online page is a dropdown; Now Playing no longer has a blurred backdrop; clicking the cover at the bottom left opens Now Playing.
+          - The music source on the Online page is a dropdown; Now Playing no longer has a blurred backdrop; clicking the cover at the bottom left opens Now Playing.
           - Fixes: maximize on a plain mouse move over the title bar (Windows); libmpv crashing at startup under UTF-8 locales such as `zh_CN.UTF-8`.
           - Built on drawgui v0.6.0. The tray and close-to-tray are not yet verified on many real desktops; no macOS support.
 
-          The `plugins/` folder in the archives has example and optional plugins, also available as `mmplayer-plugins-<version>.zip`. Plugins may call unofficial third-party APIs that can stop working at any time; use and compliance are your responsibility. Checksums: `SHA256SUMS`.
+          The packages ship no plugins; install your own (see `docs/plugins.md`). Plugins may call unofficial third-party APIs; use and compliance are your responsibility. Checksums: `SHA256SUMS`.
           NOTES
       - name: Create release
         if: github.ref_type == 'tag'
