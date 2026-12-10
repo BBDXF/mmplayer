@@ -85,10 +85,10 @@ var plugin={
   getQualities:function(){return NE_LEVELS;},
   getMediaSource:function(song,qualityId){
     var level=qualityId||'hires',data=neApi('/api/song/enhance/player/url/v1',{ids:JSON.stringify([Number(song.id)]),level:level,encodeType:'flac'},true).data||[];
-    var source=data.filter(function(item){return String(item.id)===String(song.id);})[0];if(!source||source.code!==200||!source.url)throw new Error('无版权或需要VIP');
+    var source=data.filter(function(item){return String(item.id)===String(song.id);})[0];if(!source||source.code!==200||!source.url)throw new Error('网易云：该歌曲无版权或需要登录/会员（code '+(source?source.code:'无数据')+'）');
     var actual=source.level||level,quality=NE_LEVELS.filter(function(q){return q.id===actual;})[0]||{id:actual,label:actual};
-    var preview=source.freeTrialInfo!==null&&source.freeTrialInfo!==undefined;if(preview)console.warn('仅试听片段');
-    return {url:source.url,headers:{'User-Agent':'Mozilla/5.0',Referer:'https://music.163.com/'},quality:quality,mime:source.type==='flac'?'audio/flac':source.type==='mp3'?'audio/mpeg':source.type==='m4a'?'audio/mp4':null,preview:preview};
+    var preview=source.freeTrialInfo!==null&&source.freeTrialInfo!==undefined,trialSeconds=0;if(preview){console.warn('仅试听片段');trialSeconds=Math.round((Number(source.freeTrialInfo.end)||0)-(Number(source.freeTrialInfo.start)||0));quality={id:quality.id,label:'试听'+(trialSeconds>0?' '+trialSeconds+'s':'')};}
+    return {url:source.url,headers:{'User-Agent':'Mozilla/5.0',Referer:'https://music.163.com/'},quality:quality,mime:source.type==='flac'?'audio/flac':source.type==='mp3'?'audio/mpeg':source.type==='m4a'?'audio/mp4':null,preview:preview,trial:preview,trialSeconds:trialSeconds};
   },
   getLyric:function(song){return neLyric(song.id);}
 };
