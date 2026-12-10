@@ -37,7 +37,7 @@ function rbMap(item){
     extra:{source:'rb',stationId:String(item.stationuuid),url:rbUrl(item.url_resolved||item.url)||'',codec:String(item.codec||''),bitrate:Number(item.bitrate)||0,hls:Number(item.hls)===1,lastcheckok:Number(item.lastcheckok)}};
 }
 var plugin={
-  id:'dev.radio',name:'Radio Browser',version:'1.0.0',author:'AndyPlayer',type:'music',searchTypes:['song'],
+  id:'dev.radio',name:'Radio Browser',version:'1.0.0',author:'AndyPlayer',description:'radio-browser.info 国际电台目录：按台名搜索（中英文均可），按点击量排序，返回直播流。无配置、无 Cookie，匿名全可用；de1/fi1 等镜像自动故障转移，播放前会刷新最新可用地址并带备用地址。限制：直播流无试听/完整之分；视频类流（h264/hevc）被过滤；目录为社区维护，单个电台质量参差。',type:'music',searchTypes:['song'],
   search:function(keyword,page){
     var p=Math.max(1,Number(page)||1),params={limit:RB_LIMIT,offset:(p-1)*RB_LIMIT,hidebroken:true,order:'clickcount',reverse:true};
     var kw=String(keyword||'').trim();if(kw)params.name=kw;

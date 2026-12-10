@@ -42,7 +42,7 @@ function neAccount(){
   neAccountCache={signature:signature,time:Date.now(),account:account};return account;
 }
 var plugin={
-  id:'builtin.netease',name:'网易云音乐',version:'1.1.0',author:'AndyPlayer',type:'music',searchTypes:['song','album','playlist'],
+  id:'builtin.netease',name:'网易云音乐',version:'1.1.0',author:'AndyPlayer',description:'网易云音乐源：搜索歌曲/专辑/歌单，浏览专辑与歌单详情，支持 163cn.tv 短链解析，歌词内置（原文+翻译合并）。可选 Cookie（MUSIC_U=...; __csrf=...，浏览器登录后从请求头复制，或用内置 webview 登录）：登录后可用“每日推荐”“我的歌单”分类与账号信息，VIP 歌曲按会员等级取完整音质。匿名不配置时搜索、推荐歌单、排行榜均可用；VIP/付费曲给 45 秒试听（音质栏标“试听”），部分付费曲可完整 320K，少数无版权曲报 404 错误。音质档位：标准/较高/极高 320K/无损/Hi-Res。',type:'music',searchTypes:['song','album','playlist'],
   userVariables:[{key:'cookie',name:'登录 Cookie',hint:'MUSIC_U=...; __csrf=...',secret:true,multiline:true}],
   login:{type:'webview',url:'https://music.163.com/',cookieDomains:['music.163.com','y.music.163.com']},
   onConfigChanged:function(){neAccountCache=null;},

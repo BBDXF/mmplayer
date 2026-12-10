@@ -46,7 +46,7 @@ function lrGetLyric(id){
   if(typeof v.plainLyrics==='string'&&v.plainLyrics.trim().length>0)return v.plainLyrics; // plain-only entry (host isLrc may reject)
   return null; // instrumental / no lyrics
 }
-var plugin={id:'dev.lrclib',name:'LRCLIB 歌词',version:'1.0.0',author:'mmplayer',type:'lyrics',
+var plugin={id:'dev.lrclib',name:'LRCLIB 歌词',version:'1.0.0',author:'mmplayer',description:'LRCLIB 社区歌词库（lrclib.net）：按歌名+歌手（或关键词）搜歌词，带时间轴 LRC 优先、按 Duration 接近度排序，作为手动匹配/自动查找的候选来源。无配置、无 Cookie，匿名全可用。怪癖：响应偶尔 5–9 秒（Cloudflare 出口），属正常；纯文本无时间轴的条目可能被主机拒绝；纯音乐/无歌词曲目返回空。',type:'lyrics',
   searchLyrics:function(query){return lrSearch(query);},
   getLyricById:function(id){return lrGetLyric(id);}
 };

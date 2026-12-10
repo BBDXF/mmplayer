@@ -39,7 +39,7 @@ function kgQuality(rate) {
   return {id: 'default', label: '标准'};
 }
 var plugin = {
-  id: 'dev.kugou', name: '酷狗音乐', version: '1.0.0', author: 'mmplayer', type: 'music', searchTypes: ['song'],
+  id: 'dev.kugou', name: '酷狗音乐', version: '1.0.0', author: 'mmplayer',description:'酷狗音乐源：歌曲搜索、播放地址解析、歌词下载与内置榜单分类。可选 Cookie（KugooID=...; kg_mid=...; t=...，浏览器登录后从 F12 请求头复制）：仅随播放地址解析请求（m.kugou.com playInfo）转发，可解锁 VIP/更高音质；搜索、歌词、榜单请求不会收到它。匿名不配置时可播完整 128K 并带备用地址，榜单与歌词均可用；无版权或需 VIP 的曲报可读错误。怪癖：返回时长明显短于歌曲时标“试听”；接口受限时把错误码原样报出。', type: 'music', searchTypes: ['song'],
   userVariables: [{key: 'cookie', name: '登录 Cookie（可选）', hint: 'KugooID=...; kg_mid=...; t=...', secret: true, multiline: true}],
   search: function (keyword, page) {
     page = page || 1;

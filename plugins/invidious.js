@@ -83,7 +83,7 @@ function ivPiped(id, start) {
     mime:'audio/webm', backupUrls:[], duration:(Number(data.duration)||0)*1000};
 }
 var plugin = {
-  id:'dev.invidious', name:'Invidious', version:'1.0.0', author:'AndyPlayer', type:'music',
+  id:'dev.invidious', name:'Invidious', version:'1.0.0', author:'AndyPlayer',description:'经 Invidious 公共实例播放 YouTube 音频流：关键词搜索视频、取纯音频流（opus 优先，其次 m4a），无纯音频流时退回混合视频音频或 Piped 接口兜底。无配置、无 Cookie；实例硬编码在插件里（4 个），失效时自动换下一个并记住最健康的一个。匿名全可用。怪癖：个别视频/CDN 组合会 403，换一个搜索结果通常可解；无歌词（歌词插件负责）；直播中视频被过滤。', type:'music',
   search:function (keyword, page) {
     var p = Math.max(1, Number(page)||1), start = Date.now();
     var res = ivGet('/api/v1/search?q=' + encodeURIComponent(String(keyword||'')) + '&type=video&limit=20&page=' + p, start);

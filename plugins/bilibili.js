@@ -193,7 +193,7 @@ function biliChoose(audio, requested) {
   return audio[audio.length-1];
 }
 var plugin = {
-  id:'builtin.bilibili',name:'哔哩哔哩',version:'1.1.0',author:'AndyPlayer（参考 AprDeci/bili-music）',type:'music',
+  id:'builtin.bilibili',name:'哔哩哔哩',version:'1.1.0',author:'AndyPlayer（参考 AprDeci/bili-music）',description:'哔哩哔哩视频音频源：把搜到的视频按音频流播放当音乐用，另支持解析 BV 号、UP 主合集与收藏夹链接。无必填配置；可选在插件设置粘贴登录 Cookie（SESSDATA=...; bili_jct=...; DedeUserID=...，浏览器登录后从 F12 网络请求头复制，也可用内置 webview 登录），解锁“我的收藏夹”“我的合集”分类与账号信息。匿名不配置时搜索、音乐排行、热门均可用。怪癖：只播音频流、无歌词；音质随视频而定（64K 至 Hi-Res 无损），个别视频需大会员；链接解析不支持 b23 短链。',type:'music',
   userVariables:[{key:'cookie',name:'登录 Cookie',hint:'SESSDATA=...; bili_jct=...; DedeUserID=...',secret:true,multiline:true}],
   login:{type:'webview',url:'https://passport.bilibili.com/login',cookieDomains:['bilibili.com']},
   onConfigChanged:function(){biliAccountCache=null;storage.set('wbi',null);},
