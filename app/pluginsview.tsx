@@ -14,6 +14,7 @@ const SLOTS = 8, LOG_MAX = 200, ROW = 56, LOG_ROW = 20;
 const two = (n: number) => (n < 10 ? "0" : "") + n;
 const clock = (t: number) => { const d = new Date(t); return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`; };
 const TYPE: Record<string, string> = { music: "音乐", lyrics: "歌词" };
+
 const STATUS = (p: PluginInfo) => (p.status === "error" ? "err" : p.enabled ? "ok" : "off");
 const STATUS_TEXT = { err: "出错", ok: "正常", off: "已停用" };
 
@@ -33,6 +34,11 @@ export function create(parent: ui.Node, { confirm, onNote }: { confirm: (t: stri
   const errH = () => { let u = 0; for (const c of errText()) u += c.charCodeAt(0) > 255 ? 2 : 1; return 18 * Math.max(1, Math.ceil(u / 34)); };
   const saved = signal("");
   const note = signal("");
+  // install section: URL or JS source field
+  const busy = signal(false);
+  const instMsg = signal("");
+  const instErr = signal(false);
+  let urlField!: ui.TextField;
   let root!: ui.Box, list!: ui.List, logList!: ui.List;
   const slots: { box: ui.Box; label: ui.Text; hint: ui.Text; field: ui.TextField; area: ui.TextArea }[] = [];
   const sl = (i: number) => (slots[i] ??= {} as any);
@@ -108,11 +114,21 @@ export function create(parent: ui.Node, { confirm, onNote }: { confirm: (t: stri
         <text class="scan-status" grow={1} shrink={1} min_width={0} padding_l={8} text={() => PM.pluginsDir()} />
       </box>
       <text class="scan-status" width="100%" shrink={0} visible={() => note() !== ""} text={note} />
+      <box direction="column" width="100%" shrink={0} gap={6}>
+        <box direction="row" align="center" width="100%" height={28} gap={8} shrink={0}>
+          <text class="section-title" grow={1} shrink={1} min_width={0} text="安装插件" />
+        </box>
+        <box direction="row" align="center" width="100%" height={36} gap={8} shrink={0}>
+          <text_field class="search" grow={1} shrink={1} min_width={160} height={34} placeholder="粘贴插件 URL 或 JS 源码" ref={(f) => { urlField = f; }} onSubmit={() => void install(ui.getText(urlField), true)} />
+          <button class="accent-btn" width={88} height={34} shrink={0} text="安装" disabled={() => busy()} onActivate={() => void install(ui.getText(urlField), true)} />
+        </box>
+        <text class={() => (instErr() ? "plg-err-text" : "scan-status")} width="100%" shrink={0} text_overflow="ellipsis" visible={() => instMsg() !== ""} text={instMsg} />
+      </box>
       <box direction="column" width="100%" grow={1} shrink={1} min_height={0} align="center" justify="center" gap={8}
         visible={() => S.plugins().length === 0}>
         <text class="section-title" text="还没有插件" />
-        <text class="page-sub" text={() => "把插件脚本（.js）放进 " + PM.pluginsDir()} />
-        <text class="page-sub" text="或直接把 .js 文件拖到本窗口导入，修改后会自动重新加载。" />
+        <text class="page-sub" text={() => "粘贴 URL / JS 源码安装，或把插件脚本（.js）放进 " + PM.pluginsDir()} />
+        <text class="page-sub" text="也可以直接把 .js 文件拖到本窗口导入，修改后会自动重新加载。" />
       </box>
       <box direction="row" width="100%" grow={1} shrink={1} min_height={0} gap={12} visible={() => S.plugins().length > 0}>
         <list class="folder-list" padding_l={5} padding_r={5} padding_t={5} padding_b={5} width={264} shrink={0} height="100%" ref={(l) => { list = l; }} rowHeight={ROW}
@@ -180,6 +196,26 @@ export function create(parent: ui.Node, { confirm, onNote }: { confirm: (t: stri
     if (!p) return;
     confirm("删除插件", `确定删除插件「${p.name}」吗？文件与其配置将被删除，此操作不可撤销。`, "删除", () => void PM.remove(p.id));
   }
+  /** install from the field (URL or JS source): no confirm, inline result */
+  async function install(input: string, fromField: boolean) {
+    if (busy.peek()) return;
+    const u = String(input ?? "").trim();
+    if (!u) { instErr.set(true); instMsg.set("请粘贴插件 URL 或 JS 源码"); return; }
+    busy.set(true);
+    instErr.set(false);
+    instMsg.set("正在安装…");
+    const r = await PM.installText(u);
+    busy.set(false);
+    if (r.ok) {
+      instErr.set(false);
+      instMsg.set(`已安装 ${r.id}`);
+      if (fromField) ui.setText(urlField, "");
+    } else {
+      instErr.set(true);
+      instMsg.set(`安装失败：${r.error}`);
+    }
+  }
+
   /** drop of .js files while visible: import (called by main.ts) */
   async function importFiles(paths: string[]) {
     const js = paths.filter((f) => /\.js$/i.test(f));
@@ -226,5 +262,5 @@ export function create(parent: ui.Node, { confirm, onNote }: { confirm: (t: stri
     if (!shown()) return;
     untrack(() => { logList.call("refresh"); if (n) logList.call("scroll_to", n - 1, 2); });
   });
-  return { root, list, logList, sel, selFile, logs, slots, rows, save, clearLogs, del, importFiles, open };
+  return { root, list, logList, sel, selFile, logs, slots, rows, save, clearLogs, del, importFiles, install, open };
 }
