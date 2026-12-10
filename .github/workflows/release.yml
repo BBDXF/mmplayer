@@ -72,6 +72,7 @@ jobs:
       - name: Portable zip
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force dist/mmplayer-windows-x64 | Out-Null
           Copy-Item build/bin/* dist/mmplayer-windows-x64/ -Include *.exe,*.dll
           Copy-Item -Recurse themes dist/mmplayer-windows-x64/themes
           Copy-Item LICENSE dist/mmplayer-windows-x64/LICENSE
