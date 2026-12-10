@@ -3,7 +3,7 @@ import * as sys from "sys";
 import * as tags from "tags";
 import type { Track, Lyrics, LyricLine, FoundLyrics } from "./model.js";
 import { stem, parentOf, base } from "./util.js";
-import { cachedText } from "./lyricsrc.js";
+import { cachedText, manualText } from "./lyricsrc.js";
 
 // Parse LRC text -> { synced, lines: [{ t (sec), text, tr? }] }.
 //  - several [mm:ss.xx] stamps on one line, [offset:ms] tag, <mm:ss.xx> word stamps stripped,
@@ -70,6 +70,8 @@ function find(t: Track): FoundLyrics | null {
     const r = c ? parseLrc(c) : null;
     return r && r.lines.length ? { src: "plugin", ...r } : null;
   }
+  const m = manualText(t); // the user's manual pick beats everything else
+  if (m) { const r = parseLrc(m); if (r.lines.length) return { src: "plugin", ...r }; }
   const dir = parentOf(t.path);
   const cands = [stem(t.path) + ".lrc", stem(t.path) + ".LRC"];
   if (t.artist && t.title) cands.push(`${dir}/${t.artist} - ${t.title}.lrc`);

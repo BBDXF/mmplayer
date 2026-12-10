@@ -108,6 +108,14 @@ The first keyword round with an acceptable candidate wins; `getLyricById` is tri
 If every plugin answered but nothing matched, a `.none` marker is written for 3 days (not written when any plugin errored).
 A translation line at the same timestamp is shown as a smaller second line.
 
+### Manual match (Now Playing -> "匹配歌词")
+
+The panel (`app/lyricmatch.tsx`) searches **all** enabled lyrics plugins with an editable keyword (default "title artist"), lists every
+candidate sorted by host score (duration-rejected ones last; no threshold) and applies the clicked one: `getLyricById` -> must pass the LRC
+check -> written to the same cache file as the automatic path plus a `<hash>.manual` marker (a stale `.none` is removed), then the lyric view reloads.
+Precedence is therefore **manual pick > local `.lrc` > embedded > automatic cache > plugin lookup**. "Clear" deletes `.lrc`, `.manual`
+and `.none` (no negative marker), so the automatic lookup runs again. With no enabled lyrics plugin the panel shows a hint instead of a list.
+
 ## Online songs
 
 Songs returned by a `music` plugin are first-class tracks (`Track.online = {plugin, song}`). Their key (used as `Track.path`,
