@@ -1,18 +1,19 @@
 // Bundled plugin (mmplayer). Unofficial: uses third-party public Kugou web/mobile APIs that are unstable
 // and may stop working at any time. Use at your own risk; see plugins/README.md.
-// Works anonymously; the optional `cookie` setting (KugooID/kg_mid/token) is only forwarded as a header.
+// Works anonymously; the optional `cookie` setting (KugooID/kg_mid/token) is only forwarded as a header
+// to m.kugou.com playInfo (where it can unlock VIP/higher quality); search, lyrics and rank hosts never receive it.
 var KG_UA = 'Mozilla/5.0';
-function kgHeaders(host) {
+function kgHeaders(withCookie) {
   var h = {'User-Agent': KG_UA, Referer: 'https://www.kugou.com/'};
-  var c = env.get('cookie');
+  var c = withCookie ? env.get('cookie') : '';
   if (c) h.Cookie = String(c).replace(/^Cookie:\s*/i, '').replace(/[\r\n]+/g, ';');
   return h;
 }
 function kgQuery(params) {
   return Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(String(params[k])); }).join('&');
 }
-function kgGet(url, what) {
-  var r = http.get(url, kgHeaders());
+function kgGet(url, what, withCookie) {
+  var r = http.get(url, kgHeaders(withCookie));
   if (r.status !== 200) throw new Error('酷狗' + what + ' HTTP ' + r.status + '，接口不可用或受限制');
   try { return JSON.parse(String(r.body).replace(/^\uFEFF/, '')); }
   catch (e) { throw new Error('酷狗' + what + '返回无法解析的数据'); }
@@ -50,7 +51,7 @@ var plugin = {
   },
   getMediaSource: function (song) {
     var hash = (song.extra && song.extra.hash) || song.id;
-    var d = kgGet('https://m.kugou.com/app/i/getSongInfo.php?' + kgQuery({cmd: 'playInfo', hash: hash}), '播放');
+    var d = kgGet('https://m.kugou.com/app/i/getSongInfo.php?' + kgQuery({cmd: 'playInfo', hash: hash}), '播放', true);
     var url = d.url || '';
     if (!url) {
       var priv = [];

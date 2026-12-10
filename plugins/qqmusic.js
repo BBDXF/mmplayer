@@ -62,7 +62,7 @@ var plugin={
   },
   getMediaSource:function(song,qualityId){
     var mid=String(song.id),info=null;
-    try{var dr=http.get('https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg?songmid='+encodeURIComponent(mid)+'&platform=yqq&format=json',{'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',Referer:'http://y.qq.com'});if(dr.status!==200)throw new Error('HTTP '+dr.status);var det=qqJson(dr.body);info=det.data&&det.data[0]&&det.data[0].file;}
+    try{var dr=http.get('https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg?songmid='+encodeURIComponent(mid)+'&platform=yqq&format=json',{'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',Referer:'http://y.qq.com'},{timeoutMs:5000});if(dr.status!==200)throw new Error('HTTP '+dr.status);var det=qqJson(dr.body);info=det.data&&det.data[0]&&det.data[0].file;}
     catch(error){console.warn('QQ 详情失败',String(error));}
     var mediaMid=(info&&info.media_mid)||(song.extra&&song.extra.mediaMid)||mid;
     var tiers=qqUniqueTiers(info),want=-1;

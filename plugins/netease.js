@@ -28,7 +28,11 @@ function neParseUrl(text){
   if((match=path.match(/(?:^|\/)\b(song|album|playlist)(?:\/|\?[^#]*\bid=)(\d+)/i)))return {kind:match[1].toLowerCase(),id:match[2]};
   throw new Error('请输入网易云 song/album/playlist 完整链接（含 id）');
 }
-function neLyric(id){var data=neApi('/api/song/lyric',{id:id,lv:1,kv:1,tv:-1},false);return lyricTools.merge(data.lrc&&data.lrc.lyric,data.tlyric&&data.tlyric.lyric);}
+function neLrcParse(text){var out=[];String(text||'').split(/\r?\n/).forEach(function(line){var re=/\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?\]/g,m,ts=[],end=0;while((m=re.exec(line))){var f=String(m[3]||'');while(f.length<3)f+='0';ts.push(Number(m[1])*60000+Number(m[2])*1000+Number(f));end=re.lastIndex;}var c=line.slice(end).trim();ts.forEach(function(t){out.push({time:t,text:c});});});out.sort(function(a,b){return a.time-b.time;});return out;}
+function neStamp(ms){var m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60,f=ms%1000;return '['+('0'+m).slice(-Math.max(2,String(m).length))+':'+('0'+s).slice(-2)+'.'+('00'+f).slice(-3)+']';}
+// Original lines plus the translation line (nearest within 250 ms) right after each; null when there is no timed lyric.
+function neLrcMerge(main,tr){var o=neLrcParse(main),t=neLrcParse(tr),used={},lines=[];if(!o.length)return null;o.forEach(function(l){lines.push(neStamp(l.time)+l.text);var n=-1,d=251;t.forEach(function(x,i){var e=Math.abs(x.time-l.time);if(!used[i]&&x.text&&e<d){n=i;d=e;}});if(n>=0){used[n]=true;if(t[n].text!==l.text)lines.push(neStamp(l.time)+t[n].text);}});return lines.join('\n');}
+function neLyric(id){var data=neApi('/api/song/lyric',{id:id,lv:1,kv:1,tv:-1},false);return neLrcMerge(data.lrc&&data.lrc.lyric,data.tlyric&&data.tlyric.lyric);}
 var NE_LEVELS=[{id:'standard',label:'标准'},{id:'higher',label:'较高'},{id:'exhigh',label:'极高 320K'},{id:'lossless',label:'无损'},{id:'hires',label:'Hi-Res'}];
 var neAccountCache=null;
 function neAccount(){
