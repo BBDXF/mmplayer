@@ -2,6 +2,7 @@
 // persists enable flags / user variables in plugins.json. Writes only store signals.
 import * as sys from "sys";
 import * as native from "plugin";
+import * as http from "http";
 import { configDir, readJson, writeJson, cacheDir, exeDir } from "./config.js";
 import { plugins, pluginLogs } from "./store.js";
 import type { PluginInfo } from "./model.js";
@@ -238,6 +239,59 @@ export async function importFile(srcPath: string): Promise<{ ok: boolean; id?: s
   if (!sys.writeFile(dst, src)) return { ok: false, error: "cannot write plugin file" };
   await scan();
   return { ok: true, id };
+}
+
+// --- install from URL / pasted source ---------------------------------------------------------------
+const MAX_PLUGIN_SRC = 1024 * 1024; // 1 MB is far above any real plugin
+const TMP_INSTALL = "mmplayer-plugin-install.js";
+/** github.com/<owner>/<repo>/blob/<ref>/<path> -> raw.githubusercontent.com/...; raw / gist URLs pass through */
+const GH_BLOB = /^https?:\/\/(?:www\.)?github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i;
+
+export function rawPluginUrl(input: string): string {
+  const m = GH_BLOB.exec(String(input ?? "").trim());
+  return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}/${m[4]}` : String(input ?? "").trim();
+}
+
+/** Download a plugin script (30 s timeout, <= 1 MB) and hand it to importFile via a temp file. */
+export async function importFromUrl(url: string): Promise<{ ok: boolean; id?: string; error?: string }> {
+  const u = String(url ?? "").trim();
+  if (!/^https?:\/\//i.test(u)) return { ok: false, error: "下载地址须以 http:// 或 https:// 开头" };
+  let body: string;
+  try {
+    const r = await http.request({ url: rawPluginUrl(u), as: "text", timeout: 30000, followRedirects: true });
+    if (r.status !== 200) return { ok: false, error: `下载失败：HTTP ${r.status}` };
+    body = typeof r.body === "string" ? r.body : "";
+    if (!body.trim()) return { ok: false, error: "下载内容为空" };
+    if (body.length > MAX_PLUGIN_SRC) return { ok: false, error: "插件文件过大（上限 1 MB）" };
+  } catch (err) {
+    const e = err as Error & { name?: string };
+    if (e.name === "TimeoutError") return { ok: false, error: "下载超时（30 秒）" };
+    if (e.name === "AbortError") return { ok: false, error: "下载已取消" };
+    return { ok: false, error: "下载失败：" + (e.message ?? String(err)) };
+  }
+  const tmp = sys.tmpdir() + "/" + TMP_INSTALL;
+  if (!sys.writeFile(tmp, body)) return { ok: false, error: "无法写入临时文件 " + tmp };
+  try {
+    return await importFile(tmp);
+  } finally {
+    sys.remove(tmp);
+  }
+}
+
+const TMP_PASTE = "mmplayer-plugin-paste.js";
+/** Install entry for the plugins page field: `http(s)://...` is downloaded, anything else is taken as plugin JS source. */
+export async function installText(input: string): Promise<{ ok: boolean; id?: string; error?: string }> {
+  const t = String(input ?? "").trim();
+  if (!t) return { ok: false, error: "请粘贴插件 URL 或 JS 源码" };
+  if (/^https?:\/\//i.test(t)) return importFromUrl(t);
+  if (t.length > MAX_PLUGIN_SRC) return { ok: false, error: "插件文件过大（上限 1 MB）" };
+  const tmp = sys.tmpdir() + "/" + TMP_PASTE;
+  if (!sys.writeFile(tmp, t)) return { ok: false, error: "无法写入临时文件 " + tmp };
+  try {
+    return await importFile(tmp);
+  } finally {
+    sys.remove(tmp);
+  }
 }
 
 export async function call<T = unknown>(id: string, fn: string, ...args: unknown[]): Promise<T> {

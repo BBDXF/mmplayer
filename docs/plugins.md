@@ -83,7 +83,7 @@ Broken plugins stay in the list (`status: 'error'` + message); for duplicate ids
 `plugin.open(null, source, opts)` takes the id from the script itself. State: `plugins.json` in the config dir
 (`{disabled: [ids], env: {id: {key: value}}}`); disabled plugins are closed (no thread). Store signals: `plugins`, `pluginLogs`.
 API: `setEnabled`, `setEnv` / `getEnv` (calls `plugin.onConfigChanged(key)` if defined), `remove`, `importFile`,
-`call<T>(id, fn, ...args)`, `enabledOf(type)`. Examples: `examples/plugins/example-music.js`, `example-lyrics.js` (plugins whose id starts with `example.` start **disabled**; switch them on in the plugin page, the choice is kept in `plugins.json` as `enabled`)
+`installText` / `importFromUrl` (install from a URL or pasted source), `call<T>(id, fn, ...args)`, `enabledOf(type)`. Examples: `examples/plugins/example-music.js`, `example-lyrics.js` (plugins whose id starts with `example.` start **disabled**; switch them on in the plugin page, the choice is kept in `plugins.json` as `enabled`)
 (copy them into the plugin directory).
 
 ## Plugin page
@@ -94,6 +94,16 @@ the plugin's last 200 log lines (clear button) and delete (confirm dialog). Tool
 (`sys.openPath`: xdg-open / ShellExecute / open) and the folder path; dropping a `.js` file on the window while the page is
 visible imports it (`importFile`). The folder watch (`setWatching`) runs only while the page is visible.
 Known gap: drawgui's text_field has no password masking, so `secret` variables are shown as plain text.
+
+## Install from a URL or pasted source
+
+The Plugins page has an **安装插件** section: paste a plugin **URL** (a `github.com/<owner>/<repo>/blob/<ref>/<path>` link is
+normalised to its `raw.githubusercontent.com` form; raw / gist links pass through) and the app downloads it (HTTP GET, 30 s
+timeout, max 1 MB), or paste the plugin's **JS source** directly. Both paths end in `importFile`: the script is validated
+(opened once in the sandbox to read its `plugin.id`) and copied to `<configDir>/plugins/<id>.js` — installing the same id
+again overwrites it. Dropping `.js` files on the page imports them the same way. `installText(input)` (`app/plugins.ts`)
+dispatches on the `http(s)://` prefix; `importFromUrl(url)` is the download half. Cookies, server URLs etc. are not part
+of the URL or source: configure them in the plugin's config form (`userVariables`) after installing.
 
 ## Lyrics (`app/lyricsrc.ts`)
 

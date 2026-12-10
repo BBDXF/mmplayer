@@ -78,7 +78,7 @@ mmplayer 不做拼接，如插件在加载时需要它们，请自行把它们�
 `plugin.open(null, source, opts)` 直接从脚本读取 id。状态保存在配置目录 `plugins.json`
 （`{disabled: [id], env: {id: {key: value}}}`）；禁用的插件会被关闭（无线程）。store 信号：`plugins`、`pluginLogs`。
 接口：`setEnabled`、`setEnv` / `getEnv`（若插件定义了 `onConfigChanged(key)` 则调用）、`remove`、`importFile`、
-`call<T>(id, fn, ...args)`、`enabledOf(type)`。示例：`examples/plugins/example-music.js`、`example-lyrics.js`（复制到插件目录即可；id 以 `example.` 开头的示例插件默认**关闭**，在插件页手动打开，选择记在 `plugins.json` 的 `enabled` 里）。
+`installText` / `importFromUrl`（从 URL 或粘贴的源码安装）、`call<T>(id, fn, ...args)`、`enabledOf(type)`。示例：`examples/plugins/example-music.js`、`example-lyrics.js`（复制到插件目录即可；id 以 `example.` 开头的示例插件默认**关闭**，在插件页手动打开，选择记在 `plugins.json` 的 `enabled` 里）。
 
 ## 插件页
 
@@ -87,6 +87,15 @@ mmplayer 不做拼接，如插件在加载时需要它们，请自行把它们�
 工具栏：重新扫描、打开插件文件夹（`sys.openPath`：xdg-open / ShellExecute / open）、显示文件夹路径；页面可见时把 `.js`
 文件拖到窗口即导入（`importFile`）。目录监视（`setWatching`）仅在该页可见时运行。
 已知缺口：drawgui 的 text_field 暂无密码遮罩，`secret` 变量目前明文显示。
+
+## 从 URL 或源码安装
+
+插件页有「安装插件」区：粘贴插件 **URL**（`github.com/<owner>/<repo>/blob/<ref>/<path>` 链接自动归一化为对应的
+`raw.githubusercontent.com` 地址；raw / gist 链接原样通过）由应用下载（HTTP GET，30 秒超时，最大 1 MB），或直接粘贴插件的
+**JS 源码**。两条路径最终都走 `importFile`：脚本先被校验（在沙箱里打开一次读取 `plugin.id`），再复制到
+`<configDir>/plugins/<id>.js`——同一 id 再次安装即覆盖。把 `.js` 文件拖到页面同样导入。`installText(input)`
+（`app/plugins.ts`）按 `http(s)://` 前缀分派；`importFromUrl(url)` 是其中的下载部分。Cookie、服务器地址等不在 URL /
+源码里：安装后在插件的配置表单（`userVariables`）中填写。
 
 ## 歌词（`app/lyricsrc.ts`）
 
