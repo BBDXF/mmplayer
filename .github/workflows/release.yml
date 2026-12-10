@@ -104,26 +104,27 @@ jobs:
           cd ..
           cat > notes.md <<'NOTES'
           ## 中文
-          - **系统托盘**：菜单含显示窗口、播放/暂停、上一首、下一首、退出；设置页可选“关闭窗口时最小化到托盘”（默认关）。Linux 需 GTK3 + AppIndicator，不可用时自动跳过。
-          - **在线网络**：Windows 自动使用系统代理（含 PAC / 自动检测），也可用 `config.json` 的 `proxy` 或环境变量 `MMPLAYER_PROXY` 指定；网络失败会说明具体原因；在线歌曲播放同样走代理。
-          - **设置页**重新设计为分组卡片，新增“关于”（版本、组件、许可、复制诊断信息）。
-          - **字体**：中英文混排更统一（Windows 微软雅黑 / Linux Noto Sans CJK SC，`DG_FONT_FAMILY` 可覆盖）。
-          - 在线页的来源改为下拉框；正在播放页去掉模糊背景；点击左下角封面进入“正在播放”。
-          - 修复：Windows 鼠标经过标题栏就最大化；UTF-8 语言环境（如 `zh_CN.UTF-8`）下 libmpv 启动崩溃。
-          - 基于 drawgui v0.6.0。托盘和关闭到托盘尚未在更多真机上验证；不支持 macOS。
+          - **插件安装**：插件页可从 URL 或粘贴的 JS 源码安装（GitHub blob 链接自动转 raw；.js 文件拖入照旧），装什么、从哪装由你决定。
+          - **插件 ID 统一**：`mm.*` / `mm.lyrics.*` 命名空间；已安装插件首次启动自动迁移，配置、cookie 与在线歌单不丢。
+          - **插件描述**：元数据新增可选 `description`，详情面板显示用途与配置说明。
+          - **宿主加密原语**：sha1/sha256/sha512、hmac、AES、原始 RSA、randomHex 等，供插件使用。
+          - **手动匹配歌词**：正在播放页可搜索全部歌词插件、应用与清除；优先级：手动 > 本地 .lrc > 内嵌 > 自动缓存 > 插件搜索。
+          - **修复**：插件 `do_http` 的错误可被 try/catch 捕获（quickjs-ng 的 Internal 错误原先不可捕获，实例回退失效）。
+          - 基于 drawgui v0.6.1：输入法候选窗跟随单行文本框（中文输入修复）。不支持 macOS。
 
-          发布包不含插件；插件功能需自行安装（见 `docs/plugins.zh-CN.md`），插件可能调用第三方非官方接口，使用风险与合规由你自行负责。校验：`SHA256SUMS`。
+          发布包不含插件（见 `docs/plugins.zh-CN.md`）；插件可能调用第三方非官方接口，使用风险与合规由你自行负责。校验：`SHA256SUMS`。
 
           ## English
-          - **System tray**: menu with Show, Play/Pause, Previous, Next, Quit; Settings has "Minimise to the tray when the window is closed" (off by default). Linux needs GTK3 + AppIndicator; skipped when unavailable.
-          - **Online networking**: the Windows system proxy (incl. PAC / auto-detect) is used automatically, or set `proxy` in `config.json` / `MMPLAYER_PROXY`; network failures say what went wrong; online song playback uses the proxy too.
-          - **Settings** redesigned as grouped cards, with a new About section (version, components, licences, copy diagnostics).
-          - **Fonts**: consistent mixed Chinese/English text (Microsoft YaHei on Windows / Noto Sans CJK SC on Linux, override with `DG_FONT_FAMILY`).
-          - The music source on the Online page is a dropdown; Now Playing no longer has a blurred backdrop; clicking the cover at the bottom left opens Now Playing.
-          - Fixes: maximize on a plain mouse move over the title bar (Windows); libmpv crashing at startup under UTF-8 locales such as `zh_CN.UTF-8`.
-          - Built on drawgui v0.6.0. The tray and close-to-tray are not yet verified on many real desktops; no macOS support.
+          - **Plugin install**: the Plugins page installs from a URL or pasted JS source (GitHub blob links become raw; .js drops still work) — what and where to install is up to you.
+          - **Plugin ids**: unified under the `mm.*` / `mm.lyrics.*` namespace; installed plugins migrate on first start — settings, cookies and online playlists survive.
+          - **Plugin descriptions**: optional `description` metadata, shown in the detail pane with usage and configuration notes.
+          - **Host crypto primitives**: sha1/sha256/sha512, hmac, AES, raw RSA, randomHex and friends for plugins.
+          - **Manual lyric matching**: Now Playing searches all lyrics plugins, applies and clears; priority: manual > local .lrc > embedded > auto cache > plugin search.
+          - **Fix**: plugin `do_http` errors are now catchable via try/catch (quickjs-ng marked them Internal, defeating the instance fallback).
+          - Built on drawgui v0.6.1: the IME candidate window follows single-line text fields. No macOS support.
 
-          The packages ship no plugins; install your own (see `docs/plugins.md`). Plugins may call unofficial third-party APIs; use and compliance are your responsibility. Checksums: `SHA256SUMS`.
+          The packages ship no plugins (see `docs/plugins.md`); plugins may call unofficial third-party APIs; use and compliance are your responsibility. Checksums: `SHA256SUMS`.
+
           NOTES
       - name: Create release
         if: github.ref_type == 'tag'
