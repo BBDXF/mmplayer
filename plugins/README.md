@@ -4,12 +4,12 @@ Six plugins ported from [andyplayer](https://github.com/), each a **single self-
 
 | File | Plugin id | Type | What it does | Third-party service |
 |---|---|---|---|---|
-| `bilibili.js` | `builtin.bilibili` | music | search / recommend / play audio of Bilibili videos | Bilibili |
-| `netease.js` | `builtin.netease` | music | search, recommend, albums, playback, lyrics | NetEase Cloud Music |
-| `radio-cn.js` | `builtin.radio.cn` | music | live radio stations | Qingting FM, Ximalaya, radio.cn |
-| `lyrics-netease.js` | `builtin.lyrics.netease` | lyrics | lyric search | NetEase Cloud Music |
-| `lyrics-qq.js` | `builtin.lyrics.qq` | lyrics | lyric search | QQ Music |
-| `lyrics-kuwo.js` | `builtin.lyrics.kuwo` | lyrics | lyric search | Kuwo |
+| `bilibili.js` | `mm.bilibili` | music | search / recommend / play audio of Bilibili videos | Bilibili |
+| `netease.js` | `mm.netease` | music | search, recommend, albums, playback, lyrics | NetEase Cloud Music |
+| `radio-cn.js` | `mm.radio-cn` | music | live radio stations | Qingting FM, Ximalaya, radio.cn |
+| `lyrics-netease.js` | `mm.lyrics.netease` | lyrics | lyric search | NetEase Cloud Music |
+| `lyrics-qq.js` | `mm.lyrics.qq` | lyrics | lyric search | QQ Music |
+| `lyrics-kuwo.js` | `mm.lyrics.kuwo` | lyrics | lyric search | Kuwo |
 
 ## Disclaimer
 

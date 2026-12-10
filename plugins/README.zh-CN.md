@@ -4,12 +4,12 @@
 
 | 文件 | 插件 id | 类型 | 功能 | 第三方服务 |
 |---|---|---|---|---|
-| `bilibili.js` | `builtin.bilibili` | 音乐 | 搜索 / 推荐 / 播放 B 站视频音频 | 哔哩哔哩 |
-| `netease.js` | `builtin.netease` | 音乐 | 搜索、推荐、专辑、播放、歌词 | 网易云音乐 |
-| `radio-cn.js` | `builtin.radio.cn` | 音乐 | 直播电台 | 蜻蜓 FM、喜马拉雅、radio.cn |
-| `lyrics-netease.js` | `builtin.lyrics.netease` | 歌词 | 歌词搜索 | 网易云音乐 |
-| `lyrics-qq.js` | `builtin.lyrics.qq` | 歌词 | 歌词搜索 | QQ 音乐 |
-| `lyrics-kuwo.js` | `builtin.lyrics.kuwo` | 歌词 | 歌词搜索 | 酷我音乐 |
+| `bilibili.js` | `mm.bilibili` | 音乐 | 搜索 / 推荐 / 播放 B 站视频音频 | 哔哩哔哩 |
+| `netease.js` | `mm.netease` | 音乐 | 搜索、推荐、专辑、播放、歌词 | 网易云音乐 |
+| `radio-cn.js` | `mm.radio-cn` | 音乐 | 直播电台 | 蜻蜓 FM、喜马拉雅、radio.cn |
+| `lyrics-netease.js` | `mm.lyrics.netease` | 歌词 | 歌词搜索 | 网易云音乐 |
+| `lyrics-qq.js` | `mm.lyrics.qq` | 歌词 | 歌词搜索 | QQ 音乐 |
+| `lyrics-kuwo.js` | `mm.lyrics.kuwo` | 歌词 | 歌词搜索 | 酷我音乐 |
 
 ## 免责声明
 

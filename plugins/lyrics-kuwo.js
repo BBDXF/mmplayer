@@ -97,7 +97,7 @@ function kuwoGetLyric(id){
   }catch(error){last=String(error);console.warn('酷我歌词接口失败',last);}
   throw new Error('酷我歌词当前接口不可用：'+last);
 }
-var plugin={id:'builtin.lyrics.kuwo',name:'酷我歌词',version:'2.0.0',author:'AndyPlayer',description:'酷我歌词源：按关键词搜歌词候选（酷我搜索接口），按 musicId 取带时间轴歌词（openapi 优先，newh5 兜底），兼容 lyric 文本与 lrclist 两种格式。无配置、无 Cookie，匿名可用，作为手动匹配/自动查找的候选来源。怪癖：依赖 kuwo.cn 网页接口，偶尔受限；无歌词的曲目返回空。',type:'lyrics',
+var plugin={id:'mm.lyrics.kuwo',name:'酷我歌词',version:'2.0.0',author:'AndyPlayer',description:'酷我歌词源：按关键词搜歌词候选（酷我搜索接口），按 musicId 取带时间轴歌词（openapi 优先，newh5 兜底），兼容 lyric 文本与 lrclist 两种格式。无配置、无 Cookie，匿名可用，作为手动匹配/自动查找的候选来源。怪癖：依赖 kuwo.cn 网页接口，偶尔受限；无歌词的曲目返回空。',type:'lyrics',
   searchLyrics:function(query){return kuwoCandidates(query.keyword).filter(function(c){return !!c.id;});},
   getLyricById:function(id){return kuwoGetLyric(id);}
 };

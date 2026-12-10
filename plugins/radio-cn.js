@@ -94,7 +94,7 @@ function radioSourceUrls(urls){
   return {url:valid[0],headers:RADIO_HEADERS,backupUrls:valid.slice(1,9),mime:mime};
 }
 var plugin={
-  id:'builtin.radio.cn',name:'国内电台',version:'1.0.0',author:'AndyPlayer',description:'国内直播电台聚合：蜻蜓FM、喜马拉雅、云听（中国之声/经济之声等国家台）三个源，外加 Radio Browser 中国电台与央广静态流；按来源/省份/类别浏览分类，也可粘贴自定义直播流地址解析。无配置、无 Cookie，匿名即用。怪癖与限制：全是直播流，无试听/完整之分；搜索主要靠蜻蜓+Radio Browser，喜马拉雅/云听只命中本地缓存；云听接口失效时国家台降级为央广静态流；目录结果本地缓存最多 500 条供离线复用。',type:'music',searchTypes:['song'],
+  id:'mm.radio-cn',name:'国内电台',version:'1.0.0',author:'AndyPlayer',description:'国内直播电台聚合：蜻蜓FM、喜马拉雅、云听（中国之声/经济之声等国家台）三个源，外加 Radio Browser 中国电台与央广静态流；按来源/省份/类别浏览分类，也可粘贴自定义直播流地址解析。无配置、无 Cookie，匿名即用。怪癖与限制：全是直播流，无试听/完整之分；搜索主要靠蜻蜓+Radio Browser，喜马拉雅/云听只命中本地缓存；云听接口失效时国家台降级为央广静态流；目录结果本地缓存最多 500 条供离线复用。',type:'music',searchTypes:['song'],
   getRecommendCategories:function(){
     var qtGenres=radioOptional('qt.genres',function(){return qtApi('/categories',{type:'channel'},true);},QT_GENRES);
     var qtRegions=radioOptional('qt.regions',function(){return qtApi('/regions',null,true);},RADIO_PROVINCES.map(function(p){return {id:p[2],title:p[1]};}));

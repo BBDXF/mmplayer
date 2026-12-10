@@ -79,7 +79,7 @@ var NL_HEADERS={'User-Agent':'Mozilla/5.0',Referer:'https://music.163.com/','Con
 function nlRequest(path,form){var response=form?http.post('https://music.163.com'+path,Object.keys(form).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(String(form[k]));}).join('&'),NL_HEADERS):http.get('https://music.163.com'+path,NL_HEADERS);if(response.status!==200)throw new Error('网易云歌词 HTTP '+response.status);var data=JSON.parse(response.body);if(data.code!==200)throw new Error('网易云歌词 '+data.code+'：'+(data.message||'接口不可用'));return data;}
 function nlCandidates(query){var songs=(nlRequest('/api/search/get',{s:query,type:1,limit:20}).result||{}).songs||[];return songs.map(function(s){return {id:String(s.id),title:s.name,artist:(s.ar||s.artists||[]).map(function(a){return a.name;}).join('/'),durationMs:Number(s.dt||s.duration||0)};});}
 function nlLyric(id){var data=nlRequest('/api/song/lyric?id='+encodeURIComponent(id)+'&lv=1&kv=1&tv=-1');return lyricTools.merge(data.lrc&&data.lrc.lyric,data.tlyric&&data.tlyric.lyric);}
-var plugin={id:'builtin.lyrics.netease',name:'网易云歌词',version:'2.0.0',author:'AndyPlayer',description:'网易云歌词源：按关键词搜歌词候选（网易云搜索接口），按歌曲 id 取带时间轴 LRC 并自动合并翻译行。无配置、无 Cookie，匿名可用，作为手动匹配/自动查找的候选来源。怪癖：依赖 music.163.com 网页接口，偶尔受限；无歌词的曲目返回空。',type:'lyrics',
+var plugin={id:'mm.lyrics.netease',name:'网易云歌词',version:'2.0.0',author:'AndyPlayer',description:'网易云歌词源：按关键词搜歌词候选（网易云搜索接口），按歌曲 id 取带时间轴 LRC 并自动合并翻译行。无配置、无 Cookie，匿名可用，作为手动匹配/自动查找的候选来源。怪癖：依赖 music.163.com 网页接口，偶尔受限；无歌词的曲目返回空。',type:'lyrics',
   searchLyrics:function(query){return nlCandidates(query.keyword);},
   getLyricById:function(id){return nlLyric(id);}
 };
