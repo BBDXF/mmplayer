@@ -12,6 +12,7 @@ mmplayer 运行 **andyplayer 插件格式**的脚本（参见 andyplayer 的 `do
 var plugin = {
   id: 'my.music', name: 'My Music', version: '1.0.0', author: 'me',
   type: 'music',                       // 'music' | 'lyrics'
+  description: '...',                  // 可选：用途 + 配置说明（<= 1000 字符）
   userVariables: [],                   // 可选：设置表单（用 env.get 读取）
   searchTypes: ['song'],               // 可选
   search: function (keyword, page) { return {items: [], hasMore: false}; },
@@ -20,7 +21,8 @@ var plugin = {
 ```
 
 规则：`id` 匹配 `^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`；`name` 1..100 字符；`version` 1..40；
-`type` 为 `music` 或 `lyrics`。`capabilities` = `plugin` 上实际存在的函数名。
+`type` 为 `music` 或 `lyrics`。`description` 可选（<= 1000 字符）：一段说明源码用途与配置方法
+（cookies、`serverUrl` 等），显示在插件详情页。`capabilities` = `plugin` 上实际存在的函数名。
 所有函数同步（返回 thenable 视为错误）；结果须可 JSON 序列化（最大 3 MB）。
 
 ## 沙箱
@@ -54,7 +56,7 @@ var plugin = {
 ## 宿主 API（`import * as plugin from "plugin"`，见 `app/types/host.d.ts`）
 
 ```ts
-plugin.open(id | null, source, {storageDir}): Promise<string>   // 元数据 JSON：id,name,version,author,type,userVariables,searchTypes,capabilities
+plugin.open(id | null, source, {storageDir}): Promise<string>   // 元数据 JSON：id,name,version,author,type,description,userVariables,searchTypes,capabilities
 plugin.call(id, fn, argsJson): Promise<string | null>     // plugin[fn](...JSON.parse(argsJson)) -> JSON 字符串
 plugin.setEnv(id, {key: "value"})                         // 替换环境表（仅字符串）
 plugin.close(id)                                          // 停止线程，未完成的调用被拒绝
@@ -82,7 +84,7 @@ mmplayer 不做拼接，如插件在加载时需要它们，请自行把它们�
 
 ## 插件页
 
-侧栏“插件”（`app/pluginsview.tsx`）：左侧列表（名称、`vX · 类型`、状态点、启用开关），右侧详情：元数据、功能、加载错误、
+侧栏“插件”（`app/pluginsview.tsx`）：左侧列表（名称、`vX · 类型`、状态点、启用开关），右侧详情：元数据、简介（`description`）、功能、加载错误、
 按 `userVariables` 生成的配置表单（“保存”经 `setEnv` 写入）、该插件最近 200 行日志（可清空）、删除（带确认）。
 工具栏：重新扫描、打开插件文件夹（`sys.openPath`：xdg-open / ShellExecute / open）、显示文件夹路径；页面可见时把 `.js`
 文件拖到窗口即导入（`importFile`）。目录监视（`setWatching`）仅在该页可见时运行。

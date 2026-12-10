@@ -30,8 +30,11 @@ export function create(parent: ui.Node, { confirm, onNote }: { confirm: (t: stri
     return out.length > LOG_MAX ? out.slice(out.length - LOG_MAX) : out;
   });
   const errText = () => "错误：" + (sel()?.error ?? "");
+  const descText = () => (sel()?.description ?? "").trim();
   // wrapped text does not grow its box: reserve lines from a conservative width estimate (CJK counts double)
-  const errH = () => { let u = 0; for (const c of errText()) u += c.charCodeAt(0) > 255 ? 2 : 1; return 18 * Math.max(1, Math.ceil(u / 34)); };
+  const wrapH = (s: string) => { let u = 0; for (const c of s) u += c.charCodeAt(0) > 255 ? 2 : 1; return 18 * Math.max(1, Math.ceil(u / 34)); };
+  const errH = () => wrapH(errText());
+  const descH = () => wrapH(descText());
   const saved = signal("");
   const note = signal("");
   // install section: URL or JS source field
@@ -144,6 +147,9 @@ export function create(parent: ui.Node, { confirm, onNote }: { confirm: (t: stri
             {info("来源", () => (sel() ? (sel()!.origin === "exe" ? "程序目录" : "数据目录") : ""))}
             {info("文件", () => sel()?.file ?? "")}
             {info("功能", () => sel()?.capabilities.join("、") || "—")}
+            <box class="plg-desc" direction="column" width="100%" padding_l={10} padding_r={10} padding_t={8} padding_b={8} visible={() => descText() !== ""}>
+              <text class="plg-desc-text" width="100%" wrap_text height={descH} text={descText} />
+            </box>
             <box class="plg-err" direction="column" width="100%" padding_l={10} padding_r={10} padding_t={8} padding_b={8} visible={() => sel()?.status === "error"}>
               <text class="plg-err-text" width="100%" wrap_text height={errH} text={errText} />
             </box>

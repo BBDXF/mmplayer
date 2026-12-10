@@ -56,7 +56,7 @@ native.onLog((id, level, text) => log(id, level, text));
 const publish = () => { const l = [...ents.values()].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)).map((e) => e.info); plugins.set(l); dbg("plugins: " + l.map((p) => p.id + (p.status !== "ok" ? "(" + p.status + ")" : p.enabled ? "+" : "-")).join(" ")); };
 const errInfo = (file: string, msg: string): PluginInfo => ({
   id: baseName(file).replace(/\.js$/, ""), name: baseName(file), version: "", author: "", type: "music", file, origin: originOf(file), enabled: false,
-  status: "error", error: msg, capabilities: [], userVariables: [],
+  status: "error", error: msg, description: "", capabilities: [], userVariables: [],
 });
 
 function pushEnv(id: string) {
@@ -75,7 +75,7 @@ async function openEnt(e: Ent, source: string) {
     e.opened = true;
     e.info = {
       id: m.id, name: m.name, version: m.version, author: m.author ?? "", type: m.type, file: e.file, origin: originOf(e.file), enabled: true,
-      status: "ok", capabilities: m.capabilities ?? [], userVariables: m.userVariables ?? [], searchTypes: m.searchTypes,
+      status: "ok", description: String(m.description ?? ""), capabilities: m.capabilities ?? [], userVariables: m.userVariables ?? [], searchTypes: m.searchTypes,
     };
     pushEnv(m.id);
   } catch (err) {
