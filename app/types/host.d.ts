@@ -48,7 +48,7 @@ declare module "media" {
   export function onCommand(cb: (cmd: any) => void): void;
 }
 declare module "plugin" {
-  /** Evaluates an andyplayer-compatible plugin script on its own thread; resolves to metadata JSON. */
+  /** Evaluates an andyplayer-compatible plugin script on its own thread; resolves to metadata JSON: id,name,version,author,type,description,userVariables,searchTypes,capabilities. */
   /** `id` may be null: the id is then taken from the script's plugin.id (duplicates of an already open id reject). */
   export function open(id: string | null, source: string, opts: { storageDir: string }): Promise<string>;
   /** Calls plugin[fn](...JSON.parse(argsJson)); resolves to the JSON result string (or null). */

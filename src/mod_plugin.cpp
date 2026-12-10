@@ -658,12 +658,15 @@ bool run_open(Plug* p, const std::string& src, std::string* res) {
   if (name.empty() || name.size() > 100) return fail("plugin.name must be 1..100 chars");
   if (ver.empty() || ver.size() > 40) return fail("plugin.version must be 1..40 chars");
   if (type != "music" && type != "lyrics") return fail("plugin.type must be 'music' or 'lyrics'");
+  std::string desc = sprop("description");
+  if (desc.size() > 1000) return fail("plugin.description must be <= 1000 chars");
   JSValue m = JS_NewObject(ctx);
   JS_SetPropertyStr(ctx, m, "id", JS_NewString(ctx, id.c_str()));
   JS_SetPropertyStr(ctx, m, "name", JS_NewString(ctx, name.c_str()));
   JS_SetPropertyStr(ctx, m, "version", JS_NewString(ctx, ver.c_str()));
   JS_SetPropertyStr(ctx, m, "author", JS_NewString(ctx, sprop("author").c_str()));
   JS_SetPropertyStr(ctx, m, "type", JS_NewString(ctx, type.c_str()));
+  JS_SetPropertyStr(ctx, m, "description", JS_NewString(ctx, desc.c_str()));
   JSValue uv = JS_GetPropertyStr(ctx, pl, "userVariables");
   if (JS_IsArray(uv)) JS_SetPropertyStr(ctx, m, "userVariables", uv);
   else { JS_FreeValue(ctx, uv); JS_SetPropertyStr(ctx, m, "userVariables", JS_NewArray(ctx)); }

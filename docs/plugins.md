@@ -13,6 +13,7 @@ A plugin is one ES5-style script that defines a global `var plugin = {...}`:
 var plugin = {
   id: 'my.music', name: 'My Music', version: '1.0.0', author: 'me',
   type: 'music',                       // 'music' | 'lyrics'
+  description: '...',                  // optional: usage + config notes (<= 1000 chars)
   userVariables: [],                   // optional settings form (read with env.get)
   searchTypes: ['song'],               // optional
   search: function (keyword, page) { return {items: [], hasMore: false}; },
@@ -21,7 +22,9 @@ var plugin = {
 ```
 
 Rules: `id` matches `^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$`; `name` 1..100 chars; `version` 1..40;
-`type` is `music` or `lyrics`. `capabilities` = the functions that really exist on `plugin`.
+`type` is `music` or `lyrics`. `description` is optional (<= 1000 chars): a one-paragraph note on
+what the source is and how to configure it (cookies, `serverUrl`, ...), shown in the detail pane.
+`capabilities` = the functions that really exist on `plugin`.
 All functions are synchronous (a returned thenable is an error); results must be JSON-serialisable (max 3 MB).
 
 ## Sandbox
@@ -56,7 +59,7 @@ Network errors throw (`http: <host>: <reason> [curl <code>, os <errno>, <proxy>]
 ## Host API (`import * as plugin from "plugin"`, see `app/types/host.d.ts`)
 
 ```ts
-plugin.open(id | null, source, {storageDir}): Promise<string>   // metadata JSON: id,name,version,author,type,userVariables,searchTypes,capabilities
+plugin.open(id | null, source, {storageDir}): Promise<string>   // metadata JSON: id,name,version,author,type,description,userVariables,searchTypes,capabilities
 plugin.call(id, fn, argsJson): Promise<string | null>     // plugin[fn](...JSON.parse(argsJson)) -> JSON string
 plugin.setEnv(id, {key: "value"})                         // replaces the env map (strings only)
 plugin.close(id)                                          // stops the thread, pending calls reject
@@ -89,7 +92,7 @@ API: `setEnabled`, `setEnv` / `getEnv` (calls `plugin.onConfigChanged(key)` if d
 ## Plugin page
 
 The sidebar entry "插件" (`app/pluginsview.tsx`) lists the plugins (name, `vX · type`, status dot, enable switch) with a detail
-panel: metadata, capabilities, the load error, a config form generated from `userVariables` (saved through `setEnv`),
+panel: metadata, the `description` paragraph, capabilities, the load error, a config form generated from `userVariables` (saved through `setEnv`),
 the plugin's last 200 log lines (clear button) and delete (confirm dialog). Toolbar: rescan, open the plugin folder
 (`sys.openPath`: xdg-open / ShellExecute / open) and the folder path; dropping a `.js` file on the window while the page is
 visible imports it (`importFile`). The folder watch (`setWatching`) runs only while the page is visible.
