@@ -1,6 +1,6 @@
 # Bundled plugins
 
-Six plugins ported from [andyplayer](https://github.com/), each a **single self-contained `.js` file**. They are enabled by default in release packages.
+Six plugins ported from [andyplayer](https://github.com/), each a **single self-contained `.js` file**. Release packages do not include them; copy the files you want into `<dataDir>/plugins` (or `<exe dir>/plugins`).
 
 | File | Plugin id | Type | What it does | Third-party service |
 |---|---|---|---|---|
@@ -21,6 +21,6 @@ In andyplayer, `config_common.js` (and `lyrics_common.js` for lyrics plugins) ar
 
 ## Install / disable
 
-- Release packages already include them (`plugins/` next to the executable; `bin/plugins/` on Linux).
-- Manual: copy the `.js` files (or the `mmplayer-plugins-<version>.zip` contents) into `<exe dir>/plugins` or `<dataDir>/plugins`, then restart.
+- Release packages do not include plugins.
+- Manual: copy the `.js` files into `<exe dir>/plugins` or `<dataDir>/plugins`, then restart.
 - Disable or remove: use the plugin page in the app to switch a plugin off, or delete its file.

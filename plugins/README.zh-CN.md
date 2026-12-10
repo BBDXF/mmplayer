@@ -1,6 +1,6 @@
 # 内置插件
 
-从 [andyplayer](https://github.com/) 移植的 6 个插件，每个都是**单文件、自包含的 `.js`**。发布包中默认启用。
+从 [andyplayer](https://github.com/) 移植的 6 个插件，每个都是**单文件、自包含的 `.js`**。发布包不含这些插件；把需要的文件复制到 `<数据目录>/plugins`（或 `<程序目录>/plugins`）。
 
 | 文件 | 插件 id | 类型 | 功能 | 第三方服务 |
 |---|---|---|---|---|
@@ -21,6 +21,6 @@ andyplayer 中 `config_common.js`（歌词插件还有 `lyrics_common.js`）是�
 
 ## 安装 / 禁用
 
-- 发布包已包含（可执行文件旁的 `plugins/`；Linux 为 `bin/plugins/`）。
-- 手动安装：把 `.js` 文件（或 `mmplayer-plugins-<版本>.zip` 内容）放进 `<程序目录>/plugins` 或 `<数据目录>/plugins`，重启。
+- 发布包不含插件。
+- 手动安装：把 `.js` 文件放进 `<程序目录>/plugins` 或 `<数据目录>/plugins`，重启。
 - 禁用 / 移除：在应用的插件页关闭对应插件，或删除文件。
