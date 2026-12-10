@@ -1,6 +1,7 @@
 // mmplayer - desktop music player on drawgui + libmpv. Wiring only: views live in shell/songs/playerbar, look in style.js.
 //   mmplayer [folder]   (a folder argument is added to the library)
 // Env: MMPLAYER_SYSTEM_FRAME=1 system title bar.
+import "./pluginmigrate.js"; // first: one-shot old->new plugin id migration, must run before any state module loads
 import * as ui from "drawgui";
 import * as plugins from "./plugins.js";
 import { dg } from "drawgui";
