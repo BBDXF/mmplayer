@@ -515,7 +515,7 @@ JSValue do_http(JSContext* ctx, bool post, int argc, JSValueConst* argv) {
     }
   }
   int64_t remain = p->deadline - steady_ms();
-  if (remain <= 0) { p->timed_out = true; return JS_ThrowInternalError(ctx, "plugin call timed out"); }
+  if (remain <= 0) { p->timed_out = true; return JS_ThrowPlainError(ctx, "plugin call timed out"); }
   tmo = static_cast<long>(std::min<int64_t>(tmo, remain));
   CURL* c = curl_easy_init();
   if (!c) return JS_ThrowInternalError(ctx, "curl_easy_init failed");
@@ -583,9 +583,11 @@ JSValue do_http(JSContext* ctx, bool post, int argc, JSValueConst* argv) {
     std::fprintf(stderr, "[mmplayer] plugin http %s via %s (%s)\n", nhost.c_str(), px.proxy.empty() ? "direct" : netproxy::safe_proxy(px.proxy).c_str(), px.source.c_str());
   }
   if (code != CURLE_OK) {
-    if (p->stopf || steady_ms() > p->deadline) { p->timed_out = !p->stopf; return JS_ThrowInternalError(ctx, "plugin call timed out"); }
-    if (r.too_big) return JS_ThrowInternalError(ctx, "http: response larger than 3 MB");
-    return JS_ThrowInternalError(ctx, "http: %s%s", diag.c_str(), code == CURLE_OPERATION_TIMEDOUT || code == CURLE_COULDNT_CONNECT ? " (see docs/config.md: proxy)" : "");
+    // Catchable errors (JS_ThrowPlainError, not Internal): quickjs-ng flags Internal
+    // errors uncatchable, which would defeat a plugin's try/catch instance fallback.
+    if (p->stopf || steady_ms() > p->deadline) { p->timed_out = !p->stopf; return JS_ThrowPlainError(ctx, "plugin call timed out"); }
+    if (r.too_big) return JS_ThrowPlainError(ctx, "http: response larger than 3 MB");
+    return JS_ThrowPlainError(ctx, "http: %s%s", diag.c_str(), code == CURLE_OPERATION_TIMEDOUT || code == CURLE_COULDNT_CONNECT ? " (see docs/config.md: proxy)" : "");
   }
   JSValue o = JS_NewObject(ctx);
   JS_SetPropertyStr(ctx, o, "status", JS_NewInt32(ctx, int32_t(status)));
