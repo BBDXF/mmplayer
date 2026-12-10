@@ -39,6 +39,12 @@ var plugin = {
 | `storage.get(k)` / `set(k, v)` / `remove(k)` | JSON 值，持久化到 `<storageDir>/<pluginId>.json` |
 | `env.get(k)` / `env.getAll()` | 只读，由宿主通过 `plugin.setEnv` 提供；未知键返回 `null` |
 | `crypto.md5(s)` / `crypto.hmacMd5(key, s)` | UTF-8 -> 小写十六进制 |
+| `crypto.sha1(s, enc?)` / `sha256` / `sha512` | UTF-8 -> 摘要；`enc` = `'hex'`（默认）或 `'base64'` |
+| `crypto.hmacSha1(key, s, enc?)` / `hmacSha256` | HMAC，`enc` 同上 |
+| `crypto.aesEncrypt(data, key, opts?)` / `aesDecrypt` | AES-128/192/256（按密钥长度）。`opts`：`mode` `'cbc'`（默认，需 `iv`）/ `'ecb'`，`padding` `'pkcs7'`（默认）/ `'none'`，`inEnc`/`keyEnc`/`ivEnc` `'utf8'`（默认）/ `'hex'` / `'base64'`，`outEnc` `'hex'` / `'base64'`（加密默认 `'base64'`；解密默认 UTF-8 字符串）。输入非法时抛异常 |
+| `crypto.rsaNoPadEncrypt(dataHex, modulusHex, exponentHex)` | 原始 RSA（无填充），`data^e mod n`，模数最大 4096 位 -> 小写十六进制，左补零至模数长度 |
+| `crypto.randomHex(nBytes)` | 系统 CSPRNG，1..1024 字节 -> 十六进制 |
+| `util.hexEncode(s)` / `hexDecode(hex)` | UTF-8 <-> 小写十六进制 |
 | `util.base64Encode(s)` / `base64Decode(b64)` | UTF-8 |
 | `console.log/warn/error` | 转发给 `plugin.onLog`（截断 4000 字符） |
 

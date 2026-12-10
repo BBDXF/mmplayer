@@ -41,6 +41,12 @@ aborts infinite loops) -> rejection `Error("plugin call timed out")`.
 | `storage.get(k)` / `set(k, v)` / `remove(k)` | JSON values, persisted to `<storageDir>/<pluginId>.json` |
 | `env.get(k)` / `env.getAll()` | read-only, filled by the host (`plugin.setEnv`); unknown -> `null` |
 | `crypto.md5(s)` / `crypto.hmacMd5(key, s)` | UTF-8 -> lowercase hex |
+| `crypto.sha1(s, enc?)` / `sha256` / `sha512` | UTF-8 -> hash; `enc` = `'hex'` (default) or `'base64'` |
+| `crypto.hmacSha1(key, s, enc?)` / `hmacSha256` | HMAC, same `enc` |
+| `crypto.aesEncrypt(data, key, opts?)` / `aesDecrypt` | AES-128/192/256 (by key length). `opts`: `mode` `'cbc'` (default, needs `iv`) / `'ecb'`, `padding` `'pkcs7'` (default) / `'none'`, `inEnc`/`keyEnc`/`ivEnc` `'utf8'` (default) / `'hex'` / `'base64'`, `outEnc` `'hex'` / `'base64'` (encrypt default `'base64'`; decrypt default UTF-8 string). Bad input throws |
+| `crypto.rsaNoPadEncrypt(dataHex, modulusHex, exponentHex)` | raw RSA (no padding), `data^e mod n`, modulus up to 4096 bits -> lowercase hex padded to the modulus length |
+| `crypto.randomHex(nBytes)` | OS CSPRNG, 1..1024 bytes -> hex |
+| `util.hexEncode(s)` / `hexDecode(hex)` | UTF-8 <-> lowercase hex |
 | `util.base64Encode(s)` / `base64Decode(b64)` | UTF-8 |
 | `console.log/warn/error` | forwarded to `plugin.onLog` (truncated to 4000 chars) |
 

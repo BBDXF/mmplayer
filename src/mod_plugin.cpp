@@ -24,6 +24,7 @@
 
 #include "modules.h"
 #include "net_proxy.h"
+#include "plugin_crypto.h"
 
 namespace mm {
 namespace {
@@ -356,6 +357,89 @@ JSValue js_b64d(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   return JS_NewStringLen(ctx, o.data(), o.size());
 }
 
+// ---- extended crypto (plugin_crypto.cpp); errors become JS exceptions
+std::string opt_str(JSContext* ctx, JSValueConst o, const char* k, const char* def, bool* given = nullptr) {
+  if (given) *given = false;
+  if (!JS_IsObject(o)) return def;
+  JSValue v = JS_GetPropertyStr(ctx, o, k);
+  std::string r = def;
+  if (!JS_IsUndefined(v) && !JS_IsNull(v)) { r = tostr(ctx, v); if (given) *given = true; }
+  JS_FreeValue(ctx, v);
+  return r;
+}
+// decode a JS string per encoding name into raw bytes
+bool dec_enc(const std::string& s, const std::string& enc, std::string* out, std::string* err) {
+  try {
+    if (enc == "utf8" || enc == "utf-8") { *out = s; return true; }
+    if (enc == "hex") { *out = pcrypto::hex_decode(s); return true; }
+    if (enc == "base64") {
+      out->clear();
+      if (!b64dec(s, out)) { *err = "invalid base64"; return false; }
+      return true;
+    }
+    *err = "unknown encoding '" + enc + "' (use utf8, hex or base64)";
+  } catch (const std::exception& e) { *err = e.what(); }
+  return false;
+}
+JSValue str_val(JSContext* ctx, const std::string& s) { return JS_NewStringLen(ctx, s.data(), s.size()); }
+JSValue hash_out(JSContext* ctx, const std::string& raw, int argc, JSValueConst* argv, int encIdx) {
+  std::string enc = encIdx < argc && !JS_IsUndefined(argv[encIdx]) ? tostr(ctx, argv[encIdx]) : "hex";
+  if (enc == "hex") return str_val(ctx, pcrypto::hex_encode(raw));
+  if (enc == "base64") return str_val(ctx, b64enc(raw));
+  return JS_ThrowTypeError(ctx, "unknown output encoding '%s' (use hex or base64)", enc.c_str());
+}
+JSValue js_sha(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv, int magic) {
+  std::string s = arg_str(ctx, argc, argv, 0);
+  return hash_out(ctx, magic == 1 ? pcrypto::sha1(s) : magic == 256 ? pcrypto::sha256(s) : pcrypto::sha512(s), argc, argv, 1);
+}
+JSValue js_hmac_sha(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv, int magic) {
+  std::string k = arg_str(ctx, argc, argv, 0), s = arg_str(ctx, argc, argv, 1);
+  return hash_out(ctx, magic == 1 ? pcrypto::hmac_sha1(k, s) : pcrypto::hmac_sha256(k, s), argc, argv, 2);
+}
+JSValue js_aes(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv, int magic) {
+  bool encrypt = magic == 0;
+  if (argc < 2) return JS_ThrowTypeError(ctx, "aes%s(data, key, opts?) needs data and key", encrypt ? "Encrypt" : "Decrypt");
+  JSValueConst o = argc > 2 ? argv[2] : JS_UNDEFINED;
+  std::string mode = opt_str(ctx, o, "mode", "cbc"), pad = opt_str(ctx, o, "padding", "pkcs7");
+  if (mode != "cbc" && mode != "ecb") return JS_ThrowTypeError(ctx, "unknown AES mode '%s' (use cbc or ecb)", mode.c_str());
+  if (pad != "pkcs7" && pad != "none") return JS_ThrowTypeError(ctx, "unknown padding '%s' (use pkcs7 or none)", pad.c_str());
+  std::string data, key, iv, err;
+  if (!dec_enc(arg_str(ctx, argc, argv, 0), opt_str(ctx, o, "inEnc", "utf8"), &data, &err)) return JS_ThrowTypeError(ctx, "data: %s", err.c_str());
+  if (!dec_enc(arg_str(ctx, argc, argv, 1), opt_str(ctx, o, "keyEnc", "utf8"), &key, &err)) return JS_ThrowTypeError(ctx, "key: %s", err.c_str());
+  if (mode == "cbc") {
+    bool given;
+    std::string ivs = opt_str(ctx, o, "iv", "", &given);
+    if (!given) return JS_ThrowTypeError(ctx, "AES-CBC requires opts.iv");
+    if (!dec_enc(ivs, opt_str(ctx, o, "ivEnc", "utf8"), &iv, &err)) return JS_ThrowTypeError(ctx, "iv: %s", err.c_str());
+  }
+  std::string out;
+  try { out = pcrypto::aes_crypt(encrypt, data, key, iv, mode == "ecb", pad == "pkcs7"); }
+  catch (const std::exception& e) { return JS_ThrowTypeError(ctx, "%s", e.what()); }
+  bool given;
+  std::string oe = opt_str(ctx, o, "outEnc", encrypt ? "base64" : "utf8", &given);
+  if (oe == "hex") return str_val(ctx, pcrypto::hex_encode(out));
+  if (oe == "base64") return str_val(ctx, b64enc(out));
+  if (!encrypt && (oe == "utf8" || oe == "utf-8")) return str_val(ctx, out);
+  return JS_ThrowTypeError(ctx, "unknown outEnc '%s' (use hex or base64%s)", oe.c_str(), encrypt ? "" : ", or utf8");
+}
+JSValue js_rsa(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  try { return str_val(ctx, pcrypto::rsa_nopad_hex(arg_str(ctx, argc, argv, 0), arg_str(ctx, argc, argv, 1), arg_str(ctx, argc, argv, 2))); }
+  catch (const std::exception& e) { return JS_ThrowTypeError(ctx, "rsaNoPadEncrypt: %s", e.what()); }
+}
+JSValue js_rand_hex(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  int32_t n = 0;
+  if (argc < 1 || JS_ToInt32(ctx, &n, argv[0]) < 0) return JS_ThrowTypeError(ctx, "randomHex(nBytes) needs a number");
+  if (n < 1 || n > 1024) return JS_ThrowRangeError(ctx, "randomHex: nBytes must be 1..1024");
+  return str_val(ctx, pcrypto::hex_encode(pcrypto::random_bytes(size_t(n))));
+}
+JSValue js_hex_e(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  return str_val(ctx, pcrypto::hex_encode(arg_str(ctx, argc, argv, 0)));
+}
+JSValue js_hex_d(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
+  try { return str_val(ctx, pcrypto::hex_decode(arg_str(ctx, argc, argv, 0))); }
+  catch (const std::exception& e) { return JS_ThrowTypeError(ctx, "%s", e.what()); }
+}
+
 // ---- http
 struct Resp {
   std::string body;
@@ -533,8 +617,16 @@ void install(JSContext* ctx) {
   JSValue e = JS_NewObject(ctx); fn(ctx, e, "get", js_env_get, 1); fn(ctx, e, "getAll", js_env_all, 0);
   JS_SetPropertyStr(ctx, g, "env", e);
   JSValue c = JS_NewObject(ctx); fn(ctx, c, "md5", js_md5, 1); fn(ctx, c, "hmacMd5", js_hmac, 2);
+  for (auto [nm, mg] : {std::pair<const char*, int>{"sha1", 1}, {"sha256", 256}, {"sha512", 512}})
+    JS_SetPropertyStr(ctx, c, nm, JS_NewCFunctionMagic(ctx, js_sha, nm, 1, JS_CFUNC_generic_magic, mg));
+  for (auto [nm, mg] : {std::pair<const char*, int>{"hmacSha1", 1}, {"hmacSha256", 256}})
+    JS_SetPropertyStr(ctx, c, nm, JS_NewCFunctionMagic(ctx, js_hmac_sha, nm, 2, JS_CFUNC_generic_magic, mg));
+  JS_SetPropertyStr(ctx, c, "aesEncrypt", JS_NewCFunctionMagic(ctx, js_aes, "aesEncrypt", 3, JS_CFUNC_generic_magic, 0));
+  JS_SetPropertyStr(ctx, c, "aesDecrypt", JS_NewCFunctionMagic(ctx, js_aes, "aesDecrypt", 3, JS_CFUNC_generic_magic, 1));
+  fn(ctx, c, "rsaNoPadEncrypt", js_rsa, 3); fn(ctx, c, "randomHex", js_rand_hex, 1);
   JS_SetPropertyStr(ctx, g, "crypto", c);
   JSValue u = JS_NewObject(ctx); fn(ctx, u, "base64Encode", js_b64e, 1); fn(ctx, u, "base64Decode", js_b64d, 1);
+  fn(ctx, u, "hexEncode", js_hex_e, 1); fn(ctx, u, "hexDecode", js_hex_d, 1);
   JS_SetPropertyStr(ctx, g, "util", u);
   JS_FreeValue(ctx, g);
 }
