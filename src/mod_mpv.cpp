@@ -16,6 +16,7 @@
 //         | {event:"file-loaded"|"start-file"|"idle"|"shutdown"|"seek"|"playback-restart"}
 // mpv's wakeup callback only calls dg_wake(); the loop then drains
 // mpv_wait_event(0) on the main thread (pump_mpv). "time-pos" is throttled to 4 Hz.
+#include <clocale>
 #include <mpv/client.h>
 
 #include <atomic>
@@ -185,6 +186,9 @@ JSValue js_create(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv) {
   if (!load_api()) return JS_ThrowInternalError(ctx, "cannot load libmpv: %s", g_load_error.c_str());
   dg_app_t* app = host_app();
   if (!app) return JS_ThrowInternalError(ctx, "mpv.create: call ui.run(app) first (events need the app loop)");
+  // libmpv refuses to start (and aborts) unless LC_NUMERIC is "C". A UTF-8 desktop locale (LANG=zh_CN.UTF-8 ...)
+  // is applied by SDL / the toolkit libs, so reset it right before creating the handle.
+  std::setlocale(LC_NUMERIC, "C");
   mpv_handle* h = g_api.create();
   if (!h) return JS_ThrowInternalError(ctx, "mpv_create failed");
   std::vector<std::pair<std::string, std::string>> opts = {
