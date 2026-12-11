@@ -1,15 +1,23 @@
 # Bundled plugins
 
-Six plugins ported from [andyplayer](https://github.com/), each a **single self-contained `.js` file**. Release packages do not include them; copy the files you want into `<dataDir>/plugins` (or `<exe dir>/plugins`).
+Fourteen plugins, each a **single self-contained `.js` file** — some ported from [andyplayer](https://github.com/), some new. Release packages do not include them; copy the files you want into `<dataDir>/plugins` (or `<exe dir>/plugins`).
 
 | File | Plugin id | Type | What it does | Third-party service |
 |---|---|---|---|---|
-| `bilibili.js` | `mm.bilibili` | music | search / recommend / play audio of Bilibili videos | Bilibili |
-| `netease.js` | `mm.netease` | music | search, recommend, albums, playback, lyrics | NetEase Cloud Music |
-| `radio-cn.js` | `mm.radio-cn` | music | live radio stations | Qingting FM, Ximalaya, radio.cn |
-| `lyrics-netease.js` | `mm.lyrics.netease` | lyrics | lyric search | NetEase Cloud Music |
-| `lyrics-qq.js` | `mm.lyrics.qq` | lyrics | lyric search | QQ Music |
-| `lyrics-kuwo.js` | `mm.lyrics.kuwo` | lyrics | lyric search | Kuwo |
+| `audius.js` | `mm.audius` | music | Audius decentralized music (Western indie / electronic); free tracks play as full MP3 320K; optional apiKey for a few restricted tracks; lyrics via Audius lrc endpoint with LRCLIB fallback | Audius (+ LRCLIB fallback) |
+| `bilibili.js` | `mm.bilibili` | music | search / recommend / play audio of Bilibili videos; optional login cookie unlocks favorites & collections | Bilibili |
+| `invidious.js` | `mm.invidious` | music | YouTube audio via public Invidious instances (4 hardcoded, auto-failover); Piped fallback; no config, no cookie, no lyrics | Invidious instances (+ Piped fallback) |
+| `kugou.js` | `mm.kugou` | music | Kugou search / playback-URL resolution / lyrics / charts; optional cookie unlocks VIP / higher quality; anonymous gets full 128K | Kugou (m.kugou.com) |
+| `kuwo.js` | `mm.kuwo` | music | Kuwo search / quality-based URL resolution via car-device API (FLAC / 320K / 192K OGG / 128K); built-in lyrics; optional cookie | Kuwo |
+| `navidrome.js` | `mm.navidrome` | music | self-hosted Navidrome / Subsonic server: search, play original files without transcoding, lyrics from the server; server URL + username + password required | Navidrome (self-hosted) |
+| `netease.js` | `mm.netease` | music | NetEase Cloud Music search / recommend / albums / playlists / playback / lyrics; optional cookie for daily recommend & VIP quality | NetEase Cloud Music |
+| `qqmusic.js` | `mm.qqmusic` | music | QQ Music search / playback / lyrics in 5 quality tiers; optional cookie unlocks VIP & higher quality | QQ Music |
+| `radio-browser.js` | `mm.radio-browser` | music | Radio Browser international internet-radio directory, sorted by click count; mirror auto-failover | Radio Browser API |
+| `radio-cn.js` | `mm.radio-cn` | music | China live radio: Qingting FM, Ximalaya, Yunting + Radio Browser China stations and CNR static streams; browse by source / province / genre | Qingting FM, Ximalaya, radio.cn |
+| `lrclib.js` | `mm.lyrics.lrclib` | lyrics | LRCLIB open community lyrics database; timed LRC preferred; no config, no cookie | LRCLIB |
+| `lyrics-kuwo.js` | `mm.lyrics.kuwo` | lyrics | Kuwo lyric search by keyword; timed lyrics by musicId | Kuwo |
+| `lyrics-netease.js` | `mm.lyrics.netease` | lyrics | NetEase Cloud lyric search; timed LRC by song id with translated lines merged | NetEase Cloud Music |
+| `lyrics-qq.js` | `mm.lyrics.qq` | lyrics | QQ Music lyric search; timed LRC by song mid with translated lines merged; optional cookie | QQ Music |
 
 ## Disclaimer
 

@@ -1,15 +1,23 @@
 # 内置插件
 
-从 [andyplayer](https://github.com/) 移植的 6 个插件，每个都是**单文件、自包含的 `.js`**。发布包不含这些插件；把需要的文件复制到 `<数据目录>/plugins`（或 `<程序目录>/plugins`）。
+14 个插件，每个都是**单文件、自包含的 `.js`**——部分从 [andyplayer](https://github.com/) 移植，部分为新写。发布包不含这些插件；把需要的文件复制到 `<数据目录>/plugins`（或 `<程序目录>/plugins`）。
 
 | 文件 | 插件 id | 类型 | 功能 | 第三方服务 |
 |---|---|---|---|---|
-| `bilibili.js` | `mm.bilibili` | 音乐 | 搜索 / 推荐 / 播放 B 站视频音频 | 哔哩哔哩 |
-| `netease.js` | `mm.netease` | 音乐 | 搜索、推荐、专辑、播放、歌词 | 网易云音乐 |
-| `radio-cn.js` | `mm.radio-cn` | 音乐 | 直播电台 | 蜻蜓 FM、喜马拉雅、radio.cn |
-| `lyrics-netease.js` | `mm.lyrics.netease` | 歌词 | 歌词搜索 | 网易云音乐 |
-| `lyrics-qq.js` | `mm.lyrics.qq` | 歌词 | 歌词搜索 | QQ 音乐 |
-| `lyrics-kuwo.js` | `mm.lyrics.kuwo` | 歌词 | 歌词搜索 | 酷我音乐 |
+| `audius.js` | `mm.audius` | 音乐 | Audius 去中心化音乐平台源（欧美独立 / 电子为主）；免费曲目即完整 MP3 320K；可选 apiKey 仅个别受限曲目需要；歌词先试 Audius lrc 接口，落空再查 LRCLIB | Audius（+ LRCLIB 兜底） |
+| `bilibili.js` | `mm.bilibili` | 音乐 | 搜索 / 推荐 / 播放 B 站视频音频；可选登录 Cookie 解锁收藏夹与合集 | 哔哩哔哩 |
+| `invidious.js` | `mm.invidious` | 音乐 | 经 Invidious 公共实例播放 YouTube 音频（4 个硬编码实例，失效自动换）；Piped 兜底；无配置、无 Cookie、无歌词 | Invidious 实例（+ Piped 兜底） |
+| `kugou.js` | `mm.kugou` | 音乐 | 酷狗搜索 / 播放地址解析 / 歌词 / 榜单；可选 Cookie 解锁 VIP / 更高音质；匿名可播完整 128K | 酷狗（m.kugou.com） |
+| `kuwo.js` | `mm.kuwo` | 音乐 | 酷我搜索 / 经车机接口按音质取链（FLAC / 320K / 192K OGG / 128K）；歌词内置；可选 Cookie | 酷我音乐 |
+| `navidrome.js` | `mm.navidrome` | 音乐 | 自建 Navidrome / Subsonic 服务器：搜索、播放服务器原始文件不转码、歌词来自服务器；需填服务器地址 + 用户名 + 密码 | Navidrome（自建） |
+| `netease.js` | `mm.netease` | 音乐 | 网易云音乐搜索 / 推荐 / 专辑 / 歌单 / 播放 / 歌词；可选 Cookie 解锁每日推荐与 VIP 音质 | 网易云音乐 |
+| `qqmusic.js` | `mm.qqmusic` | 音乐 | QQ 音乐搜索 / 播放 / 歌词，五档音质；可选 Cookie 解锁 VIP 与更高音质 | QQ 音乐 |
+| `radio-browser.js` | `mm.radio-browser` | 音乐 | Radio Browser 国际电台目录，按点击量排序；镜像自动故障转移 | Radio Browser API |
+| `radio-cn.js` | `mm.radio-cn` | 音乐 | 国内直播电台：蜻蜓 FM、喜马拉雅、云听 + Radio Browser 中国电台与央广静态流；按来源 / 省份 / 类别浏览 | 蜻蜓 FM、喜马拉雅、radio.cn |
+| `lrclib.js` | `mm.lyrics.lrclib` | 歌词 | LRCLIB 社区歌词库；时间轴 LRC 优先；无配置、无 Cookie | LRCLIB |
+| `lyrics-kuwo.js` | `mm.lyrics.kuwo` | 歌词 | 酷我歌词搜索；按 musicId 取时间轴歌词 | 酷我音乐 |
+| `lyrics-netease.js` | `mm.lyrics.netease` | 歌词 | 网易云歌词搜索；按歌曲 id 取时间轴 LRC 并合并翻译行 | 网易云音乐 |
+| `lyrics-qq.js` | `mm.lyrics.qq` | 歌词 | QQ 音乐歌词搜索；按歌曲 mid 取时间轴 LRC 并合并翻译行；可选 Cookie | QQ 音乐 |
 
 ## 免责声明
 
