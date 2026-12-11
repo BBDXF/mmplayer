@@ -12,7 +12,7 @@
 | `navidrome.js` | `mm.navidrome` | 音乐 | 自建 Navidrome / Subsonic 服务器：搜索、播放服务器原始文件不转码、歌词来自服务器；需填服务器地址 + 用户名 + 密码 | Navidrome（自建） |
 | `netease.js` | `mm.netease` | 音乐 | 网易云音乐搜索 / 推荐 / 专辑 / 歌单 / 播放 / 歌词；可选 Cookie 解锁每日推荐与 VIP 音质 | 网易云音乐 |
 | `qqmusic.js` | `mm.qqmusic` | 音乐 | QQ 音乐搜索 / 播放 / 歌词，五档音质；可选 Cookie 解锁 VIP 与更高音质 | QQ 音乐 |
-| `radio-browser.js` | `mm.radio-browser` | 音乐 | Radio Browser 国际电台目录，按点击量排序；镜像自动故障转移 | Radio Browser API |
+| `radio-browser.js` | `mm.radio-browser` | 音乐 | Radio Browser 国际电台目录：推荐（按点击量热门台）+ 标签 / 国家分类浏览、按台名搜索；镜像自动故障转移 | Radio Browser API |
 | `radio-cn.js` | `mm.radio-cn` | 音乐 | 国内直播电台：蜻蜓 FM、喜马拉雅、云听 + Radio Browser 中国电台与央广静态流；按来源 / 省份 / 类别浏览 | 蜻蜓 FM、喜马拉雅、radio.cn |
 | `lrclib.js` | `mm.lyrics.lrclib` | 歌词 | LRCLIB 社区歌词库；时间轴 LRC 优先；无配置、无 Cookie | LRCLIB |
 | `lyrics-kuwo.js` | `mm.lyrics.kuwo` | 歌词 | 酷我歌词搜索；按 musicId 取时间轴歌词 | 酷我音乐 |

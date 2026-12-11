@@ -36,21 +36,66 @@ function rbMap(item){
   return {id:String(item.stationuuid),title:String(item.name||'').trim()+(hint?' · '+hint:''),artist:tags[0]||'',album:String(item.language||'').trim(),artwork:rbUrl(item.favicon)||'',duration:0,live:true,
     extra:{source:'rb',stationId:String(item.stationuuid),url:rbUrl(item.url_resolved||item.url)||'',codec:String(item.codec||''),bitrate:Number(item.bitrate)||0,hls:Number(item.hls)===1,lastcheckok:Number(item.lastcheckok)}};
 }
+// 按点击量热门的公共查询参数（推荐 / 搜索共用）。
+function rbBaseParams(page){
+  var p=Math.max(1,Number(page)||1);
+  return {limit:RB_LIMIT,offset:(p-1)*RB_LIMIT,hidebroken:true,order:'clickcount',reverse:true};
+}
+// 一次 stations/search：拉取→过滤视频编码→去重→映射。search 与 recommend 共用。
+function rbList(params){
+  var rows=rbGet('/json/stations/search?'+rbQuery(params));
+  if(!Array.isArray(rows))throw new Error('Radio Browser 返回格式错误');
+  var seen={},items=[];
+  rows.forEach(function(item){
+    var id=String(item.stationuuid||''),name=String(item.name||'').trim(),url=rbUrl(item.url_resolved||item.url);
+    if(!id||!name||!url||seen[id])return;
+    if(/(?:h264|hevc|video|avc)/i.test(String(item.codec||'')))return;
+    seen[id]=1;items.push(rbMap(item));
+  });
+  return {items:items,hasMore:rows.length>=RB_LIMIT};
+}
 var plugin={
-  id:'mm.radio-browser',name:'Radio Browser',version:'1.0.0',author:'AndyPlayer',description:'radio-browser.info 国际电台目录：按台名搜索（中英文均可），按点击量排序，返回直播流。无配置、无 Cookie，匿名全可用；de1/fi1 等镜像自动故障转移，播放前会刷新最新可用地址并带备用地址。限制：直播流无试听/完整之分；视频类流（h264/hevc）被过滤；目录为社区维护，单个电台质量参差。',type:'music',searchTypes:['song'],
+  id:'mm.radio-browser',name:'Radio Browser',version:'1.1.0',author:'AndyPlayer',description:'radio-browser.info 国际电台目录：推荐（按点击量热门台）+ 标签 / 国家分类浏览 + 按台名搜索（中英文均可），返回直播流。无配置、无 Cookie，匿名全可用；de1/fi1 等镜像自动故障转移，播放前会刷新最新可用地址并带备用地址。限制：直播流无试听/完整之分；视频类流（h264/hevc）被过滤；目录为社区维护，单个电台质量参差。',type:'music',searchTypes:['song'],
+  getRecommendCategories:function(){
+    // 两组分类独立抓取：一组失败只少一组，两组都失败返回 []（宿主隐藏分类，推荐仍可用）。
+    var groups=[];
+    try{
+      var tags=rbGet('/json/tags?'+rbQuery({limit:30,order:'stationcount',reverse:true}));
+      if(Array.isArray(tags)){
+        var seenTag={},tagChildren=[];
+        tags.forEach(function(tag){
+          var name=String(tag.name||'').trim(),count=Number(tag.stationcount)||0,id='rb:tag:'+name;
+          if(!name||!count||seenTag[id])return;
+          seenTag[id]=1;tagChildren.push({id:id,name:name+'（'+count+'）'});
+        });
+        if(tagChildren.length)groups.push({id:'rb:tags',name:'标签',children:tagChildren});
+      }
+    }catch(error){console.warn('radio-browser 标签分类获取失败',String(error));}
+    try{
+      var countries=rbGet('/json/countries?'+rbQuery({limit:40,order:'stationcount',reverse:true}));
+      if(Array.isArray(countries)){
+        var seenCountry={},countryChildren=[];
+        countries.forEach(function(country){
+          var code=String(country.iso_3166_1||'').trim().toUpperCase(),name=String(country.name||'').trim(),count=Number(country.stationcount)||0,id='rb:country:'+code;
+          if(!code||!name||!count||seenCountry[id])return;
+          seenCountry[id]=1;countryChildren.push({id:id,name:name+'（'+count+'）'});
+        });
+        if(countryChildren.length)groups.push({id:'rb:countries',name:'国家 / 地区',children:countryChildren});
+      }
+    }catch(error){console.warn('radio-browser 国家分类获取失败',String(error));}
+    return groups;
+  },
+  recommend:function(page,categoryId){
+    // 空 / 未知分类 = 热门（按点击量）；rb:tag:<标签> / rb:country:<代码> 走对应过滤。
+    var params=rbBaseParams(page),parts=String(categoryId||'').split(':');
+    if(parts[0]==='rb'&&parts[1]==='tag'&&parts[2])params.tag=parts.slice(2).join(':');
+    else if(parts[0]==='rb'&&parts[1]==='country'&&parts[2])params.countrycode=parts[2].toUpperCase();
+    return rbList(params);
+  },
   search:function(keyword,page){
-    var p=Math.max(1,Number(page)||1),params={limit:RB_LIMIT,offset:(p-1)*RB_LIMIT,hidebroken:true,order:'clickcount',reverse:true};
+    var params=rbBaseParams(page);
     var kw=String(keyword||'').trim();if(kw)params.name=kw;
-    var rows=rbGet('/json/stations/search?'+rbQuery(params));
-    if(!Array.isArray(rows))throw new Error('Radio Browser 返回格式错误');
-    var seen={},items=[];
-    rows.forEach(function(item){
-      var id=String(item.stationuuid||''),name=String(item.name||'').trim(),url=rbUrl(item.url_resolved||item.url);
-      if(!id||!name||!url||seen[id])return;
-      if(/(?:h264|hevc|video|avc)/i.test(String(item.codec||'')))return;
-      seen[id]=1;items.push(rbMap(item));
-    });
-    return {items:items,hasMore:rows.length>=RB_LIMIT};
+    return rbList(params);
   },
   getMediaSource:function(song){
     var extra=(song&&song.extra)||{},id=String(extra.stationId||(song&&song.id)||''),fresh=null;
