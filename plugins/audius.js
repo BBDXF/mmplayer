@@ -3,6 +3,7 @@
 // Use at your own responsibility; see plugins/README.md.
 // All streams served by the API are full-length MP3 (~320 kbps); there is no preview/trial labelling.
 // Lyrics: undocumented /v1/tracks/{id}/lrc first (404 on most tracks today), then LRCLIB as fallback.
+// Recommend = trending 热门；流派 chips 取用户自填 genre 自由文本里最常见的值（live 采样验证后硬编码）。
 var AUD_API='https://api.audius.co/v1';
 var AUD_UA='Mozilla/5.0';
 var AUD_LYRIC_UA='mmplayer/1.2'; // LRCLIB asks clients to identify themselves
@@ -33,6 +34,16 @@ function audSong(track){
     album:String(backlink.playlist_name||backlink.name||''),artwork:audArtwork(track.artwork),
     duration:(Number(track.duration)||0)*1000,
     extra:{genre:String(track.genre||''),playCount:Number(track.play_count||0)}};
+}
+// 一次列表请求：拉取 → audSong 映射 → id 守卫。search 与 recommend 共用。
+// trending 的 track_count 被钳到 100（offset 仍按窗口滑动），裁回页大小即可。
+function audList(path,params,limit){
+  var value=audGetJson(path,params);
+  var list=value.data instanceof Array?value.data:[];
+  var items=[];
+  list.forEach(function(track){var song=audSong(track);if(song.id)items.push(song);});
+  if(items.length>limit)items=items.slice(0,limit);
+  return {items:items,hasMore:items.length>=limit}; // the API returns no total count
 }
 // Pull LRC text out of whatever shape the (undocumented) lrc endpoint returns.
 function audLrcText(body){
@@ -71,16 +82,32 @@ function audLrcFromLib(song){
   if(typeof value.plainLyric==='string'&&value.plainLyric.trim())return value.plainLyric.trim();
   return null;
 }
+// 流派分类：genre 字段是用户自填自由文本（无 genres 列表接口）；取 live 采样中最常见的可辨认流派，
+// 逐个在 trending+genre 上验证有结果后硬编码（确定性，分类页打开零额外请求）。
+var AUD_GENRES=['Electronic','Hip-Hop/Rap','House','Pop','Rock','Dubstep','Ambient','Jazz','Tech House','Latin','Lo-Fi','Trap','Experimental','R&B/Soul','Deep House','Alternative','Folk','World','Drum & Bass','Techno'];
 var plugin={
-  id:'mm.audius',name:'Audius',version:'1.0.0',author:'mmplayer',description:'Audius 去中心化音乐平台源（欧美独立/电子为主）：歌曲搜索，免费曲目即完整 MP3 320K，无试听/完整之分。可选 apiKey：仅个别受限曲目（403）需要，匿名播全部免费曲目时留空；歌词先试 Audius 未文档化 lrc 接口，落空再按歌名+歌手到 LRCLIB 匹配，可能查无。匿名全可用。怪癖：第三方公共接口不太稳定，随时可能整体失效；搜索结果无总数，靠页大小判断还有没有更多。',type:'music',searchTypes:['song'],
+  id:'mm.audius',name:'Audius',version:'1.1.0',author:'mmplayer',description:'Audius 去中心化音乐平台源（欧美独立/电子为主）：推荐（trending 热门曲目）+ 流派分类浏览 + 歌曲搜索，免费曲目即完整 MP3 320K，无试听/完整之分。可选 apiKey：仅个别受限曲目（403）需要，匿名播全部免费曲目时留空；歌词先试 Audius 未文档化 lrc 接口，落空再按歌名+歌手到 LRCLIB 匹配，可能查无。匿名全可用。怪癖：第三方公共接口不太稳定，随时可能整体失效；搜索结果无总数，靠页大小判断还有没有更多。',type:'music',searchTypes:['song'],
   userVariables:[{key:'apiKey',name:'API Key（可选）',hint:'仅个别受限曲目需要；匿名播放全部免费曲目时留空',secret:true}],
+  getRecommendCategories:function(){
+    try{
+      var children=AUD_GENRES.map(function(g){return {id:'aud:genre:'+g,name:g};});
+      if(!children.length)return [];
+      return [{id:'aud:genres',name:'流派',children:children}];
+    }catch(error){console.warn('Audius 流派分类构建失败',String(error));return [];}
+  },
+  recommend:function(page,categoryId){
+    // 空 / 未知分类 = 热门（trending）；aud:genre:<流派> 加 genre 过滤（trending 同样支持，按时间热门排序）。
+    var p=Math.max(1,Number(page)||1),limit=30,params={track_count:limit,offset:(p-1)*limit};
+    var parts=String(categoryId||'').split(':');
+    if(parts[0]==='aud'&&parts[1]==='genre'){
+      var genre=parts.slice(2).join(':');
+      if(AUD_GENRES.indexOf(genre)>=0)params.genre=genre; // 未知流派回落热门，不传 genre
+    }
+    return audList('/tracks/trending',params,limit);
+  },
   search:function(keyword,page){
     var p=Math.max(1,Number(page)||1),limit=30;
-    var value=audGetJson('/tracks/search',{query:String(keyword||''),limit:limit,offset:(p-1)*limit});
-    var list=value.data instanceof Array?value.data:[];
-    var items=[];
-    list.forEach(function(track){var song=audSong(track);if(song.id)items.push(song);});
-    return {items:items,hasMore:items.length>=limit}; // the API returns no total count
+    return audList('/tracks/search',{query:String(keyword||''),limit:limit,offset:(p-1)*limit},limit);
   },
   getQualities:function(){return [{id:'mp3',label:'MP3 320K'}];},
   getMediaSource:function(song){

@@ -4,7 +4,7 @@ Fourteen plugins, each a **single self-contained `.js` file** — some ported fr
 
 | File | Plugin id | Type | What it does | Third-party service |
 |---|---|---|---|---|
-| `audius.js` | `mm.audius` | music | Audius decentralized music (Western indie / electronic); free tracks play as full MP3 320K; optional apiKey for a few restricted tracks; lyrics via Audius lrc endpoint with LRCLIB fallback | Audius (+ LRCLIB fallback) |
+| `audius.js` | `mm.audius` | music | Audius decentralized music (Western indie / electronic); recommend (trending tracks) + browse by genre categories; search; free tracks play as full MP3 320K; optional apiKey for a few restricted tracks; lyrics via Audius lrc endpoint with LRCLIB fallback | Audius (+ LRCLIB fallback) |
 | `bilibili.js` | `mm.bilibili` | music | search / recommend / play audio of Bilibili videos; optional login cookie unlocks favorites & collections | Bilibili |
 | `invidious.js` | `mm.invidious` | music | YouTube audio via public Invidious instances (4 hardcoded, auto-failover); Piped fallback; no config, no cookie, no lyrics | Invidious instances (+ Piped fallback) |
 | `kugou.js` | `mm.kugou` | music | Kugou search / playback-URL resolution / lyrics / charts; optional cookie unlocks VIP / higher quality; anonymous gets full 128K | Kugou (m.kugou.com) |

@@ -4,7 +4,7 @@
 
 | 文件 | 插件 id | 类型 | 功能 | 第三方服务 |
 |---|---|---|---|---|
-| `audius.js` | `mm.audius` | 音乐 | Audius 去中心化音乐平台源（欧美独立 / 电子为主）；免费曲目即完整 MP3 320K；可选 apiKey 仅个别受限曲目需要；歌词先试 Audius lrc 接口，落空再查 LRCLIB | Audius（+ LRCLIB 兜底） |
+| `audius.js` | `mm.audius` | 音乐 | Audius 去中心化音乐平台源（欧美独立 / 电子为主）：推荐（trending 热门曲目）+ 流派分类浏览、歌曲搜索；免费曲目即完整 MP3 320K；可选 apiKey 仅个别受限曲目需要；歌词先试 Audius lrc 接口，落空再查 LRCLIB | Audius（+ LRCLIB 兜底） |
 | `bilibili.js` | `mm.bilibili` | 音乐 | 搜索 / 推荐 / 播放 B 站视频音频；可选登录 Cookie 解锁收藏夹与合集 | 哔哩哔哩 |
 | `invidious.js` | `mm.invidious` | 音乐 | 经 Invidious 公共实例播放 YouTube 音频（4 个硬编码实例，失效自动换）；Piped 兜底；无配置、无 Cookie、无歌词 | Invidious 实例（+ Piped 兜底） |
 | `kugou.js` | `mm.kugou` | 音乐 | 酷狗搜索 / 播放地址解析 / 歌词 / 榜单；可选 Cookie 解锁 VIP / 更高音质；匿名可播完整 128K | 酷狗（m.kugou.com） |
