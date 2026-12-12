@@ -192,12 +192,13 @@ function biliChoose(audio, requested) {
   }
   return audio[audio.length-1];
 }
-// 从 B 站 DASH 项提取干净的 mime（如 "audio/mp4; codecs=\"mp4a.40.2\"" -> "audio/mp4"）。
-// 音频轨来自 dash.audio（audio/mp4 / audio/webm），视频分片来自 durl（video/mp4）。
+// 提取 DASH 音频项的干净 mime（如 "audio/mp4; codecs=\"mp4a.40.2\"" -> "audio/mp4"）。
+// 只用于 getMediaSource 的音频轨分支（dash.audio 全是 audio/*），缺 mimeType 时回退 audio/mp4。
+// 视频分片 durl 分支由 getMediaSource 单独返回 video/mp4。
 function biliMime(item) {
   var raw=String((item&&item.mimeType)||'');
-  if (raw) {var clean=raw.split(';')[0].trim();if(/^(audio|video|application)\//i.test(clean))return clean;}
-  return String(item&&item.codecs||'').indexOf('video')>=0?'video/mp4':'audio/mp4';
+  if (raw) {var clean=raw.split(';')[0].trim();if(/^audio\//i.test(clean))return clean;}
+  return 'audio/mp4';
 }
 var plugin = {
   id:'mm.bilibili',name:'哔哩哔哩',version:'1.1.0',author:'AndyPlayer（参考 AprDeci/bili-music）',description:'哔哩哔哩视频音频源：把搜到的视频按音频流播放当音乐用，另支持解析 BV 号、UP 主合集与收藏夹链接。无必填配置；可选在插件设置粘贴登录 Cookie（SESSDATA=...; bili_jct=...; DedeUserID=...，浏览器登录后从 F12 网络请求头复制，也可用内置 webview 登录），解锁“我的收藏夹”“我的合集”分类与账号信息。匿名不配置时搜索、音乐排行、热门均可用。怪癖：只播音频流、无歌词；音质随视频而定（64K 至 Hi-Res 无损），个别视频需大会员；链接解析不支持 b23 短链。',type:'music',
