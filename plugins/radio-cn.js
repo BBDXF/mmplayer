@@ -88,10 +88,21 @@ function rbSearch(keyword,page){
   }catch(error){last=error;console.warn('Radio Browser 镜像失败',RADIO_BROWSER_MIRRORS[i]);}
   throw new Error('Radio Browser 目录不可用：'+String(last));
 }
+// 从直播流 URL 推断 mime。集中处理，供 radioSourceUrls 与 HLS 兜底复用。
+function radioMime(url){
+  var value=String(url||'');
+  if(/\.m3u8(?:[?#]|$)/i.test(value))return 'application/x-mpegURL';
+  if(/\.mp3(?:[?#]|$)/i.test(value))return 'audio/mpeg';
+  if(/\.aac(?:[?#]|$)/i.test(value))return 'audio/aac';
+  if(/\.m4a(?:[?#]|$)/i.test(value))return 'audio/mp4';
+  if(/\.ogg(?:[?#]|$)/i.test(value))return 'audio/ogg';
+  if(/\.ts(?:[?#]|$)/i.test(value))return 'video/mp2t';
+  if(/\.flv(?:[?#]|$)/i.test(value))return 'video/x-flv';
+  return null;
+}
 function radioSourceUrls(urls){
   var valid=urls.map(radioUrl).filter(function(url,index,all){return !!url&&all.indexOf(url)===index;});if(!valid.length)throw new Error('电台没有可用直播地址');
-  var mime=/\.m3u8(?:[?#]|$)/i.test(valid[0])?'application/x-mpegURL':/\.mp3(?:[?#]|$)/i.test(valid[0])?'audio/mpeg':/\.aac(?:[?#]|$)/i.test(valid[0])?'audio/aac':null;
-  return {url:valid[0],headers:RADIO_HEADERS,backupUrls:valid.slice(1,9),mime:mime};
+  return {url:valid[0],headers:RADIO_HEADERS,backupUrls:valid.slice(1,9),mime:radioMime(valid[0])};
 }
 var plugin={
   id:'mm.radio-cn',name:'国内电台',version:'1.0.0',author:'AndyPlayer',description:'国内直播电台聚合：蜻蜓FM、喜马拉雅、云听（中国之声/经济之声等国家台）三个源，外加 Radio Browser 中国电台与央广静态流；按来源/省份/类别浏览分类，也可粘贴自定义直播流地址解析。无配置、无 Cookie，匿名即用。怪癖与限制：全是直播流，无试听/完整之分；搜索主要靠蜻蜓+Radio Browser，喜马拉雅/云听只命中本地缓存；云听接口失效时国家台降级为央广静态流；目录结果本地缓存最多 500 条供离线复用。',type:'music',searchTypes:['song'],
