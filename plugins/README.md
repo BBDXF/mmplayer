@@ -38,4 +38,32 @@ In andyplayer, `config_common.js` (and `lyrics_common.js` for lyrics plugins) ar
 
 - Release packages do not include plugins.
 - Manual: copy the `.js` files into `<exe dir>/plugins` or `<dataDir>/plugins`, then restart.
+- URL install: the plugin page's **安装插件** field accepts one URL per line, so paste the
+  whole block below to install every source at once (`github.com/.../blob/...` links are
+  rewritten to their raw form; raw links pass through):
+
+```
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/netease.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/netease-ex.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/qqmusic.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/kugou.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/kuwo.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/bilibili.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/radio-cn.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/radio-browser.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/audius.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/invidious.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/ccmixter.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/wikimedia.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/jamendo.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/fma.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/internetarchive.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/5sing.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/navidrome.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/lyrics-netease.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/lyrics-qq.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/lyrics-kuwo.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/lrclib.js
+```
+
 - Disable or remove: use the plugin page in the app to switch a plugin off, or delete its file.

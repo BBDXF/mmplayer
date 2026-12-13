@@ -38,4 +38,31 @@ andyplayer 中 `config_common.js`（歌词插件还有 `lyrics_common.js`）是�
 
 - 发布包不含插件。
 - 手动安装：把 `.js` 文件放进 `<程序目录>/plugins` 或 `<数据目录>/plugins`，重启。
+- URL 安装：插件页的「安装插件」框每行接受一个地址，把下面整块粘贴进去即可一次装齐全部源
+  （`github.com/.../blob/...` 链接自动改写为 raw 直链，raw 链接原样通过）：
+
+```
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/netease.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/netease-ex.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/qqmusic.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/kugou.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/kuwo.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/bilibili.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/radio-cn.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/radio-browser.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/audius.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/invidious.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/ccmixter.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/wikimedia.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/jamendo.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/fma.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/internetarchive.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/5sing.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/navidrome.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/lyrics-netease.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/lyrics-qq.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/lyrics-kuwo.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/lrclib.js
+```
+
 - 禁用 / 移除：在应用的插件页关闭对应插件，或删除文件。
