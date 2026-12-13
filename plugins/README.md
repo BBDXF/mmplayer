@@ -1,6 +1,6 @@
 # Bundled plugins
 
-Fourteen plugins, each a **single self-contained `.js` file** — some ported from [andyplayer](https://github.com/), some new. Release packages do not include them; copy the files you want into `<dataDir>/plugins` (or `<exe dir>/plugins`).
+Twenty-one plugins, each a **single self-contained `.js` file** — some ported from [andyplayer](https://github.com/), some new. Release packages do not include them; copy the files you want into `<dataDir>/plugins` (or `<exe dir>/plugins`).
 
 | File | Plugin id | Type | What it does | Third-party service |
 |---|---|---|---|---|
@@ -11,6 +11,13 @@ Fourteen plugins, each a **single self-contained `.js` file** — some ported fr
 | `kuwo.js` | `mm.kuwo` | music | Kuwo search / quality-based URL resolution via car-device API (FLAC / 320K / 192K OGG / 128K); built-in lyrics; optional cookie | Kuwo |
 | `navidrome.js` | `mm.navidrome` | music | self-hosted Navidrome / Subsonic server: search, play original files without transcoding, lyrics from the server; server URL + username + password required | Navidrome (self-hosted) |
 | `netease.js` | `mm.netease` | music | NetEase Cloud Music search / recommend / albums / playlists / playback / lyrics; optional cookie for daily recommend & VIP quality | NetEase Cloud Music |
+| `netease-ex.js` | `mm.netease-ex` | music | NetEase EX: same as `netease.js` plus a GD-studio public mirror pre-step that returns anonymous FLAC for lossless/hires before falling back to the official player API | NetEase Cloud Music + music-api.gdstudio.xyz mirror |
+| `ccmixter.js` | `mm.ccmixter` | music | ccMixter CC remix pool: search + FLAC/OGG/MP3 downloads; anonymous, no login | ccMixter |
+| `fma.js` | `mm.fma` | music | Free Music Archive CC free music, mostly 320K MP3 (some FLAC); anonymous, no login | Free Music Archive |
+| `internetarchive.js` | `mm.internetarchive` | music | Internet Archive audio: public-domain / netlabel / live recordings, often FLAC; item search expanded into tracks; anonymous | Internet Archive |
+| `jamendo.js` | `mm.jamendo` | music | Jamendo CC independent music: public endpoints with a per-path signature, ~128–160kbps VBR full-track downloads; anonymous, no client_id | Jamendo |
+| `5sing.js` | `mm.5sing` | music | 5sing (China original-music base) original / covers / accompaniment; sq/hq/lq tiers; anonymous | 5sing (kugou) |
+| `wikimedia.js` | `mm.wikimedia` | music | Wikimedia Commons public-domain / CC audio, often FLAC/OGG originals; MediaWiki API; anonymous | Wikimedia Commons |
 | `qqmusic.js` | `mm.qqmusic` | music | QQ Music search / playback / lyrics in 5 quality tiers; optional cookie unlocks VIP & higher quality | QQ Music |
 | `radio-browser.js` | `mm.radio-browser` | music | Radio Browser international internet-radio directory; recommend (top-clicked stations) + browse by tag / country categories; search by station name; mirror auto-failover | Radio Browser API |
 | `radio-cn.js` | `mm.radio-cn` | music | China live radio: Qingting FM, Ximalaya, Yunting + Radio Browser China stations and CNR static streams; browse by source / province / genre | Qingting FM, Ximalaya, radio.cn |

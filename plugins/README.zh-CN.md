@@ -1,6 +1,6 @@
 # 内置插件
 
-14 个插件，每个都是**单文件、自包含的 `.js`**——部分从 [andyplayer](https://github.com/) 移植，部分为新写。发布包不含这些插件；把需要的文件复制到 `<数据目录>/plugins`（或 `<程序目录>/plugins`）。
+21 个插件，每个都是**单文件、自包含的 `.js`**——部分从 [andyplayer](https://github.com/) 移植，部分为新写。发布包不含这些插件；把需要的文件复制到 `<数据目录>/plugins`（或 `<程序目录>/plugins`）。
 
 | 文件 | 插件 id | 类型 | 功能 | 第三方服务 |
 |---|---|---|---|---|
@@ -11,6 +11,13 @@
 | `kuwo.js` | `mm.kuwo` | 音乐 | 酷我搜索 / 经车机接口按音质取链（FLAC / 320K / 192K OGG / 128K）；歌词内置；可选 Cookie | 酷我音乐 |
 | `navidrome.js` | `mm.navidrome` | 音乐 | 自建 Navidrome / Subsonic 服务器：搜索、播放服务器原始文件不转码、歌词来自服务器；需填服务器地址 + 用户名 + 密码 | Navidrome（自建） |
 | `netease.js` | `mm.netease` | 音乐 | 网易云音乐搜索 / 推荐 / 专辑 / 歌单 / 播放 / 歌词；可选 Cookie 解锁每日推荐与 VIP 音质 | 网易云音乐 |
+| `netease-ex.js` | `mm.netease-ex` | 音乐 | 网易云 EX 版：与 `netease.js` 相同，另加 GD 音乐台公开镜像前置步骤，无损 / Hi-Res 时先匿名取 FLAC，失败自动回落到官方播放接口 | 网易云音乐 + music-api.gdstudio.xyz 镜像 |
+| `ccmixter.js` | `mm.ccmixter` | 音乐 | ccMixter CC 混音池：搜索 + FLAC/OGG/MP3 下载；匿名可用，无需登录 | ccMixter |
+| `fma.js` | `mm.fma` | 音乐 | Free Music Archive CC 免费音乐，多为 320K MP3（部分 FLAC）；匿名可用，无需登录 | Free Music Archive |
+| `internetarchive.js` | `mm.internetarchive` | 音乐 | 互联网档案馆音频：公有版权 / 独立厂牌 / 现场录音，常有 FLAC；条目检索并展开为单曲；匿名可用 | Internet Archive |
+| `jamendo.js` | `mm.jamendo` | 音乐 | Jamendo CC 独立音乐：走带逐路径签名的公开接口，约 128–160kbps VBR 整首下载；匿名可用，无需 client_id | Jamendo |
+| `5sing.js` | `mm.5sing` | 音乐 | 5sing（中国原创音乐基地）原创 / 翻唱 / 伴奏；sq/hq/lq 三档；匿名可用 | 5sing（酷狗） |
+| `wikimedia.js` | `mm.wikimedia` | 音乐 | 维基共享资源公有版权 / CC 音频，常有 FLAC/OGG 原文件；MediaWiki API；匿名可用 | Wikimedia Commons |
 | `qqmusic.js` | `mm.qqmusic` | 音乐 | QQ 音乐搜索 / 播放 / 歌词，五档音质；可选 Cookie 解锁 VIP 与更高音质 | QQ 音乐 |
 | `radio-browser.js` | `mm.radio-browser` | 音乐 | Radio Browser 国际电台目录：推荐（按点击量热门台）+ 标签 / 国家分类浏览、按台名搜索；镜像自动故障转移 | Radio Browser API |
 | `radio-cn.js` | `mm.radio-cn` | 音乐 | 国内直播电台：蜻蜓 FM、喜马拉雅、云听 + Radio Browser 中国电台与央广静态流；按来源 / 省份 / 类别浏览 | 蜻蜓 FM、喜马拉雅、radio.cn |
