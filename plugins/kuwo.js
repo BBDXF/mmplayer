@@ -105,14 +105,42 @@ function kwLyric(id){
   }catch(error){last=String(error);}
   throw new Error('酷我歌词当前接口不可用：'+last);
 }
+// 榜单推荐：目录接口免登录免加密，歌曲列表来自 bang/content 页面 data-music 内嵌 JSON。
+function kwBangList(){
+  var body=kwGet('https://wapi.kuwo.cn/api/pc/bang/list','酷我榜单目录'),value;
+  try{value=JSON.parse(body);}catch(e){throw new Error('酷我榜单目录返回无法解析：'+e);}
+  return value&&value.child?value.child:[];
+}
+function kwBangSong(dm){
+  var id=String(dm.id||'').replace(/^MUSIC_/,''),name=lyricTools.entities(dm.name||''),artist=lyricTools.entities(dm.artist||'').replace(/&/g,'/')||'未知歌手';
+  return {id:id,title:name,artist:artist,album:lyricTools.entities(dm.album||''),artwork:'',duration:0,extra:{pay:dm.pay||''}};
+}
 var plugin={
-  id:'mm.kuwo',name:'酷我音乐',version:'1.0.0',author:'AndyPlayer',description:'酷我音乐源：歌曲搜索，经车机接口按音质取链（无损 FLAC/320K/192K OGG/128K），歌词内置。可选 Cookie：在插件设置粘贴即可，可留空，仅转发到请求头。匿名不配置时一般能拿 128K–320K 完整播放（nmobi 车机接口），取链失败时降级 antiserver 128K。怪癖：周杰伦主专辑部分歌曲匿名只返回约 11 秒提示音，插件识别时长≤15 秒后报可读错误而不播提示音；无版权或需 VIP 的曲原样报错。',type:'music',
+  id:'mm.kuwo',name:'酷我音乐',version:'1.1.0',author:'AndyPlayer',description:'酷我音乐源：歌曲搜索，经车机接口按音质取链（无损 FLAC/320K/192K OGG/128K），歌词内置；推荐为榜单（官方/特色/场景/语言/全球排行榜），免登录免加密。可选 Cookie：在插件设置粘贴即可，可留空，仅转发到请求头。匿名不配置时一般能拿 128K–320K 完整播放（nmobi 车机接口），取链失败时降级 antiserver 128K。怪癖：周杰伦主专辑部分歌曲匿名只返回约 11 秒提示音，插件识别时长≤15 秒后报可读错误而不播提示音；无版权或需 VIP 的曲原样报错。',type:'music',
   userVariables:[{key:'cookie',name:'登录 Cookie（可选）',hint:'可留空；仅转发到请求头',secret:true,multiline:true}],
   search:function(keyword,page){
     var p=Math.max(1,Number(page)||1),body=kwGet('https://search.kuwo.cn/r.s?client=kt&all='+encodeURIComponent(keyword)+'&pn='+(p-1)+'&rn=20&vipver=1&newver=1&ft=music&cluster=0&strategy=2012&encoding=utf8&rformat=json&mobi=1','酷我搜索'),data;
     try{data=lyricTools.pseudoJson(body);}catch(e){throw new Error('酷我搜索返回无法解析：'+e);}
     var items=(data.abslist||[]).map(kwSong).filter(function(s){return !!s.id;}),total=Number(data.TOTAL)||0;
     return {items:items,hasMore:total?p*20<total:items.length>=20};
+  },
+  getRecommendCategories:function(){
+    var groups=[];
+    try{
+      var list=kwBangList();
+      (list||[]).forEach(function(group){
+        var children=(group.child||[]).filter(function(b){return b.sourceid&&b.name;}).map(function(b){return {id:String(b.sourceid),name:lyricTools.entities(b.name)};});
+        if(children.length)groups.push({id:'kw:'+group.id,name:lyricTools.entities(group.name||'榜单'),children:children});
+      });
+    }catch(error){console.warn('酷我榜单目录构建失败',String(error));}
+    return groups;
+  },
+  recommend:function(page,categoryId){
+    var sid=String(categoryId||'').replace(/^kw:/,'');
+    if(!/^\d+$/.test(sid))throw new Error('酷我推荐需要榜单 id（getRecommendCategories 提供）');
+    var body=kwGet('https://www.kuwo.cn/bang/content?bangId='+encodeURIComponent(sid),'酷我榜单'),items=[],re=/(?:data-music|data-song)='(\{[^']*\})'/g,m;
+    while((m=re.exec(body))!==null){try{var dm=JSON.parse(m[1]);var s=kwBangSong(dm);if(s.id)items.push(s);}catch(e){}}
+    return {items:items,hasMore:false};
   },
   getQualities:function(){return KW_QUALITIES.map(function(q){return {id:q.id,label:q.label};});},
   getMediaSource:function(song,qualityId){
