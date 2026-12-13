@@ -39,6 +39,9 @@ Notes: QQ must use `CgiGetVkey`; use Meting's request headers (`QQ音乐/54409 C
 6. radio-browser (worldwide radio, complements `radio-cn`).
 7. Invidious/Piped (instance rotation, server-side decipher).
 8. Audius (with LRC), Internet Archive, Deezer (30 s previews), Jamendo/Magnatune (CC).
+   → **Done (2026-12-13):** Internet Archive and Jamendo are shipped (`internetarchive.js`, `jamendo.js`),
+   plus ccMixter (`ccmixter.js`), Wikimedia Commons (`wikimedia.js`), Free Music Archive (`fma.js`) and
+   5sing (`5sing.js`). All no-login, full-file, mime per source. Deezer (30 s previews) remains open.
 
 **Batch 3 (as needed)**
 9. NetEase upgrade: `MUSIC_U` cookie, multiple qualities; weapi via host AES+RSA.

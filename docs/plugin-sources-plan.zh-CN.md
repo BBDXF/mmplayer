@@ -39,6 +39,9 @@
 6. radio-browser（全球电台，与 `radio-cn` 互补）。
 7. Invidious/Piped（多实例轮询，服务端已解密，插件零 decipher）。
 8. Audius（含 LRC）、Internet Archive、Deezer（30s 预览）、Jamendo/Magnatune（CC）。
+   → **已完成（2026-12-13）：** Internet Archive 与 Jamendo 已内置（`internetarchive.js`、`jamendo.js`），
+   另加 ccMixter（`ccmixter.js`）、维基共享资源（`wikimedia.js`）、Free Music Archive（`fma.js`）与
+   5sing（`5sing.js`），全部免登录、整曲、逐源设 mime。Deezer（30s 预览）仍待做。
 
 **第三批（视需求）**
 9. 网易云增强：`MUSIC_U` cookie、多档音质；weapi 改用宿主 AES+RSA。
