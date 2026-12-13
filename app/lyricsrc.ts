@@ -42,6 +42,11 @@ export function cachedText(t: Track): string {
     return isLrc(s) ? s : "";
   } catch { return ""; }
 }
+/** Manual match: `<file>.manual` marks that the cached `.lrc` was picked by the user.
+ *  Precedence (lyrics.ts find): manual pick > local .lrc > embedded tag > automatic plugin cache. */
+export function manualText(t: Track): string {
+  try { return sys.exists(fileOf(t) + ".manual") ? cachedText(t) : ""; } catch { return ""; }
+}
 function negFresh(t: Track) {
   try {
     const f = fileOf(t) + ".none";
@@ -191,6 +196,59 @@ async function doLookup(t: Track): Promise<string> {
   }
   if (!state.errored) { sys.mkdir(dir()); sys.writeFile(fileOf(t) + ".none", String(Date.now())); }
   return "";
+}
+
+// ---- manual matching (Now Playing "match lyrics") ----
+export interface Scored { pid: string; plugin: string; c: Cand; score: number }
+export interface SearchResult { items: Scored[]; errors: { pid: string; plugin: string; msg: string }[]; plugins: number }
+const pluginName = (pid: string) => S.plugins.peek().find((p) => p.id === pid)?.name || pid;
+/** default search text for a track */
+export const defaultKeyword = (t: Track) => { const n = nameOf(t); return (n.title + " " + n.artist).trim(); };
+const durOf = (t: Track) => (t.dur > 0 ? Math.round(t.dur * 1000) : t.online ? Number(t.online.song?.duration) || 0 : 0);
+
+/** Search all enabled lyrics plugins with `keyword`; no threshold, sorted by score (duration-rejected ones last). */
+export async function searchCandidates(t: Track, keyword: string): Promise<SearchResult> {
+  const ids = enabledOf("lyrics");
+  const { title, artist } = nameOf(t), durationMs = durOf(t);
+  const kw = keyword.trim() || defaultKeyword(t);
+  const out: SearchResult = { items: [], errors: [], plugins: ids.length };
+  await Promise.all(ids.map(async (pid) => {
+    try {
+      const r = await call<unknown>(pid, "searchLyrics", { keyword: kw, title, artist, durationMs });
+      if (!Array.isArray(r)) return;
+      for (const x of r.slice(0, 50)) {
+        if (!x || x.id == null || x.id === "") continue;
+        const c: Cand = { id: String(x.id), title: String(x.title ?? ""), artist: String(x.artist ?? ""), album: x.album ? String(x.album) : undefined, durationMs: Number(x.durationMs) || 0 };
+        out.items.push({ pid, plugin: pluginName(pid), c, score: scoreCand(c, { title, artist, durationMs, raw: kw }) });
+      }
+    } catch (e) {
+      out.errors.push({ pid, plugin: pluginName(pid), msg: String((e as Error)?.message ?? e).replace(/^Error:\s*/, "") });
+    }
+  }));
+  const order = (pid: string) => ids.indexOf(pid);
+  out.items.sort((a, b) => (a.score < 0) !== (b.score < 0) ? (a.score < 0 ? 1 : -1) : b.score - a.score || order(a.pid) - order(b.pid));
+  return out;
+}
+
+/** Fetch the chosen lyric and store it as the track's manual lyric. Resolves to the LRC text; throws a readable Error. */
+export async function applyCandidate(t: Track, pid: string, c: Cand): Promise<string> {
+  const lrc = await call<unknown>(pid, "getLyricById", c.id);
+  if (!isLrc(lrc)) throw new Error("该歌词没有时间轴或为空");
+  const f = fileOf(t);
+  sys.mkdir(dir());
+  sys.writeFile(f + ".lrc", lrc);
+  sys.writeFile(f + ".manual", String(Date.now()));
+  try { sys.remove(f + ".none"); } catch {}
+  return lrc;
+}
+
+/** Whether the track has a manual pick */
+export const hasManual = (t: Track) => { try { return sys.exists(fileOf(t) + ".manual"); } catch { return false; } };
+
+/** Drop the manual pick (and the cached plugin lyric); automatic lookup may run again. No negative marker is written. */
+export function clearManual(t: Track) {
+  const f = fileOf(t);
+  for (const x of [".lrc", ".manual", ".none"]) { try { if (sys.exists(f + x)) sys.remove(f + x); } catch {} }
 }
 
 /** Start a background lookup whenever the playing track has no lyric; `have(t)` tells whether it does, `done` reloads the view. */

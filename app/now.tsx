@@ -8,6 +8,8 @@ import * as CV from "./coverview.js";
 import * as P from "./player.js";
 import * as S from "./store.js";
 import * as VM from "./vm.js";
+import * as LM from "./lyricmatch.js";
+import { ICON } from "./ctx.js";
 
 export const SIZE = 320;
 const PAD = 5, ROW = 56, FOLLOW_PAUSE = 3000, CENTRE = 2;
@@ -18,6 +20,7 @@ export function create(parent: ui.Node) {
   const lines = () => VM.lyr()?.lines ?? [];
   const pad = () => (VM.lyr()?.synced ? PAD : 0);
   let pausedUntil = 0; // manual scrolling pauses auto-follow
+  let match!: ReturnType<typeof LM.create>;
   let root!: ui.Box, img!: ui.Image, list!: ui.List;
   const rowsState = new Map<number, { root: ui.Node; row: number; text: ui.Text; tr: ui.Text }>(); // row root handle -> row widgets
 
@@ -52,7 +55,10 @@ export function create(parent: ui.Node) {
         </box>
       </box>
       <box class="now-lyrics" direction="column" grow={1} shrink={1} min_width={0} height="100%" visible={showLyrics}>
-        <text class="lyr-empty" width="100%" height="100%" text_align="center" text="暂无歌词" visible={() => !VM.lyr()} />
+        <box direction="row" justify="end" width="100%" height={36} shrink={0} visible={() => !!VM.track()}>
+          <button class="ghost" height={32} padding_l={10} padding_r={10} text="匹配歌词" tooltip="手动搜索并选择歌词 / Match lyrics manually" icon={ICON.lyrics || undefined} onActivate={() => match.open()} />
+        </box>
+        <text class="lyr-empty" width="100%" grow={1} text_align="center" text="暂无歌词" visible={() => !VM.lyr()} />
         <list class="lyr-list" width="100%" grow={1} shrink={1} min_height={0} visible={() => !!VM.lyr()} ref={(l) => { list = l; }}
           rowHeight={ROW}
           provider={{
@@ -70,6 +76,7 @@ export function create(parent: ui.Node) {
       </box>
     </box>
   ), parent);
+  match = LM.create(parent);
 
   // cover: decoded only while the page is shown
   effect(() => {
@@ -92,7 +99,7 @@ export function create(parent: ui.Node) {
   });
 
   return {
-    root, img, list, listNode: list,
+    root, img, match, list, listNode: list,
     rowNode: (i: number) => [...rowsState.values()].find((st) => st.row === i)?.root,
     range() { let first = 1e9, last = -1; for (const st of rowsState.values()) if (st.row >= 0) (first = Math.min(first, st.row), (last = Math.max(last, st.row))); return { first: last < 0 ? -1 : first, last }; },
     lyrics: () => { const l = VM.lyr(); return { shown: showLyrics.peek(), synced: !!l?.synced, cur: VM.lyricLine.peek(), count: lines().length, has: !!l, pausedUntil }; },
