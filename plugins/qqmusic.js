@@ -48,8 +48,25 @@ function qqSearchOld(kw,page){
 }
 function qqRand(){var s='';for(var i=0;i<10;i++)s+=String(Math.floor(Math.random()*10));return s;}
 function qqUniqueTiers(info){return QQ_TIERS.filter(function(t){var n=info&&info[t.size];return n===undefined||Number(n)>0;});}
+function qqRankCategories(){
+  var body={comm:{ct:'19',cv:'1859',uin:0,format:'json'},req_0:{module:'musicToplist.ToplistInfoServer',method:'GetAll',param:{}}};
+  var r=http.post('https://u.y.qq.com/cgi-bin/musicu.fcg',body,qqHeaders());
+  if(r.status!==200)throw new Error('HTTP '+r.status);
+  var d=qqJson(r.body),r0=d.req_0;if(d.code!==0||!r0||r0.code!==0)throw new Error('QQ榜单目录返回 '+(r0?r0.code:d.code));
+  return (r0.data&&r0.data.group)||[];
+}
+function qqRankSongDetail(songId){
+  var body={comm:{ct:'19',cv:'1859',uin:0,format:'json'},req_0:{module:'music.pf_song_detail_svr',method:'get_song_detail_yqq',param:{song_id:songId,song_type:0}}};
+  var d=qqGet('https://u.y.qq.com/cgi-bin/musicu.fcg?format=json&data='+encodeURIComponent(JSON.stringify(body)));
+  var r0=d.req_0;if(d.code!==0||!r0||r0.code!==0)throw new Error('QQ歌曲详情返回 '+(r0?r0.code:d.code));
+  var track=r0.data&&r0.data.track_info;if(!track)return null;
+  var file=track.file||{},singer=(track.singer||[]).map(function(a){return a.name||'';}).filter(Boolean).join('/')||'未知歌手';
+  var amid=track.album&&track.album.mid;
+  return {id:String(track.mid||''),title:track.name||track.title||'',artist:singer,album:(track.album&&track.album.name)||'',
+    artwork:amid?'https://y.gtimg.cn/music/photo_new/T002R300x300M000'+amid+'.jpg':'',duration:Number(track.interval||0)*1000,extra:{mediaMid:file.media_mid||''}};
+}
 var plugin={
-  id:'mm.qqmusic',name:'QQ音乐',version:'1.0.0',author:'mmplayer',description:'QQ音乐源：歌曲搜索（新接口+旧接口降级）、五档音质（流畅 AAC 96K 至无损 FLAC）、歌词内置（原文+翻译合并）。可选 Cookie（如 uin=...; qqmusic_key=...，浏览器登录后从 F12 请求头复制，也可用内置 y.qq.com webview 登录）：解锁 VIP 歌曲与更高音质。匿名不配置时标准 128K 完整播放与歌词均可用；VIP 曲匿名会报可读错误（104003=VIP 歌曲需登录，101404=该音质需登录）。怪癖：取播放地址失败时把各档返回码拼进错误信息。',type:'music',searchTypes:['song'],
+  id:'mm.qqmusic',name:'QQ音乐',version:'1.1.0',author:'mmplayer',description:'QQ音乐源：歌曲搜索（新接口+旧接口降级）、五档音质（流畅 AAC 96K 至无损 FLAC）、歌词内置（原文+翻译合并）；推荐为榜单（巅峰/新歌/热歌等排行榜），免登录。可选 Cookie：可选 Cookie（如 uin=...; qqmusic_key=...，浏览器登录后从 F12 请求头复制，也可用内置 y.qq.com webview 登录）：解锁 VIP 歌曲与更高音质。匿名不配置时标准 128K 完整播放与歌词均可用；VIP 曲匿名会报可读错误（104003=VIP 歌曲需登录，101404=该音质需登录）。怪癖：取播放地址失败时把各档返回码拼进错误信息。',type:'music',searchTypes:['song'],
   userVariables:[{key:'cookie',name:'登录 Cookie（可选）',hint:'可留空；登录后可播放 VIP 歌曲/更高音质。例如 uin=...; qqmusic_key=...',secret:true,multiline:true}],
   login:{type:'webview',url:'https://y.qq.com/',cookieDomains:['qq.com','y.qq.com']},
   onConfigChanged:function(){},
@@ -59,6 +76,29 @@ var plugin={
     try{var res=qqSearchNew(keyword,page);if(res.items.length||page>1)return res;}
     catch(error){console.warn('QQ 搜索降级',String(error));}
     return qqSearchOld(keyword,page);
+  },
+  getRecommendCategories:function(){
+    var groups=[];
+    try{
+      var list=qqRankCategories();
+      (list||[]).forEach(function(g){
+        var children=(g.toplist||[]).filter(function(t){return t.topId&&t.title;}).map(function(t){return {id:String(t.topId),name:t.title};});
+        if(children.length)groups.push({id:'qq:'+g.groupId,name:g.groupName||'榜单',children:children});
+      });
+    }catch(error){console.warn('QQ 榜单目录构建失败',String(error));}
+    return groups;
+  },
+  recommend:function(page,categoryId){
+    var topId=String(categoryId||'').replace(/^qq:/,'');
+    if(!/^\d+$/.test(topId))throw new Error('QQ推荐需要榜单 id（getRecommendCategories 提供）');
+    var offset=(Number(page)||1)-1,num=20;
+    var body={detail:{module:'musicToplist.ToplistInfoServer',method:'GetDetail',param:{topId:Number(topId),offset:offset,num:num}}};
+    var d=qqGet('https://u.y.qq.com/cgi-bin/musicu.fcg?format=json&data='+encodeURIComponent(JSON.stringify(body)));
+    var det=d.detail;if(d.code!==0||!det||det.code!==0)throw new Error('QQ榜单歌曲返回 '+(det?det.code:d.code));
+    var data=(det.data&&det.data.data)||{},songs=data.song||[],total=Number(data.totalNum||0);
+    var items=[];
+    songs.forEach(function(s){try{var song=qqRankSongDetail(s.songId);if(song&&song.id)items.push(song);}catch(e){console.warn('QQ榜单歌曲详情跳过',String(e));}});
+    return {items:items,hasMore:total?offset+num<total:items.length>=num};
   },
   getMediaSource:function(song,qualityId){
     var mid=String(song.id),info=null;
