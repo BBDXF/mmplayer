@@ -36,7 +36,7 @@ function ccSong(item){
     duration:(Number(files[0].duration)||0)*1000,extra:{files:files,page:item.file_page_url||''}};
 }
 var plugin={
-  id:'mm.ccmixter',name:'ccMixter',version:'1.0.0',author:'andyplayer',description:'ccMixter 源：CC 授权混音/采样/实验音频，搜索即结果（无在线推荐/分类接口）。很多曲目带 FLAC 直链，其余多为 MP3 320K；许可逐首不同，播放/下载请遵守对应许可条款。匿名全可用，无 Cookie。怪癖：官方查询接口不稳定，随时可能失效。',type:'music',searchTypes:['song'],
+  id:'mm.music.ccmixter',name:'ccMixter',version:'1.0.0',author:'andyplayer',description:'ccMixter 源：CC 授权混音/采样/实验音频，搜索即结果（无在线推荐/分类接口）。很多曲目带 FLAC 直链，其余多为 MP3 320K；许可逐首不同，播放/下载请遵守对应许可条款。匿名全可用，无 Cookie。怪癖：官方查询接口不稳定，随时可能失效。',type:'music',searchTypes:['song'],
   search:function(keyword,page){
     var limit=30,offset=(Math.max(1,Number(page)||1)-1)*limit;
     var payload=ccGetJson({f:'json',search:String(keyword||''),limit:limit+1,offset:offset});

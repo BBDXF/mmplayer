@@ -1,6 +1,7 @@
-// Bundled plugin from andyplayer (helper scripts merged in front; logic unchanged).
-// Uses third-party public APIs that are unstable and may stop working at any time.
-// Use at your own responsibility; see plugins/README.md.
+// Bundled plugin from andyplayer, netease EX variant: same as netease.js but with a
+// GD-studio public mirror pre-step that returns FLAC lossless for anonymous listeners
+// before falling back to the official NetEase player API. The mirror is a third-party
+// public service; when it fails or is rate-limited we silently fall back to the official path.
 // Internal cookie helper; used by built-ins, not an independent importable plugin.
 var configTools={mergeCookies:function(base,user){
   var pairs={},order=[];
@@ -10,12 +11,28 @@ var configTools={mergeCookies:function(base,user){
   return order.map(function(key){return key+'='+pairs[key];}).join('; ');
 }};
 var NE_HEADERS = {'User-Agent':'Mozilla/5.0',Referer:'https://music.163.com/','Content-Type':'application/x-www-form-urlencoded',Cookie:'os=pc; appver=2.9.7; NMTID=0'};
+var GD_HEADERS = {'User-Agent':'Mozilla/5.0',Referer:'https://music.gdstudio.xyz/',Origin:'https://music.gdstudio.xyz','Accept':'application/json, text/plain, */*'};
 function neForm(params){return Object.keys(params||{}).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(String(params[k]));}).join('&');}
 function neHeaders(){var headers={};Object.keys(NE_HEADERS).forEach(function(k){headers[k]=NE_HEADERS[k];});headers.Cookie=configTools.mergeCookies(headers.Cookie,env.get('cookie'));return headers;}
 function neApi(path,params,post){
   var headers=neHeaders(),response=post?http.post('https://music.163.com'+path,neForm(params),headers):http.get('https://music.163.com'+path+(params?'?'+neForm(params):''),headers);
   if(response.status!==200)throw new Error('网易云 HTTP '+response.status+'，当前接口不可用或受限制');
   var value=JSON.parse(response.body);if(value.code!==200)throw new Error('网易云 '+value.code+'：'+(value.message||value.msg||'请求失败'));return value;
+}
+// GD-studio public mirror: returns {url,br,size} for netease lossless without login.
+// Returns null on any failure (rate-limit / empty / non-200) so callers fall back.
+function neMirrorLossless(songId){
+  try{
+    var url='https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id='+encodeURIComponent(String(songId))+'&br=999';
+    var response=http.get(url,GD_HEADERS);
+    if(response.status!==200)return null;
+    var value=JSON.parse(response.body);
+    var dataUrl=String(value.url||'').trim();
+    if(!/^https?:\/\//i.test(dataUrl))return null;
+    var br=Number(value.br||0),size=Number(value.size||0);
+    var isFlac=(dataUrl.toLowerCase().indexOf('.flac')>=0||br>=900);
+    return {url:dataUrl,br:br,size:size,isFlac:isFlac};
+  }catch(e){return null;}
 }
 function neArtist(values){return (values||[]).map(function(a){return a.name||'';}).filter(function(a){return !!a;}).join('/')||'未知歌手';}
 function neAlbum(value,kind){return {id:kind+':'+value.id,title:value.name,artist:kind==='album'?neArtist(value.artists||(value.artist?[value.artist]:[])):(value.creator&&value.creator.nickname)||'',artwork:value.picUrl||value.coverImgUrl||'',description:value.description||'',count:Number(value.trackCount||value.size||0),extra:{kind:kind,id:String(value.id)}};}
@@ -30,7 +47,6 @@ function neParseUrl(text){
 }
 function neLrcParse(text){var out=[];String(text||'').split(/\r?\n/).forEach(function(line){var re=/\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?\]/g,m,ts=[],end=0;while((m=re.exec(line))){var f=String(m[3]||'');while(f.length<3)f+='0';ts.push(Number(m[1])*60000+Number(m[2])*1000+Number(f));end=re.lastIndex;}var c=line.slice(end).trim();ts.forEach(function(t){out.push({time:t,text:c});});});out.sort(function(a,b){return a.time-b.time;});return out;}
 function neStamp(ms){var m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60,f=ms%1000;return '['+('0'+m).slice(-Math.max(2,String(m).length))+':'+('0'+s).slice(-2)+'.'+('00'+f).slice(-3)+']';}
-// Original lines plus the translation line (nearest within 250 ms) right after each; null when there is no timed lyric.
 function neLrcMerge(main,tr){var o=neLrcParse(main),t=neLrcParse(tr),used={},lines=[];if(!o.length)return null;o.forEach(function(l){lines.push(neStamp(l.time)+l.text);var n=-1,d=251;t.forEach(function(x,i){var e=Math.abs(x.time-l.time);if(!used[i]&&x.text&&e<d){n=i;d=e;}});if(n>=0){used[n]=true;if(t[n].text!==l.text)lines.push(neStamp(l.time)+t[n].text);}});return lines.join('\n');}
 function neLyric(id){var data=neApi('/api/song/lyric',{id:id,lv:1,kv:1,tv:-1},false);return neLrcMerge(data.lrc&&data.lrc.lyric,data.tlyric&&data.tlyric.lyric);}
 var NE_LEVELS=[{id:'standard',label:'标准'},{id:'higher',label:'较高'},{id:'exhigh',label:'极高 320K'},{id:'lossless',label:'无损'},{id:'hires',label:'Hi-Res'}];
@@ -42,7 +58,7 @@ function neAccount(){
   neAccountCache={signature:signature,time:Date.now(),account:account};return account;
 }
 var plugin={
-  id:'mm.netease',name:'网易云音乐',version:'1.1.0',author:'AndyPlayer',description:'网易云音乐源：搜索歌曲/专辑/歌单，浏览专辑与歌单详情，支持 163cn.tv 短链解析，歌词内置（原文+翻译合并）。可选 Cookie（MUSIC_U=...; __csrf=...，浏览器登录后从请求头复制，或用内置 webview 登录）：登录后可用“每日推荐”“我的歌单”分类与账号信息，VIP 歌曲按会员等级取完整音质。匿名不配置时搜索、推荐歌单、排行榜均可用；VIP/付费曲给 45 秒试听（音质栏标“试听”），部分付费曲可完整 320K，少数无版权曲报 404 错误。音质档位：标准/较高/极高 320K/无损/Hi-Res。',type:'music',searchTypes:['song','album','playlist'],
+  id:'mm.music.netease-ex',name:'网易云音乐 (无损镜像)',version:'1.0.0',author:'andyplayer',description:'网易云 EX 版：在官方网易云源（mm.music.netease）基础上，无损/极高优先尝试 GD 音乐台公开镜像拿匿名 FLAC，失败自动回落到官方播放接口（登录后可达会员音质）。搜索/推荐/歌单/专辑/歌词与官方源一致。怪癖：镜像为第三方公开服务，可能限流或失效，此时静默回落到官方路径。',type:'music',searchTypes:['song','album','playlist'],
   userVariables:[{key:'cookie',name:'登录 Cookie',hint:'MUSIC_U=...; __csrf=...',secret:true,multiline:true}],
   login:{type:'webview',url:'https://music.163.com/',cookieDomains:['music.163.com','y.music.163.com']},
   onConfigChanged:function(){neAccountCache=null;},
@@ -88,6 +104,14 @@ var plugin={
   },
   getQualities:function(){return NE_LEVELS;},
   getMediaSource:function(song,qualityId){
+    // Lossless/hires request and no login cookie: try the public mirror first for anonymous FLAC.
+    var mirrorTarget=null;
+    if(qualityId==='lossless'||qualityId==='hires'||!qualityId){
+      mirrorTarget=neMirrorLossless(song.id);
+      if(mirrorTarget&&mirrorTarget.isFlac){
+        return {url:mirrorTarget.url,headers:{'User-Agent':'Mozilla/5.0'},quality:{id:'lossless',label:'无损'},mime:'audio/flac',preview:false,provider:'GD 音乐台 · 公开镜像'};
+      }
+    }
     var level=qualityId||'hires',data=neApi('/api/song/enhance/player/url/v1',{ids:JSON.stringify([Number(song.id)]),level:level,encodeType:'flac'},true).data||[];
     var source=data.filter(function(item){return String(item.id)===String(song.id);})[0];if(!source||source.code!==200||!source.url)throw new Error('网易云：该歌曲无版权或需要登录/会员（code '+(source?source.code:'无数据')+'）');
     var actual=source.level||level,quality=NE_LEVELS.filter(function(q){return q.id===actual;})[0]||{id:actual,label:actual};

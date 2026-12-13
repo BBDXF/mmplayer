@@ -45,7 +45,7 @@ function jamPickStream(payload){
   return null;
 }
 var plugin={
-  id:'mm.jamendo',name:'Jamendo',version:'1.0.0',author:'andyplayer',description:'Jamendo 源：CC 授权独立音乐，无需 client_id、无需登录。走站点自己的公开接口（带按路径现算的 x-jam-call 签名头）。免费流约 128–160kbps VBR，可下载整首；无在线推荐/分类。匿名全可用。怪癖：站点接口与签名规则随时可能变动；非无损。',type:'music',searchTypes:['song'],
+  id:'mm.music.jamendo',name:'Jamendo',version:'1.0.0',author:'andyplayer',description:'Jamendo 源：CC 授权独立音乐，无需 client_id、无需登录。走站点自己的公开接口（带按路径现算的 x-jam-call 签名头）。免费流约 128–160kbps VBR，可下载整首；无在线推荐/分类。匿名全可用。怪癖：站点接口与签名规则随时可能变动；非无损。',type:'music',searchTypes:['song'],
   search:function(keyword,page){
     var kw=String(keyword||'').trim();if(!kw)return {items:[],hasMore:false};
     var limit=30,offset=(Math.max(1,Number(page)||1)-1)*limit;

@@ -66,7 +66,7 @@ function qqRankSongDetail(songId){
     artwork:amid?'https://y.gtimg.cn/music/photo_new/T002R300x300M000'+amid+'.jpg':'',duration:Number(track.interval||0)*1000,extra:{mediaMid:file.media_mid||''}};
 }
 var plugin={
-  id:'mm.qqmusic',name:'QQ音乐',version:'1.1.0',author:'mmplayer',description:'QQ音乐源：歌曲搜索（新接口+旧接口降级）、五档音质（流畅 AAC 96K 至无损 FLAC）、歌词内置（原文+翻译合并）；推荐为榜单（巅峰/新歌/热歌等排行榜），免登录。可选 Cookie：可选 Cookie（如 uin=...; qqmusic_key=...，浏览器登录后从 F12 请求头复制，也可用内置 y.qq.com webview 登录）：解锁 VIP 歌曲与更高音质。匿名不配置时标准 128K 完整播放与歌词均可用；VIP 曲匿名会报可读错误（104003=VIP 歌曲需登录，101404=该音质需登录）。怪癖：取播放地址失败时把各档返回码拼进错误信息。',type:'music',searchTypes:['song'],
+  id:'mm.music.qqmusic',name:'QQ音乐',version:'1.1.0',author:'mmplayer',description:'QQ音乐源：歌曲搜索（新接口+旧接口降级）、五档音质（流畅 AAC 96K 至无损 FLAC）、歌词内置（原文+翻译合并）；推荐为榜单（巅峰/新歌/热歌等排行榜），免登录。可选 Cookie：可选 Cookie（如 uin=...; qqmusic_key=...，浏览器登录后从 F12 请求头复制，也可用内置 y.qq.com webview 登录）：解锁 VIP 歌曲与更高音质。匿名不配置时标准 128K 完整播放与歌词均可用；VIP 曲匿名会报可读错误（104003=VIP 歌曲需登录，101404=该音质需登录）。怪癖：取播放地址失败时把各档返回码拼进错误信息。',type:'music',searchTypes:['song'],
   userVariables:[{key:'cookie',name:'登录 Cookie（可选）',hint:'可留空；登录后可播放 VIP 歌曲/更高音质。例如 uin=...; qqmusic_key=...',secret:true,multiline:true}],
   login:{type:'webview',url:'https://y.qq.com/',cookieDomains:['qq.com','y.qq.com']},
   onConfigChanged:function(){},

@@ -1,5 +1,5 @@
 // One-shot migration of pre-rename plugin ids onto the mm.* / mm.lyrics.* namespace
-// (builtin.bilibili -> mm.bilibili, dev.kugou -> mm.kugou, ...; examples/plugins keep their ids).
+// (builtin.bilibili -> mm.bilibili, dev.kugou -> mm.music.kugou, ...; examples/plugins keep their ids).
 // main.ts imports this module FIRST and it runs at import time, i.e. before any state module
 // reads its persisted files: playlists.json / queue.json / plugins.json / plugin-storage /
 // installed plugin scripts / config.json (onlineSource). Idempotent: after the first run no old
@@ -11,19 +11,19 @@ import { dbg } from "./util.js";
 /** old id -> new id */
 const OLD2NEW: Record<string, string> = {
   "builtin.bilibili": "mm.bilibili",
-  "builtin.netease": "mm.netease",
-  "builtin.radio.cn": "mm.radio-cn",
+  "builtin.netease": "mm.music.netease",
+  "builtin.radio.cn": "mm.music.radio-cn",
   "builtin.lyrics.netease": "mm.lyrics.netease",
   "builtin.lyrics.qq": "mm.lyrics.qq",
   "builtin.lyrics.kuwo": "mm.lyrics.kuwo",
-  "dev.kugou": "mm.kugou",
-  "dev.qqmusic": "mm.qqmusic",
-  "dev.kuwo": "mm.kuwo",
-  "dev.radio": "mm.radio-browser",
+  "dev.kugou": "mm.music.kugou",
+  "dev.qqmusic": "mm.music.qqmusic",
+  "dev.kuwo": "mm.music.kuwo",
+  "dev.radio": "mm.music.radio-browser",
   "dev.lrclib": "mm.lyrics.lrclib",
-  "dev.invidious": "mm.invidious",
-  "dev.audius": "mm.audius",
-  "dev.navidrome": "mm.navidrome",
+  "dev.invidious": "mm.music.invidious",
+  "dev.audius": "mm.music.audius",
+  "dev.navidrome": "mm.music.navidrome",
 };
 
 const ONLINE = "online:";

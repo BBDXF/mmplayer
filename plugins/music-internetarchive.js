@@ -66,7 +66,7 @@ function iaEscapeLucene(kw){
   return out||'music';
 }
 var plugin={
-  id:'mm.internetarchive',name:'Internet Archive',version:'1.0.0',author:'andyplayer',description:'互联网档案馆源：公有版权 / 独立厂牌 / 现场录音，常有 FLAC 原文件，全部公开直链。按“标题含关键词的音频条目”检索，再把条目文件清单展开成单曲。需能访问 archive.org；匿名全可用。无在线推荐/分类。怪癖：条目级检索，一个条目可能是一整场演唱会；搜索结果标题多为英文。',type:'music',searchTypes:['song'],
+  id:'mm.music.internetarchive',name:'Internet Archive',version:'1.0.0',author:'andyplayer',description:'互联网档案馆源：公有版权 / 独立厂牌 / 现场录音，常有 FLAC 原文件，全部公开直链。按“标题含关键词的音频条目”检索，再把条目文件清单展开成单曲。需能访问 archive.org；匿名全可用。无在线推荐/分类。怪癖：条目级检索，一个条目可能是一整场演唱会；搜索结果标题多为英文。',type:'music',searchTypes:['song'],
   search:function(keyword,page){
     var kw=iaEscapeLucene(keyword);var limit=20,offset=(Math.max(1,Number(page)||1)-1)*limit;
     var query='title:('+kw+') AND mediatype:(audio) AND collection:(netlabels OR audio_music OR 78rpm OR etree OR opensource_audio)';

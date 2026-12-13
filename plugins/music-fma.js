@@ -37,7 +37,7 @@ function fmaFindFileUrl(markup){
   return best;
 }
 var plugin={
-  id:'mm.fma',name:'Free Music Archive',version:'1.0.0',author:'andyplayer',description:'Free Music Archive（自由音乐档案）源：CC 授权免费音乐，多为 320K，部分曲目有 FLAC 原文件。许可逐首不同，播放/下载请先核对曲目页许可。匿名全可用，无 Cookie。无在线推荐/分类。怪癖：站点靠页面内联 JSON 供数，依赖页面结构，随时可能失效。',type:'music',searchTypes:['song'],
+  id:'mm.music.fma',name:'Free Music Archive',version:'1.0.0',author:'andyplayer',description:'Free Music Archive（自由音乐档案）源：CC 授权免费音乐，多为 320K，部分曲目有 FLAC 原文件。许可逐首不同，播放/下载请先核对曲目页许可。匿名全可用，无 Cookie。无在线推荐/分类。怪癖：站点靠页面内联 JSON 供数，依赖页面结构，随时可能失效。',type:'music',searchTypes:['song'],
   search:function(keyword,page){
     var kw=String(keyword||'').trim();if(!kw)return {items:[],hasMore:false};
     var offset=(Math.max(1,Number(page)||1)-1)*30;

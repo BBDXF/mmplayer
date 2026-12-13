@@ -1,26 +1,27 @@
 # Bundled plugins
 
-Twenty-one plugins, each a **single self-contained `.js` file** — some ported from [andyplayer](https://github.com/), some new. Release packages do not include them; copy the files you want into `<dataDir>/plugins` (or `<exe dir>/plugins`).
+Twenty-two plugins, each a **single self-contained `.js` file** — some ported from [andyplayer](https://github.com/), some new. Release packages do not include them; copy the files you want into `<dataDir>/plugins` (or `<exe dir>/plugins`).
 
 | File | Plugin id | Type | What it does | Third-party service |
 |---|---|---|---|---|
-| `audius.js` | `mm.audius` | music | Audius decentralized music (Western indie / electronic); recommend (trending tracks) + browse by genre categories; search; free tracks play as full MP3 320K; optional apiKey for a few restricted tracks; lyrics via Audius lrc endpoint with LRCLIB fallback | Audius (+ LRCLIB fallback) |
+| `music-audius.js` | `mm.music.audius` | music | Audius decentralized music (Western indie / electronic); recommend (trending tracks) + browse by genre categories; search; free tracks play as full MP3 320K; optional apiKey for a few restricted tracks; lyrics via Audius lrc endpoint with LRCLIB fallback | Audius (+ LRCLIB fallback) |
 | `bilibili.js` | `mm.bilibili` | music | search / recommend / play audio of Bilibili videos; optional login cookie unlocks favorites & collections | Bilibili |
-| `invidious.js` | `mm.invidious` | music | YouTube audio via public Invidious instances (4 hardcoded, auto-failover); Piped fallback; no config, no cookie, no lyrics | Invidious instances (+ Piped fallback) |
-| `kugou.js` | `mm.kugou` | music | Kugou search / playback-URL resolution / lyrics / charts; optional cookie unlocks VIP / higher quality; anonymous gets full 128K | Kugou (m.kugou.com) |
-| `kuwo.js` | `mm.kuwo` | music | Kuwo search / quality-based URL resolution via car-device API (FLAC / 320K / 192K OGG / 128K); built-in lyrics; optional cookie | Kuwo |
-| `navidrome.js` | `mm.navidrome` | music | self-hosted Navidrome / Subsonic server: search, play original files without transcoding, lyrics from the server; server URL + username + password required | Navidrome (self-hosted) |
-| `netease.js` | `mm.netease` | music | NetEase Cloud Music search / recommend / albums / playlists / playback / lyrics; optional cookie for daily recommend & VIP quality | NetEase Cloud Music |
-| `netease-ex.js` | `mm.netease-ex` | music | NetEase EX: same as `netease.js` plus a GD-studio public mirror pre-step that returns anonymous FLAC for lossless/hires before falling back to the official player API | NetEase Cloud Music + music-api.gdstudio.xyz mirror |
-| `ccmixter.js` | `mm.ccmixter` | music | ccMixter CC remix pool: search + FLAC/OGG/MP3 downloads; anonymous, no login | ccMixter |
-| `fma.js` | `mm.fma` | music | Free Music Archive CC free music, mostly 320K MP3 (some FLAC); anonymous, no login | Free Music Archive |
-| `internetarchive.js` | `mm.internetarchive` | music | Internet Archive audio: public-domain / netlabel / live recordings, often FLAC; item search expanded into tracks; anonymous | Internet Archive |
-| `jamendo.js` | `mm.jamendo` | music | Jamendo CC independent music: public endpoints with a per-path signature, ~128–160kbps VBR full-track downloads; anonymous, no client_id | Jamendo |
-| `5sing.js` | `mm.5sing` | music | 5sing (China original-music base) original / covers / accompaniment; sq/hq/lq tiers; anonymous | 5sing (kugou) |
-| `wikimedia.js` | `mm.wikimedia` | music | Wikimedia Commons public-domain / CC audio, often FLAC/OGG originals; MediaWiki API; anonymous | Wikimedia Commons |
-| `qqmusic.js` | `mm.qqmusic` | music | QQ Music search / playback / lyrics in 5 quality tiers; optional cookie unlocks VIP & higher quality | QQ Music |
-| `radio-browser.js` | `mm.radio-browser` | music | Radio Browser international internet-radio directory; recommend (top-clicked stations) + browse by tag / country categories; search by station name; mirror auto-failover | Radio Browser API |
-| `radio-cn.js` | `mm.radio-cn` | music | China live radio: Qingting FM, Ximalaya, Yunting + Radio Browser China stations and CNR static streams; browse by source / province / genre | Qingting FM, Ximalaya, radio.cn |
+| `music-invidious.js` | `mm.music.invidious` | music | YouTube audio via public Invidious instances (4 hardcoded, auto-failover); Piped fallback; no config, no cookie, no lyrics | Invidious instances (+ Piped fallback) |
+| `music-kugou.js` | `mm.music.kugou` | music | Kugou search / playback-URL resolution / lyrics / charts; optional cookie unlocks VIP / higher quality; anonymous gets full 128K | Kugou (m.kugou.com) |
+| `music-kuwo.js` | `mm.music.kuwo` | music | Kuwo search / quality-based URL resolution via car-device API (FLAC / 320K / 192K OGG / 128K); built-in lyrics; optional cookie | Kuwo |
+| `music-navidrome.js` | `mm.music.navidrome` | music | self-hosted Navidrome / Subsonic server: search, play original files without transcoding, lyrics from the server; server URL + username + password required | Navidrome (self-hosted) |
+| `music-fnos.js` | `mm.music.fnos` | music | fnOS / 飞牛 NAS "飞牛音乐" private library: search / browse your NAS music and stream the server's original files (often lossless FLAC/DSF) without transcoding; lyrics from the server; serverUrl + username + password required; no anonymous mode | fnOS 飞牛音乐 (self-hosted) |
+| `music-netease.js` | `mm.music.netease` | music | NetEase Cloud Music search / recommend / albums / playlists / playback / lyrics; optional cookie for daily recommend & VIP quality | NetEase Cloud Music |
+| `music-netease-ex.js` | `mm.music.netease-ex` | music | NetEase EX: same as `music-netease.js` plus a GD-studio public mirror pre-step that returns anonymous FLAC for lossless/hires before falling back to the official player API | NetEase Cloud Music + music-api.gdstudio.xyz mirror |
+| `music-ccmixter.js` | `mm.music.ccmixter` | music | ccMixter CC remix pool: search + FLAC/OGG/MP3 downloads; anonymous, no login | ccMixter |
+| `music-fma.js` | `mm.music.fma` | music | Free Music Archive CC free music, mostly 320K MP3 (some FLAC); anonymous, no login | Free Music Archive |
+| `music-internetarchive.js` | `mm.music.internetarchive` | music | Internet Archive audio: public-domain / netlabel / live recordings, often FLAC; item search expanded into tracks; anonymous | Internet Archive |
+| `music-jamendo.js` | `mm.music.jamendo` | music | Jamendo CC independent music: public endpoints with a per-path signature, ~128–160kbps VBR full-track downloads; anonymous, no client_id | Jamendo |
+| `music-5sing.js` | `mm.music.5sing` | music | 5sing (China original-music base) original / covers / accompaniment; sq/hq/lq tiers; anonymous | 5sing (kugou) |
+| `music-wikimedia.js` | `mm.music.wikimedia` | music | Wikimedia Commons public-domain / CC audio, often FLAC/OGG originals; MediaWiki API; anonymous | Wikimedia Commons |
+| `music-qqmusic.js` | `mm.music.qqmusic` | music | QQ Music search / playback / lyrics in 5 quality tiers; optional cookie unlocks VIP & higher quality | QQ Music |
+| `music-radio-browser.js` | `mm.music.radio-browser` | music | Radio Browser international internet-radio directory; recommend (top-clicked stations) + browse by tag / country categories; search by station name; mirror auto-failover | Radio Browser API |
+| `music-radio-cn.js` | `mm.music.radio-cn` | music | China live radio: Qingting FM, Ximalaya, Yunting + Radio Browser China stations and CNR static streams; browse by source / province / genre | Qingting FM, Ximalaya, radio.cn |
 | `lrclib.js` | `mm.lyrics.lrclib` | lyrics | LRCLIB open community lyrics database; timed LRC preferred; no config, no cookie | LRCLIB |
 | `lyrics-kuwo.js` | `mm.lyrics.kuwo` | lyrics | Kuwo lyric search by keyword; timed lyrics by musicId | Kuwo |
 | `lyrics-netease.js` | `mm.lyrics.netease` | lyrics | NetEase Cloud lyric search; timed LRC by song id with translated lines merged | NetEase Cloud Music |
@@ -43,23 +44,24 @@ In andyplayer, `config_common.js` (and `lyrics_common.js` for lyrics plugins) ar
   rewritten to their raw form; raw links pass through):
 
 ```
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/netease.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/netease-ex.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/qqmusic.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/kugou.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/kuwo.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-netease.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-netease-ex.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-qqmusic.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-kugou.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-kuwo.js
 https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/bilibili.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/radio-cn.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/radio-browser.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/audius.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/invidious.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/ccmixter.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/wikimedia.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/jamendo.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/fma.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/internetarchive.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/5sing.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/navidrome.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-radio-cn.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-radio-browser.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-audius.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-invidious.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-ccmixter.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-wikimedia.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-jamendo.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-fma.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-internetarchive.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-5sing.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-navidrome.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-fnos.js
 https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/lyrics-netease.js
 https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/lyrics-qq.js
 https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/lyrics-kuwo.js

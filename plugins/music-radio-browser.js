@@ -55,7 +55,7 @@ function rbList(params){
   return {items:items,hasMore:rows.length>=RB_LIMIT};
 }
 var plugin={
-  id:'mm.radio-browser',name:'Radio Browser',version:'1.1.0',author:'AndyPlayer',description:'radio-browser.info 国际电台目录：推荐（按点击量热门台）+ 标签 / 国家分类浏览 + 按台名搜索（中英文均可），返回直播流。无配置、无 Cookie，匿名全可用；de1/fi1 等镜像自动故障转移，播放前会刷新最新可用地址并带备用地址。限制：直播流无试听/完整之分；视频类流（h264/hevc）被过滤；目录为社区维护，单个电台质量参差。',type:'music',searchTypes:['song'],
+  id:'mm.music.radio-browser',name:'Radio Browser',version:'1.1.0',author:'AndyPlayer',description:'radio-browser.info 国际电台目录：推荐（按点击量热门台）+ 标签 / 国家分类浏览 + 按台名搜索（中英文均可），返回直播流。无配置、无 Cookie，匿名全可用；de1/fi1 等镜像自动故障转移，播放前会刷新最新可用地址并带备用地址。限制：直播流无试听/完整之分；视频类流（h264/hevc）被过滤；目录为社区维护，单个电台质量参差。',type:'music',searchTypes:['song'],
   getRecommendCategories:function(){
     // 两组分类独立抓取：一组失败只少一组，两组都失败返回 []（宿主隐藏分类，推荐仍可用）。
     var groups=[];

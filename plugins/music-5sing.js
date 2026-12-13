@@ -12,7 +12,7 @@ function fsGetJson(url,params,headers){
   try{return JSON.parse(text);}catch(e){throw new Error('5sing 返回无法解析的数据');}
 }
 var plugin={
-  id:'mm.5sing',name:'5sing 原创音乐',version:'1.0.0',author:'andyplayer',description:'5sing（中国原创音乐基地）源：原创 / 翻唱 / 伴奏，搜索即结果，无在线推荐/分类。下载地址接口会给 sq/hq/lq 三档，取最高一档。音质以 UP 主上传为准（多为 MP3）。匿名全可用，无需登录。怪癖：接口为网页移动端非官方，随时可能失效。',type:'music',searchTypes:['song'],
+  id:'mm.music.5sing',name:'5sing 原创音乐',version:'1.0.0',author:'andyplayer',description:'5sing（中国原创音乐基地）源：原创 / 翻唱 / 伴奏，搜索即结果，无在线推荐/分类。下载地址接口会给 sq/hq/lq 三档，取最高一档。音质以 UP 主上传为准（多为 MP3）。匿名全可用，无需登录。怪癖：接口为网页移动端非官方，随时可能失效。',type:'music',searchTypes:['song'],
   search:function(keyword,page){
     var kw=String(keyword||'').trim();if(!kw)return {items:[],hasMore:false};
     var limit=30,pg=Math.max(1,Number(page)||1);
