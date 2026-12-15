@@ -1,5 +1,5 @@
 // One-shot migration of pre-rename plugin ids onto the mm.* / mm.lyrics.* namespace
-// (builtin.bilibili -> mm.bilibili, dev.kugou -> mm.music.kugou, ...; examples/plugins keep their ids).
+// (builtin.bilibili -> mm.music.bilibili, dev.kugou -> mm.music.kugou, ...; examples/plugins keep their ids).
 // main.ts imports this module FIRST and it runs at import time, i.e. before any state module
 // reads its persisted files: playlists.json / queue.json / plugins.json / plugin-storage /
 // installed plugin scripts / config.json (onlineSource). Idempotent: after the first run no old
@@ -10,7 +10,7 @@ import { dbg } from "./util.js";
 
 /** old id -> new id */
 const OLD2NEW: Record<string, string> = {
-  "builtin.bilibili": "mm.bilibili",
+  "builtin.bilibili": "mm.music.bilibili",
   "builtin.netease": "mm.music.netease",
   "builtin.radio.cn": "mm.music.radio-cn",
   "builtin.lyrics.netease": "mm.lyrics.netease",

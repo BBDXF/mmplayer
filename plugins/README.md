@@ -5,7 +5,7 @@ Twenty-two plugins, each a **single self-contained `.js` file** — some ported 
 | File | Plugin id | Type | What it does | Third-party service |
 |---|---|---|---|---|
 | `music-audius.js` | `mm.music.audius` | music | Audius decentralized music (Western indie / electronic); recommend (trending tracks) + browse by genre categories; search; free tracks play as full MP3 320K; optional apiKey for a few restricted tracks; lyrics via Audius lrc endpoint with LRCLIB fallback | Audius (+ LRCLIB fallback) |
-| `bilibili.js` | `mm.bilibili` | music | search / recommend / play audio of Bilibili videos; optional login cookie unlocks favorites & collections | Bilibili |
+| `music-bilibili.js` | `mm.music.bilibili` | music | search / recommend / play audio of Bilibili videos; optional login cookie unlocks favorites & collections | Bilibili |
 | `music-invidious.js` | `mm.music.invidious` | music | YouTube audio via public Invidious instances (4 hardcoded, auto-failover); Piped fallback; no config, no cookie, no lyrics | Invidious instances (+ Piped fallback) |
 | `music-kugou.js` | `mm.music.kugou` | music | Kugou search / playback-URL resolution / lyrics / charts; optional cookie unlocks VIP / higher quality; anonymous gets full 128K | Kugou (m.kugou.com) |
 | `music-kuwo.js` | `mm.music.kuwo` | music | Kuwo search / quality-based URL resolution via car-device API (FLAC / 320K / 192K OGG / 128K); built-in lyrics; optional cookie | Kuwo |
@@ -33,7 +33,7 @@ These plugins call **third-party public / unofficial APIs** that are unstable an
 
 ## How they were merged
 
-In andyplayer, `config_common.js` (and `lyrics_common.js` for lyrics plugins) are separate helper scripts. Here the helpers are concatenated in front of each plugin (bilibili/netease: config_common + plugin; lyrics: config_common + lyrics_common + plugin; radio-cn: unchanged) so each file stands alone. A 3-line comment header was added; the logic is unchanged.
+In andyplayer, `config_common.js` (and `lyrics_common.js` for lyrics plugins) are separate helper scripts. Here the helpers are concatenated in front of each plugin (music-bilibili/netease: config_common + plugin; lyrics: config_common + lyrics_common + plugin; radio-cn: unchanged) so each file stands alone. A 3-line comment header was added; the logic is unchanged.
 
 ## Install / disable
 
@@ -49,7 +49,7 @@ https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-neteas
 https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-qqmusic.js
 https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-kugou.js
 https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-kuwo.js
-https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/bilibili.js
+https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-bilibili.js
 https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-radio-cn.js
 https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-radio-browser.js
 https://raw.githubusercontent.com/BBDXF/mmplayer/dev-plugin/plugins/music-audius.js
